@@ -80,6 +80,12 @@ WEAK void ui_svc_dtmf_block(bool blocked) { (void)blocked; }
 WEAK void ui_svc_volume_hold(bool hold) { (void)hold; }
 WEAK void ui_svc_aprs_msg_poll(void) { }
 WEAK bool ui_svc_aprs_view(aprs_view_t *v) { memset(v, 0, sizeof(*v)); return false; }
+// The position popup's range (ui_screens.c): the UI tests link this file without the APRS or position modules
+WEAK bool ui_svc_aprs_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg)
+{
+	(void)lat; (void)lon; (void)m; (void)deg;
+	return false;
+}
 WEAK void ui_svc_poll(void)
 {
 #if CONFIG_APRS_RX

@@ -110,6 +110,7 @@ static const struct { const char *name, *script; } gallery[] = {
 #endif
 	{ "caller_actions", "call:9991234,91,g wait:11000 ctx" },
 	{ "compose", "call:9991234,91,g wait:11000 ctx 3" },
+	{ "aprs_position_popup", "aprs:position" },
 	{ "aprs_station", "wait:600000 aprs:heard ok" },
 	{ "aprs_station_text", "aprs:heard ok up up" },
 	{ "aprs_station_evicted", "aprs:heard ok aprs:evict down" },

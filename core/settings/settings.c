@@ -82,6 +82,9 @@ static void power_levels_check(settings_t *s)
 	s->vfo2_power = SETTINGS_UNSET8;
 	s->master_power = SETTINGS_UNSET8;
 	s->aprs_power = 0u;	// the radio's current level
+	// A position after a voice over (docs/spec/aprs.md 6.1): on, so a fresh radio sends where it is within the first
+	// three minutes of talking without being set up first. The PTT-before packet has its own path and doesn't use this
+	s->aprs_flags = SETTINGS_APRS_AFTER_PTT;
 	s->power_levels = board.power_count;
 }
 

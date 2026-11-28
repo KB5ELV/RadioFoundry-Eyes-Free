@@ -11,7 +11,10 @@
 #include "settings/settings.h"
 
 #define AUTO_MIN_S	30		// hard minimum between automatic beacons
-#define PTT_GAP_S	120		// "after PTT" only when the last beacon is older than this
+// "After PTT" only when the last beacon is older than this: a transmission soon after one is a reply, and the position
+// already went. Three minutes covers a conversation's QSO exchange, so the first over of a new contact carries a
+// position and the rest of the exchange stays voice-only
+#define PTT_GAP_S	180
 
 static void nolock(void) {}
 void (*aprs_lock_fn)(void) = nolock;
@@ -371,6 +374,22 @@ bool aprs_send_now(void)
 	bool ok = via_now() != APRS_VIA_RF || aprs_ax25_can_send();
 	if (ok) {
 		aprs_beacon_manual(&aprs_s.bc, aprs_s.now);
+	}
+	UNLOCK();
+	return ok;
+}
+
+// The PTT before a voice over: the same beacon, but its transmission waits for no CSMA slot (the operator pressed
+// PTT, and the voice behind it can't sit out APRS_CSMA_GIVE_UP_MS). False when nothing can go out now
+bool aprs_send_pre_ptt(void)
+{
+	LOCK();
+	bool ok = via_now() != APRS_VIA_RF || aprs_ax25_can_send();
+	if (ok) {
+		aprs_beacon_manual(&aprs_s.bc, aprs_s.now);
+#if CONFIG_APRS_AFSK
+		aprs_s.pre_ptt = true;
+#endif
 	}
 	UNLOCK();
 	return ok;

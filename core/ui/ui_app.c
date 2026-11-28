@@ -37,6 +37,9 @@
 #define VOLUME_MS		3000	// the volume screen closes this long after the last key, the knob's bar after its last turn
 #define ENTRY_TIMEOUT_MS	10000
 #define BANNER_MS		8000
+// A position popup: long enough to read the call, the distance and the way, short enough not to sit over the next
+// contact. The station list keeps it (docs/spec/aprs.md 10.1)
+#define POSITION_POPUP_MS	3000u
 #define REFRESH_MS		1000
 #define REFRESH_FAST_MS		250
 #define UI_EVENTS		4
@@ -2662,6 +2665,13 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		ui_st.toast = NULL;
 		dirty = true;
 	}
+#if CONFIG_APRS_RX
+	// The position popup goes by itself: the station list keeps the same facts
+	if (ui_st.pos_call[0] != '\0' && (int32_t)(now - ui_st.pos_until_ms) >= 0) {
+		ui_st.pos_call[0] = '\0';
+		dirty = true;
+	}
+#endif
 	knob_moved(v);
 #if CONFIG_VOLUME_BAR
 	if (ui_st.volbar >= 0 && (int32_t)(now - volbar_until) >= 0) {
@@ -2693,6 +2703,19 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		ui_st.unread = unread;
 		dirty = true;
 	}
+#if CONFIG_APRS_RX
+	// A position just heard: its popup, for a few seconds over whatever is up (docs/spec/aprs.md 10.1). The engine bumps
+	// pos_serial only for a packet that carries one, so a station heard again without a fix doesn't ring
+	static uint32_t pos_serial_seen;
+	if (aprs_view.pos_serial != pos_serial_seen) {
+		pos_serial_seen = aprs_view.pos_serial;
+		str_copy(ui_st.pos_call, sizeof ui_st.pos_call, aprs_view.last_pos_call);
+		ui_st.pos_lat = aprs_view.last_pos_lat;
+		ui_st.pos_lon = aprs_view.last_pos_lon;
+		ui_st.pos_until_ms = now + POSITION_POPUP_MS;
+		dirty = true;
+	}
+#endif
 #if CONFIG_GPS
 	// The GPS icon, once a second: fitted (a module is detected after start-up), off or on as the position service
 	// was last told (the menu, the debug link), then a fix or not (a fix counts for a minute: position.md)
@@ -2824,6 +2847,9 @@ void ui_app_draw(void)
 	volbar_top = ui_hint_draws == hints;
 	if (ui_st.volbar >= 0 && stack[sp].scr != SCR_VOLUME)
 		ui_draw_volume_bar(&ui_st, volbar_top);
+#endif
+#if CONFIG_APRS_RX
+	ui_draw_position_popup(&ui_st);	// a station just heard: over whatever the screen is
 #endif
 	strip_ok = ui_strip_draws != before;
 }

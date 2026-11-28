@@ -136,6 +136,11 @@ typedef struct {
 	uint16_t unread;	// unread messages
 	const char *home_hint;	// the hint for Home's idle state, built from the board's keys ("OK Menu *Quick #Joe")
 	ui_banner_t banner;
+	// A position just heard (APRS on RF, or a DMR caller's GPS Info): the popup's fields, shown for a few seconds over
+	// whatever screen is up and then only in Tools > APRS > Stations heard. call[0] == 0: none
+	char pos_call[12];
+	int32_t pos_lat, pos_lon;
+	uint32_t pos_until_ms;
 #if CONFIG_DUAL_WATCH
 	ui_dual_t dual;
 #endif
@@ -216,6 +221,9 @@ void ui_draw_hint(const char *text, bool toast);
 void ui_draw_bottom(const ui_state_t *s, const char *hint);
 // The banner, if one is up, over the lower part of the screen
 void ui_draw_banner(const ui_state_t *s);
+// The position popup (a station just heard with a fix), if one is up and its time has not run out: a compass rose on a
+// 160 px panel and up, the words alone on a narrower one
+void ui_draw_position_popup(const ui_state_t *s);
 
 #if CONFIG_DSTAR
 // What UR is, for Home's talk line and D-STAR's Send to row (ui_dstar.c): longer adds "next over" / "for now"

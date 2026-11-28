@@ -215,6 +215,35 @@ void sb_compass(sbuf_t *b, uint16_t bearing)
 	sb_str(b, points[((bearing % 360u) * 2u + 45u) / 90u % 8u]);
 }
 
+// Just the distance, no compass point ("7.3 km"): the popup sets the way on its own line
+void sb_range_short(sbuf_t *b, uint32_t meters)
+{
+	if (meters < 1000u) {
+		sb_u32(b, meters, 1);
+		sb_str(b, " m");
+	} else if (meters < 100000u) {
+		uint32_t h = (meters + 50u) / 100u;
+		sb_u32(b, h / 10u, 1);
+		sb_chr(b, '.');
+		sb_u32(b, h % 10u, 1);
+		sb_str(b, " km");
+	} else {
+		sb_u32(b, (meters + 500u) / 1000u, 1);
+		sb_str(b, " km");
+	}
+}
+
+// The compass point as a word, translated: the position popup names the way in the reader's language ("NE" is a Latin
+// abbreviation a Chinese page reads as letters). The letter form stays for the inline places sb_compass serves
+void sb_compass_word(sbuf_t *b, uint16_t bearing)
+{
+	static const tr_id_t words[] = {
+		TRN(COMPASS_N, "North"), TRN(COMPASS_NE, "Northeast"), TRN(COMPASS_E, "East"), TRN(COMPASS_SE, "Southeast"),
+		TRN(COMPASS_S, "South"), TRN(COMPASS_SW, "Southwest"), TRN(COMPASS_W, "West"), TRN(COMPASS_NW, "Northwest")
+	};
+	sb_str(b, tr(words[((bearing % 360u) * 2u + 45u) / 90u % 8u]));
+}
+
 void sb_range(sbuf_t *b, uint32_t meters, uint16_t bearing)
 {
 	if (meters < 1000u) {

@@ -38,8 +38,8 @@ WEAK bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out) { (void)i; (void)o
 WEAK bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out) { (void)call; (void)out; return false; }
 WEAK bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg) { (void)s; (void)m; (void)deg; return false; }
 
-enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_SMART, AP_VIA, AP_KISS, AP_HEARD, AP_MUTE,
-       AP_COUNT };
+enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_PTT, AP_SMART, AP_VIA, AP_KISS, AP_HEARD,
+       AP_MUTE, AP_COUNT };
 
 // The rows this build shows, in order: the packet rows (SSID too) only with the AX.25 backend (CONFIG_APRS_AFSK),
 // "Send via" only when there is a choice (both backends built)
@@ -48,7 +48,7 @@ static const uint8_t rows[] = {
 #if CONFIG_APRS_AFSK
 	AP_FREQ, AP_POWER, AP_PATH,
 #endif
-	AP_INTERVAL, AP_SMART,
+	AP_INTERVAL, AP_PTT, AP_SMART,
 #if CONFIG_APRS_AFSK && CONFIG_APRS_DMR
 	AP_VIA,
 #endif
@@ -168,6 +168,7 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		TRN(APRS_LABEL_BEACONS, "Automatic beacons"), TRN(APRS_LABEL_FREQUENCY, "Frequency"),
 		TRN(LABEL_POWER, "Power"), TRN(APRS_LABEL_PATH, "Path"), TRX(APRS_LABEL_SSID, "SSID"),
 		TRN(APRS_LABEL_INTERVAL, "Interval"),
+		TRN(APRS_LABEL_AFTER_PTT, "Position after PTT"),
 		TRN(APRS_LABEL_SMARTBEACONING, "SmartBeaconing"), TRN(APRS_LABEL_SEND_VIA, "Send via"),
 		TRN(APRS_LABEL_KISS_ON_USB, "KISS on USB"), TRN(APRS_ROW_STATIONS_HEARD, "Stations heard"),
 		TRN(APRS_LABEL_MUTE, "Mute APRS audio") };
@@ -228,6 +229,7 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 		}
 		break;
 	case AP_INTERVAL: sb_str(&b, tr(interval_names[interval_index(c.interval_s)])); break;
+	case AP_PTT: sb_str(&b, c.after_ptt ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
 	case AP_SMART: sb_str(&b, c.smart ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
 	case AP_VIA: sb_str(&b, tr(via_names[c.via < APRS_VIA_COUNT ? c.via : 0])); break;
 	case AP_KISS: sb_str(&b, c.kiss ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
@@ -294,6 +296,7 @@ static void aprs_select(uint16_t i, bool hold)
 		c.ssid = (uint8_t)((c.ssid + (hold ? 15u : 1u)) % 16u);	// 0-15, wrapping; hold steps back
 		break;
 	case AP_INTERVAL: c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS]; break;
+	case AP_PTT: c.after_ptt = !c.after_ptt; break;
 	case AP_SMART: c.smart = !c.smart; break;
 	case AP_VIA: c.via = (uint8_t)((c.via + 1u) % APRS_VIA_COUNT); break;
 	case AP_KISS: c.kiss = !c.kiss; break;

@@ -104,6 +104,46 @@ msgctxt "PART_AGO"
 msgid " ago"
 msgstr " 前"
 
+#: core/ui/fmt.c
+msgctxt "COMPASS_N"
+msgid "North"
+msgstr "北"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_NE"
+msgid "Northeast"
+msgstr "东北"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_E"
+msgid "East"
+msgstr "东"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_SE"
+msgid "Southeast"
+msgstr "东南"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_S"
+msgid "South"
+msgstr "南"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_SW"
+msgid "Southwest"
+msgstr "西南"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_W"
+msgid "West"
+msgstr "西"
+
+#: core/ui/fmt.c
+msgctxt "COMPASS_NW"
+msgid "Northwest"
+msgstr "西北"
+
 #: core/ui/ui_app.c core/ui/ui_screens.c
 msgctxt "HOME_HINT_MENU_QUICK"
 msgid "OK Menu  * Quick"
@@ -948,6 +988,11 @@ msgstr "路径"
 msgctxt "APRS_LABEL_INTERVAL"
 msgid "Interval"
 msgstr "间隔"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_LABEL_AFTER_PTT"
+msgid "Position after PTT"
+msgstr "按住 PTT 后发送位置"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_SMARTBEACONING"
@@ -5743,6 +5788,26 @@ msgstr "OK 确认  返回 隐藏"
 msgctxt "VOL_LABEL_SHORT"
 msgid "Vol"
 msgstr "音量"
+
+#: core/ui/ui_screens.c
+msgctxt "APRS_TITLE_POSITION"
+msgid "APRS"
+msgstr "APRS 位置"
+
+#: core/ui/ui_screens.c
+msgctxt "APRS_VALUE_RX"
+msgid "APRS RX"
+msgstr "APRS 接收"
+
+#: core/ui/ui_screens.c
+msgctxt "APRS_HINT_POSITION_SAVED"
+msgid "Saved in Stations heard"
+msgstr "已存入「收到的台站」"
+
+#: core/ui/ui_screens.c
+msgctxt "APRS_HINT_POSITION_SAVED_SHORT"
+msgid "In Stations heard"
+msgstr "见「收到的台站」"
 
 #: core/ui/ui_screens.c
 msgctxt "VOL_VALUE_MUTED"

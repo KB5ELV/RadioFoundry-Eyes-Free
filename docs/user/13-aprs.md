@@ -104,6 +104,12 @@ stations go into **Stations heard**, messages to your callsign appear in **Messa
 turned it on) passes packets on. Messages from internet stations (an APRS messaging service, for example) reach you
 through a nearby iGate. They appear under the sender's callsign, and the acknowledgment goes back to that sender.
 
+When a station's position is decoded, the screen shows it for about 3 seconds: the callsign in the top strip and
+large, how far away it is, which way (a word and its bearing), a compass rose with a needle pointing at it, and its
+latitude and longitude. On a 128-pixel panel the rose is left out and both coordinates share one line. The distance
+needs a fix of your own (your GPS, or the fixed position in Settings > Location); without one only the coordinates are
+shown. The same station is in **Stations heard** afterwards, with its distance, direction and how long ago it was heard.
+
 When a message arrives, a banner ("APRS message from &lt;callsign&gt;") appears on the home screen for about 8 seconds.
 The home screen's last-activity area also shows the sender's callsign and how long ago the message came in, in place
 of the usual "Last activity Xm ago".
@@ -128,6 +134,21 @@ works whatever the receive setting. **Stations heard** shows the station and whe
 Automatic beacons go out at the interval, or with SmartBeaconing by speed and turns. Never more often than every
 30 seconds. The radio waits for a clear APRS frequency before it sends, and gives up after 10 seconds. Pressing PTT
 always wins: an APRS transmission in progress stops and your channel comes back.
+
+### A position before you talk
+
+On a channel that is *on* the APRS frequency (the same frequency as **Frequency** on the APRS page), pressing PTT when
+your last position went out more than three minutes ago sends that position first, then opens the microphone. Press
+again within those three minutes and it goes straight to voice. The rule is meant for a new contact: the first over
+says where you are, the rest of the conversation is voice.
+
+Only on the APRS frequency itself. On any other channel the packet would have to go out on the APRS frequency and the
+voice on the channel's, so the radio would retune away and back inside one press: there the button is voice only.
+
+Turn it off, or back on, with **Position after PTT** on the APRS page. It is on by default (`Position after PTT` also
+covers a beacon right after an over on another channel; this one runs before the over). The position waits for no clear
+channel, and if it cannot go out within 2.5 seconds — no callsign, no fix, or the transmitter refuses — the radio talks
+anyway. Expect about a second between pressing PTT and being heard.
 
 An FM beacon can interrupt dual watch. It always sends on the APRS frequency you set, then dual watch resumes on the
 channel it was listening to. A or B selection still controls where PTT transmits; it does not choose the beacon

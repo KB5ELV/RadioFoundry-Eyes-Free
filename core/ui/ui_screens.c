@@ -9,6 +9,8 @@
 #include "i18n.h"
 #include "ui_svc.h"
 #include "ui_svc_aprs.h"
+#include "aprs/aprs_fmt.h"	// aprs_distance_m, aprs_bearing_deg: the position popup's range and bearing
+#include "position/position.h"	// position_now: where we are, for the popup's distance
 #include "cjk_font.h"	// CJK_FONT_H: the line height a CJK language needs (CONFIG_LANG_ZH)
 #include "config.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: the mode word
@@ -4049,6 +4051,199 @@ __attribute__((noinline)) void ui_draw_volume_bar(const ui_state_t *s, bool top)
 	gfx_text(f, w - 2 - gfx_text_width(f, num), y, num, ui_col.fg);
 	volume_segments(lw + 6, y + 1, w - lw - nw - 12, f->h - 2, s->volbar);
 }
+#endif
+
+#if CONFIG_APRS_RX
+// --- The position popup (docs/spec/aprs.md 10.1) ---
+//
+// A position heard, over whatever screen is up: who, how far and which way, and where. It goes by itself after a few
+// seconds; the station list keeps the same facts (Tools > APRS > Stations heard). Large panels get a compass rose; a
+// narrow one gets the words only, since a dial that small is unreadable.
+
+// A circle of radius r, one pixel at a time: the panels have no exported arc primitive (ui_gps.c has one of its own for
+// the sky plot, ui_satellite.c for the pass track)
+static void pos_circle(int cx, int cy, int r, color_t c)
+{
+	int x = r, y = 0, err = 1 - r;
+	while (x >= y) {
+		gfx_pixel(cx + x, cy + y, c);
+		gfx_pixel(cx + y, cy + x, c);
+		gfx_pixel(cx - y, cy + x, c);
+		gfx_pixel(cx - x, cy + y, c);
+		gfx_pixel(cx - x, cy - y, c);
+		gfx_pixel(cx - y, cy - x, c);
+		gfx_pixel(cx + y, cy - x, c);
+		gfx_pixel(cx + x, cy - y, c);
+		y++;
+		if (err < 0) {
+			err += 2 * y + 1;
+		} else {
+			x--;
+			err += 2 * (y - x) + 1;
+		}
+	}
+}
+
+// Sine and cosine of a bearing for the needle, as fixed point in 256ths: a 16-entry table at 6 degree steps, the way
+// the GPS screen's own isin does it (no libm on the radio)
+static int pos_sin(int deg)
+{
+	static const int16_t tab[16] = { 0, 27, 53, 79, 104, 128, 150, 171, 190, 207, 222, 234, 243, 250, 255, 256 };
+	int d = deg % 360;
+	if (d < 0) {
+		d += 360;
+	}
+	int q = d / 90, i = (d % 90) * 16 / 90 % 16;
+	int v = tab[i];
+	if (q == 1 || q == 3) {
+		v = tab[(15 - i) % 16];
+	}
+	return (q >= 2) ? -v : v;
+}
+
+// The rose: a rim, the four cardinal ticks, "N" above it, and a needle from the center toward the bearing
+static void pos_compass(int cx, int cy, int r, uint16_t bearing)
+{
+	const font_t *f = ui_layout.tiny;
+	pos_circle(cx, cy, r, ui_col.line);
+	pos_circle(cx, cy, r / 2, ui_col.line);
+	gfx_vline(cx, cy - r + 1, 3, ui_col.line);
+	gfx_vline(cx, cy + r - 2, 3, ui_col.line);
+	gfx_hline(cx - r + 1, cy, 3, ui_col.line);
+	gfx_hline(cx + r - 2, cy, 3, ui_col.line);
+	gfx_text(f, cx + 1, cy - r - f->h + 1, "N", ui_col.dim);
+	// The needle: two points per row from the center out, so it reads at any size, plus a 3x3 head
+	int dx = pos_sin(bearing), dy = -pos_sin(bearing + 90);
+	for (int i = 1; i <= r - 2; i++) {
+		int x = cx + dx * i / 256, y = cy + dy * i / 256;
+		gfx_pixel(x, y, ui_col.tx);
+		gfx_pixel(x + 1, y, ui_col.tx);
+	}
+	gfx_fill(cx + dx * (r - 2) / 256 - 1, cy + dy * (r - 2) / 256 - 1, 3, 3, ui_col.tx);
+}
+
+// Where the popup's position is from where we are: false when we have no fix of our own (then the coordinates only).
+// The service function, not aprs_distance_m directly: the host UI tests link this file without the APRS or position
+// modules (ui_svc_aprs_range_at is weak-stubbed there, as ui_svc_aprs_range already is)
+static bool pos_range(const ui_state_t *s, uint32_t *m, uint16_t *deg)
+{
+	return ui_svc_aprs_range_at(s->pos_lat, s->pos_lon, m, deg);
+}
+
+// The popup: a full screen of its own, for POSITION_POPUP_MS (docs/spec/aprs.md 10.1). It is news, not part of the
+// screen under it: the whole panel, the way the volume screen takes it, so the callsign, the distance and the way are
+// read at a glance and the rose has room for a needle
+__attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
+{
+	if (s->pos_call[0] == 0 || (int32_t)(s->now_ms - s->pos_until_ms) >= 0) {
+		return;
+	}
+	const ui_layout_t *L = &ui_layout;
+	int w = gfx_width();
+	bool dial = w >= 160;		// a rose needs room: the 160 px class and up
+	char buf[48];
+	sbuf_t b;
+	uint32_t m = 0;
+	uint16_t deg = 0;
+	bool have_range = pos_range(s, &m, &deg);
+
+	gfx_clear(ui_col.bg);
+	// The strip says where this is from: the same top line every screen has, titled APRS. No radio view here (this
+	// file draws without it, for the host tests): the strip is the title alone
+	int y = 2;
+	// The strip names the screen and who it is about
+	ui_draw_title(L->small, 0, y, w, TR(APRS_TITLE_POSITION, "APRS"), s->pos_call, ui_col.fg);
+	y += L->strip_h + (dial ? 2 : 1);
+
+	// The callsign large when it fits, with what it is below it. A 128 px class panel has 64 rows and the strip above
+	// already carries the callsign: there this block is left out entirely, which is the row the coordinates need
+	if (dial) {
+		gfx_text_fit(L->large, s->pos_call, w - 4, buf, sizeof buf);
+		gfx_text(L->large, 2, y, buf, ui_col.fg);
+		y += L->large->h;
+		gfx_text(L->small, 2, y, TR(APRS_VALUE_RX, "APRS RX"), ui_col.dim);
+		y += L->small->h + 2;
+	}
+
+	// The rose fills the right of what is left above the hint row; the distance and the way sit beside it
+	int bottom = L->hint_y - 1;	// the hint row is the screen's own
+	int rose_r = 0;
+	if (dial) {
+		int space = bottom - y;
+		int wide = (w / 2) - 8;
+		rose_r = space / 2 - 2;
+		if (rose_r > wide) {
+			rose_r = wide;
+		}
+		int cap = gfx_height() / 3;	// a tall panel gets a bigger rose, a 128 row one about 40 px
+		if (rose_r > cap) {
+			rose_r = cap;
+		}
+		if (rose_r > 60) {
+			rose_r = 60;
+		}
+		if (rose_r < 10) {
+			rose_r = 0;	// no room worth a dial: the words alone, as on the narrow panels
+		}
+	}
+	int tw = w - 4;
+	if (rose_r > 0) {
+		int cx = w - rose_r - 4, cy = y + (bottom - y) / 2;
+		if (have_range) {
+			pos_compass(cx, cy, rose_r, deg);
+		} else {
+			pos_circle(cx, cy, rose_r, ui_col.line);
+		}
+		tw = cx - 2 * 2;	// the text column ends where the rose begins, less a 2 px gap each side
+	}
+	if (have_range) {
+		// The distance large, the way below it as a translated word and its bearing
+		sb_init(&b, buf, sizeof buf);
+		sb_range_short(&b, m);
+		// The medium size on every panel: with the large one the second coordinate ran under the hint row on 128 rows
+		const font_t *df = L->medium;
+		gfx_text_fit(df, buf, tw, buf, sizeof buf);
+		gfx_text(df, 2, y, buf, ui_col.fg);
+		y += df->h;
+		sb_init(&b, buf, sizeof buf);
+		sb_compass_word(&b, deg);
+		sb_chr(&b, ' ');
+		sb_u32(&b, deg, 3);
+		sb_str(&b, GLYPH_DEGREE);
+		const font_t *wf = dial ? L->medium : L->small;
+		gfx_text_fit(wf, buf, tw, buf, sizeof buf);
+		gfx_text(wf, 2, y, buf, ui_col.fg);
+		y += wf->h + 1;
+	}
+	// Where it is: a hemisphere letter after each, as an operator reads a coordinate. On the narrow class both fit
+	// on one line (three decimals each, about 300 m), which the 64 rows leave room for
+	sb_init(&b, buf, sizeof buf);
+	if (dial) {
+		sb_coord(&b, s->pos_lat, 'N', 'S');
+		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
+		if (y + L->small->h <= bottom) {
+			gfx_text(L->small, 2, y, buf, ui_col.fg);
+			y += L->small->h;
+		}
+		sb_init(&b, buf, sizeof buf);
+		sb_coord(&b, s->pos_lon, 'E', 'W');
+		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
+	} else {
+		sb_degrees(&b, s->pos_lat);
+		sb_chr(&b, ' ');
+		sb_degrees(&b, s->pos_lon);
+		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
+	}
+	if (y + L->small->h <= bottom) {
+		gfx_text(L->small, 2, y, buf, ui_col.fg);
+	}
+
+	// The bottom line says what the row below it is, as every screen's hint row does
+	ui_draw_hint(dial ? TR(APRS_HINT_POSITION_SAVED, "Saved in Stations heard")
+			  : TR(APRS_HINT_POSITION_SAVED_SHORT, "In Stations heard"), false);
+}
+#else
+void ui_draw_position_popup(const ui_state_t *s) { (void)s; }
 #endif
 
 // The volume screen: the step as a number (a word at 0) over a bar of RADIO_VOLUME_MAX segments.

@@ -526,6 +526,7 @@ static struct {
 	bool no_pos;		// "aprs:nopos": no position of our own (no GPS fix, no fixed position)
 	aprs_cfg_t cfg;
 	uint32_t sent;
+	uint32_t pos_serial;	// "aprs:position": a position just heard, so the popup comes up
 } aprs_sim;
 static void aprs_sim_reset(void)
 {
@@ -534,6 +535,7 @@ static void aprs_sim_reset(void)
 	aprs_sim.cfg.ssid = 7;
 	aprs_sim.cfg.path = APRS_PATH_WIDE1_WIDE2;
 	aprs_sim.cfg.level = 50;
+	aprs_sim.cfg.after_ptt = true;	// settings_defaults' default (docs/spec/aprs.md 6.1)
 }
 bool ui_svc_aprs_view(aprs_view_t *v)
 {
@@ -554,6 +556,24 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 	v->stations = 2;
 	v->messages = aprs_sim.message ? 1 : 0;
 	v->unread = aprs_sim.message && !aprs_sim.message_read ? 1 : 0;
+#if CONFIG_APRS_RX
+	// A position just heard: the popup's trigger (aprs.md 10.1). pos:heard bumps it once, so the flow sees the popup
+	v->pos_serial = aprs_sim.pos_serial;
+	if (aprs_sim.pos_serial != 0) {
+		strcpy(v->last_pos_call, "Q1SIM-9");
+		v->last_pos_lat = 338000000;
+		v->last_pos_lon = -840000000;
+		v->last_pos_ms = 1000;
+	}
+#endif
+	return true;
+}
+// The popup's range: a fixed 18.5 km at bearing 0, as the heard-station tests already assert
+bool ui_svc_aprs_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg)
+{
+	(void)lat; (void)lon;
+	*m = 18500;
+	*deg = 0;
 	return true;
 }
 void ui_svc_aprs_cfg(aprs_cfg_t *c) { *c = aprs_sim.cfg; }
@@ -3256,6 +3276,7 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "aprs_region") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.region);
 	else if (strcmp(key, "aprs_interval") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.interval_s);
 	else if (strcmp(key, "aprs_smart") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.smart);
+	else if (strcmp(key, "aprs_after_ptt") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.after_ptt);
 	else if (strcmp(key, "aprs_via") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.via);
 	else if (strcmp(key, "pos_source") == 0) snprintf(got, sizeof got, "%d", (int)ui_svc_setting_get(UI_SET_POS_SOURCE));
 	else if (strcmp(key, "aprs_power") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.power);
@@ -3906,6 +3927,11 @@ static bool run_token(char *t, char *err, size_t len)
 		if (strcmp(arg, "heard") == 0) {
 			ui_push(SCR_APRS_HEARD, 0);
 			advance(200);
+		}
+		if (strcmp(arg, "position") == 0) {
+			// A position just heard: the popup rings on the next tick (aprs.md 10.1)
+			aprs_sim.pos_serial++;
+			advance(100);
 		}
 		if (strcmp(arg, "custom") == 0)
 			aprs_sim.cfg.freq_hz = 144930000;

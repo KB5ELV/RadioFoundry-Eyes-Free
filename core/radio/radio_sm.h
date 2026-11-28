@@ -575,6 +575,9 @@ typedef struct {
 	uint32_t aprs_listen_ms;	// start of the wait for a clear channel
 	uint32_t aprs_rand;		// p-persistence
 	aprs_rf_job_t aprs_job;
+	// PTT pressed on an APRS channel with a position overdue (docs/spec/aprs.md 6.1): the beacon goes first and the
+	// voice starts when it has left. hal_millis() of that press, 0 = nothing pending
+	uint32_t aprs_pre_ptt_ms;
 #endif
 	bool tx_no_ptt;		// on the air without PTT (a DMR data burst list): not the user's transmission, no "after PTT"
 #if CONFIG_SATELLITE_TLE

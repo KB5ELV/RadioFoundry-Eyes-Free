@@ -42,6 +42,7 @@ typedef struct {
 	aprs_view_t v;
 #if CONFIG_APRS_AFSK
 	// The AX.25 half (aprs_ax25.c)
+	bool pre_ptt;		// the beacon being built is the one a PTT asks for: no CSMA wait (aprs_rf_job_t.no_csma)
 	char comment[CODEPLUG_APRS_COMMENT + 1];	// from the codeplug's APRS configuration 1
 	char test_call[AX25_CALL_LEN + 4];
 	ax25_addr_t me;
@@ -51,6 +52,9 @@ typedef struct {
 	uint8_t qn;
 	uint8_t taken;		// frames in the transmission under way
 	uint32_t rf_next_ms;	// no transmission before
+	// When a position last left on RF: what the PTT-before packet gates on. Its own timestamp, not the beacon's
+	// last_ms, which also moves for an APRS-IS only or DMR beacon (aprs.h aprs_rf_pos_ms)
+	uint32_t rf_pos_ms;
 	uint8_t tones[TONES_BYTES];
 	struct {
 		bool active;

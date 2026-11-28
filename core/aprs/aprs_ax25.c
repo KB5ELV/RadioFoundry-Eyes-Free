@@ -651,6 +651,15 @@ static void station_update(const ax25_frame_t *f, const aprs_parsed_t *p)
 		s->sym_code = p->pos.sym_code;
 		s->course = p->pos.course;
 		s->speed_kn = p->pos.speed_kn;
+#if CONFIG_APRS_RX
+		// A position just heard: the UI's popup takes it from here (its serial, the station's call and where it is).
+		// A station heard again without a position doesn't ring: the popup is for where someone is, not chatter
+		aprs_s.v.pos_serial++;
+		memcpy(aprs_s.v.last_pos_call, s->call, sizeof(aprs_s.v.last_pos_call));
+		aprs_s.v.last_pos_lat = s->lat;
+		aprs_s.v.last_pos_lon = s->lon;
+		aprs_s.v.last_pos_ms = s->pos_ms;
+#endif
 	}
 	if (p->text != NULL && p->type != APRS_T_MESSAGE) {
 		size_t k = p->text_len < sizeof(s->text) - 1u ? p->text_len : sizeof(s->text) - 1u;
@@ -701,6 +710,14 @@ void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, ui
 		s->course = s->speed_kn = 0xFFFFu;
 		memcpy(s->text, "DMR", 4);
 		aprs_s.v.stations = aprs_s.nst;
+#if CONFIG_APRS_RX
+		// A DMR caller's GPS Info is a position heard too: the same popup, so a call rings with where its talker is
+		aprs_s.v.pos_serial++;
+		memcpy(aprs_s.v.last_pos_call, call, sizeof(aprs_s.v.last_pos_call));
+		aprs_s.v.last_pos_lat = lat;
+		aprs_s.v.last_pos_lon = lon;
+		aprs_s.v.last_pos_ms = now_ms;
+#endif
 		aprs_changed();
 	}
 	UNLOCK();
@@ -1000,6 +1017,8 @@ bool aprs_rf_take(aprs_rf_job_t *job, uint32_t now_ms)
 	aprs_s.taken = n;
 	job->hz = aprs_cfg_freq(&aprs_s.cfg);
 	job->narrow = aprs_s.cfg.narrow;
+	job->no_csma = aprs_s.pre_ptt;		// the PTT before a voice over: up at once, its voice waits behind it
+	aprs_s.pre_ptt = false;			// this job is the one; a later beacon takes its slot as usual
 	job->level = aprs_s.cfg.level;
 	job->tones = aprs_s.tones;
 	job->nbits = (uint16_t)e.nbits;
@@ -1016,6 +1035,8 @@ void aprs_rf_done(aprs_rf_result_t r, uint32_t now_ms)
 	if (r == APRS_RF_SENT) {
 		queue_drop(aprs_s.taken);
 		aprs_s.v.rf_sent++;
+		// The position left on RF: the PTT-before packet waits three minutes from here (aprs_rf_pos_ms)
+		aprs_s.rf_pos_ms = now_ms != 0 ? now_ms : 1;
 	} else {
 		if (r == APRS_RF_BUSY) {
 			aprs_s.v.rf_busy++;
@@ -1037,6 +1058,16 @@ void aprs_rf_done(aprs_rf_result_t r, uint32_t now_ms)
 	aprs_s.v.rf_active = false;
 	aprs_changed();
 	UNLOCK();
+}
+
+uint32_t aprs_rf_pos_ms(void)
+{
+	return aprs_s.rf_pos_ms;	// one word: no lock, as aprs_tx_power reads its byte
+}
+
+uint32_t aprs_rf_freq(void)
+{
+	return aprs_cfg_freq(&aprs_s.cfg);	// the APRS channel's frequency, which a PTT compares its own with
 }
 
 uint8_t aprs_tx_power(uint8_t current)

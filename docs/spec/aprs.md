@@ -286,6 +286,28 @@ PTT, a channel change or any request other than beeps, DMR focus and settings ab
 retried after 15 s, 3 tries). A failure counts in `rf_failed` and names its step in `rf_fail`: `aborted`, `no_key`
 (the transmitter didn't key), `no_afsk` (`tx_start` refused), `timeout` (the tones didn't finish in 6 s). The settings save waits while a job is pending.
 
+### 6.1 A position before the voice
+
+On a channel tuned to the APRS frequency itself (an FM channel whose receive frequency is `aprs_cfg_freq`: the same test
+the mute and receive paths use), a PTT whose last position left on RF more than three minutes ago sends the beacon
+first, and the voice starts when it has left (`aprs_pre_ptt_start`, `aprs_pre_ptt_service`). Anywhere else the press is
+voice only: the packet goes on the APRS frequency and the voice on the channel's, so a channel elsewhere would retune
+out and back inside one press.
+
+The gate is `aprs_rf_pos_ms()` — when a position last left on RF — not the beacon's own `last_ms`, which an APRS-IS only
+or DMR beacon also moves. Three minutes (`APRS_PRE_PTT_GAP_MS`, as the after-PTT trigger's `ptt_gap_s`) covers a
+conversation's exchange: the first over of a new contact says where the operator is, the rest of the QSO stays
+voice-only.
+
+The beacon's job (`aprs_send_pre_ptt`) carries `no_csma`: it keys after the 50 ms settle with no p-persistence slots and
+no 10 s give-up, because the operator pressed PTT knowing the channel, and the voice behind the packet can't sit out a
+backoff. A press released while the beacon runs ends it and the voice never starts. Past `APRS_PRE_PTT_MAX_MS` (2.5 s,
+a beacon still not on the air included) the beacon is aborted and the voice goes anyway: whatever the packet did — a
+refused key, no AFSK, a timeout — PTT is answered with voice.
+
+The after-PTT trigger (§7) stays as it was and both can be on: the pre-PTT beacon moves `bc.last_ms`, so the after-PTT
+rule's three-minute check drops the event and nothing is sent twice.
+
 ## 7. Position and triggers
 
 The position is the position service's ([position.md](position.md)): its source setting and the fixed position
@@ -429,6 +451,27 @@ the last-seen serial in a static variable and fires only when it changes, so dup
 additional events. The engine sets `msg_serial`, `last_msg_ms` and `last_msg_from` in `message_in` when a non-duplicate
 message addressed to us is accepted (`CONFIG_APRS_RX`, guarded).
 
+**A position just heard: the popup (`CONFIG_APRS_RX`).** Every position heard — an APRS packet on RF, a station's
+position, or a DMR caller's ETSI GPS Info — bumps `aprs_view_t.pos_serial` and records the call and the coordinates
+(`last_pos_call`, `last_pos_lat`, `last_pos_lon`, `last_pos_ms`). `aprs_ax25.c` writes it in both places, and only for a
+packet that carries a position: a station heard again without one doesn't ring. `ui_app_tick` polls `pos_serial` next
+to the unread count, and on a change copies the fields into `ui_state_t` (`pos_call`, `pos_lat`, `pos_lon`,
+`pos_until_ms`) for `POSITION_POPUP_MS` (3 s).
+
+`ui_draw_position_popup` takes the whole panel for those seconds, clearing it over the screen beneath, and
+`ui_app_tick` clears the state when its time is up. The layout, top to bottom: a strip with "APRS" and the callsign,
+the callsign large, "APRS RX", the distance (`sb_range_short`, no compass point), the way as a translated word and its
+bearing (`sb_compass_word` + the degrees), then the two coordinates (`sb_coord`, a hemisphere letter after each). On a
+panel 160 px wide and up a compass rose sits at the right of the middle block (rim, half ring, the four cardinal ticks,
+"N", and a needle toward the bearing), its radius from the height left and capped at a third of the panel. On a 128 px
+panel there is no rose and no second callsign line (the strip has it), the distance and the way drop a size, and both
+coordinates share one line at four decimals: 64 rows leave no more. The range needs a fix of our own
+(`ui_svc_aprs_range_at`); without one the coordinates are shown alone. The popup is news, not a fault: it uses the same
+frame color for every position.
+
+After it goes the same facts stay in Tools > APRS > Stations heard, whose detail page already carries the range, the
+bearing and the age.
+
 **Home screen last-activity (`CONFIG_APRS_RX`).** `draw_activity` reads `aprs_view_t.last_msg_ms` via
 `ui_svc_aprs_view`. When `last_msg_ms` is non-zero and either `radio_view_t.last_rx_ms` is zero or
 `last_msg_ms + 2000 >= last_rx_ms` (the APRS reception caused the squelch to close, within the squelch tail), the
@@ -517,7 +560,8 @@ is still to run on the HR_C7000 boards. Per-radio levels and results are in the 
 
 ## 14. Open decisions
 
-- Default triggers: SmartBeaconing on with a 10 min interval fallback, after-PTT and boot off.
+- Default triggers: SmartBeaconing on with a 10 min interval fallback, and boot off. After-PTT is on: a fresh radio
+  says where it is in the first three minutes of talking (settings_defaults, 6.1).
 - The LRRP request ID and token for unsolicited reports to BrandMeister; whether LRRP answers should use the APRS
   position when there is no GPS; whether Settings > Location > Send position should drive APRS.
 - The codeplug APRS record's fixed position and frequency encodings.

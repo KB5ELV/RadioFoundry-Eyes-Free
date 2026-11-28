@@ -6100,6 +6100,27 @@ static void aprs_rf_service(radio_sm_t *sm, const radio_status_t *st, uint32_t n
 	static const subtone_t none = { TONE_NONE, 0 };
 	switch (sm->aprs_phase) {
 	case APRS_RF_LISTEN:
+		if (sm->aprs_job.no_csma) {
+			// A PTT before a voice over: the channel settles, then the transmitter goes up. The operator pressed PTT
+			// knowing the channel, and the voice behind the packet can't wait out a p-persistent backoff
+			if (now_ms - sm->aprs_ms < APRS_SETTLE_MS) {
+				return;
+			}
+			sm->aprs_phase = APRS_RF_KEYUP;
+			sm->aprs_ms = now_ms;
+			sm->view.state = RS_TX;
+			sm->view.tx_auto = true;
+			sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
+			sm->view.tx_deny = TXDENY_NONE;
+			sm->view.aprs_tx = true;
+			outputs(sm);
+			changed(sm);
+			if (!key_tx(sm, sm->aprs_job.hz, sm->aprs_job.narrow ? RADIO_BW_12K5 : RADIO_BW_25K,
+				     aprs_tx_power(sm->view.power), &none)) {
+				aprs_rf_end(sm, APRS_RF_NO_KEY, now_ms);
+			}
+			return;
+		}
 		if (now_ms - sm->aprs_listen_ms >= APRS_CSMA_GIVE_UP_MS) {
 			aprs_rf_end(sm, APRS_RF_BUSY, now_ms);
 			return;
@@ -6155,7 +6176,82 @@ static void aprs_rf_service(radio_sm_t *sm, const radio_status_t *st, uint32_t n
 	}
 }
 
+// --- The position a PTT sends before its voice (docs/spec/aprs.md 6.1) ---
+//
+// On a channel tuned to the APRS frequency itself, a PTT whose last position went out more than three minutes ago sends
+// the beacon first and keys the voice when it has left. Only there: an APRS packet goes on the APRS frequency and the
+// voice on the channel's, so any other channel would retune out and back mid-press, and a channel judge on the APRS
+// frequency would hear the retune. Which channel is an APRS one: the FM channel whose receive frequency is the APRS
+// one, the same test the mute and receive paths use (aprs_mute_hz, aprs_rx_freq).
+#define APRS_PRE_PTT_GAP_MS	180000u		// three minutes, as the after-PTT trigger's ptt_gap_s
+#define APRS_PRE_PTT_MAX_MS	2500u		// the beacon gets this long before the voice goes without it
+#define APRS_PRE_PTT_START_MS	300u		// ... and this long to reach the air at all (the engine builds it on a poll)
+
+// True when this press sends the beacon instead of keying now: the caller returns and aprs_pre_ptt_service finishes
+static bool aprs_pre_ptt_start(radio_sm_t *sm, uint32_t now_ms)
+{
+	// A second press while the beacon runs is answered by aprs_pre_ptt_service: it keys as soon as the job ends
+	if (sm->aprs_pre_ptt_ms != 0) {
+		return true;
+	}
+	const channel_t *ch = &sm->view.ch;
+	if (sm->aprs_phase != APRS_RF_OFF || sm->hotspot || ch->mode != RADIO_MODE_FM || ch->rx_only || ch->rx_hz == 0 ||
+	    ch->rx_hz != aprs_rf_freq() || board.afsk == NULL || board.afsk->tx_start == NULL) {
+		return false;
+	}
+	// Nothing overdue: the position went out within the window, so this over is voice only
+	uint32_t last = aprs_rf_pos_ms();
+	if (last != 0 && now_ms - last < APRS_PRE_PTT_GAP_MS) {
+		return false;
+	}
+	// The same refusals ptt_down would make, taken here so a refused press doesn't send a beacon for nothing
+	if (tx_check(sm) != TXDENY_NONE || tx_held(sm)) {
+		return false;
+	}
+	if (!aprs_send_pre_ptt()) {
+		return false;		// no callsign or fix: voice only
+	}
+	// aprs_can_start refuses a receiver that is playing: stop the reception first, as ptt_down would. The beacon then
+	// takes the APRS frequency, which here is the channel's own
+	end_reception(sm, now_ms);
+	sm->aprs_pre_ptt_ms = now_ms != 0 ? now_ms : 1;
+	return true;
+}
+
+// The beacon's end: key the voice the press asked for, whatever the beacon did (a busy channel, a refused key, a
+// timeout: the user pressed PTT to talk). The engine's own transmission also aborts a PTT, so this runs before it
+static void aprs_pre_ptt_service(radio_sm_t *sm, uint32_t now_ms)
+{
+	if (sm->aprs_pre_ptt_ms == 0) {
+		return;
+	}
+#if CONFIG_APRS_AFSK
+	// The beacon has not started yet (the engine builds the frame on its next tick) or is under way: wait while the
+	// press is inside its deadline
+	bool started = sm->aprs_phase != APRS_RF_OFF;
+	if (!started && now_ms - sm->aprs_pre_ptt_ms < APRS_PRE_PTT_START_MS) {
+		return;
+	}
+	if (started && now_ms - sm->aprs_pre_ptt_ms < APRS_PRE_PTT_MAX_MS) {
+		return;			// going out
+	}
+	if (started) {
+		aprs_rf_end(sm, APRS_RF_ABORTED, now_ms);	// past its deadline: the voice goes first
+	}
 #else
+	(void)now_ms;
+#endif
+	// PTT is still held while aprs_pre_ptt_ms is set: a release clears it (ptt_request). ptt_down refuses a press it
+	// thinks is under way, so the flag comes down around the call
+	sm->aprs_pre_ptt_ms = 0;
+	sm->ptt = false;
+	ptt_down(sm, now_ms);
+}
+
+#else
+// No AFSK: there is no packet to send before a voice over
+static inline bool aprs_pre_ptt_start(radio_sm_t *sm, uint32_t now_ms) { (void)sm; (void)now_ms; return false; }
+static inline void aprs_pre_ptt_service(radio_sm_t *sm, uint32_t now_ms) { (void)sm; (void)now_ms; }
 static inline void aprs_rf_abort(radio_sm_t *sm, uint32_t now_ms) { (void)sm; (void)now_ms; }
 #endif
 
@@ -8825,6 +8921,9 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	[RREQ_DMR_FOCUS] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
 	[RREQ_SETTINGS] = RQ_KEEP_APRS | RQ_KEEP_ROAM,
 	[RREQ_RETUNE] = RQ_KEEP_APRS,
+	// A PTT press may start the beacon a voice over sends first (aprs_pre_ptt_start), so it can't be the request that
+	// aborts it. ptt_up and ptt_release end the press' beacon themselves where they should
+	[RREQ_PTT] = RQ_KEEP_APRS,
 	[RREQ_ROAM] = RQ_KEEP_ROAM,
 	[RREQ_CH_STEP] = RQ_RETUNES,
 	[RREQ_ZONE_POS] = RQ_RETUNES,
@@ -9001,6 +9100,15 @@ static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #endif
 	if (req->arg == 0) {
+#if CONFIG_APRS_AFSK
+		// A release while the press' beacon runs: the beacon finishes and the voice never starts (aprs_pre_ptt_service
+		// sees ptt false). A release with the voice up is the ordinary path
+		if (sm->aprs_pre_ptt_ms != 0) {
+			sm->aprs_pre_ptt_ms = 0;
+			aprs_rf_abort(sm, now_ms);	// the user let go: no need to finish the packet
+			return;
+		}
+#endif
 		ptt_up(sm, now_ms);
 		return;
 	}
@@ -9013,6 +9121,13 @@ static void ptt_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	}
 #if CONFIG_FM_TX_TONES
 	bool was_tx = sm->view.state == RS_TX && !sm->view.tx_auto;	// the radio's own transmission is not the user's key-up
+#endif
+#if CONFIG_APRS_AFSK
+	// A position first, on an APRS channel where it is overdue (aprs_pre_ptt): the beacon goes out, and the voice
+	// starts when it has left. PTT is held, not lost: radio_sm_poll's aprs_pre_ptt_service does the rest
+	if (aprs_pre_ptt_start(sm, now_ms)) {
+		return;
+	}
 #endif
 	ptt_down(sm, now_ms);
 #if CONFIG_FM_TX_TONES
@@ -10054,6 +10169,10 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 #endif
 #if CONFIG_NET_USRP
 	host_audio_watch(sm, now_ms);
+#endif
+#if CONFIG_APRS_AFSK
+	// A press still waiting for its position: key the voice once the packet has gone, or when its time is up
+	aprs_pre_ptt_service(sm, now_ms);
 #endif
 #if CONFIG_APRS
 	aprs_poll(sm, now_ms);	// before battery saving: beacons are due while the receiver sleeps too

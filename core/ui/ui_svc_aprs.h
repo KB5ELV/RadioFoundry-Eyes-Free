@@ -24,5 +24,8 @@ bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out);
 // How far and which way a heard station is from our position (position_now, as the beacons and DMR GPS Info use
 // it): false when the station or we have no position
 bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg);
+// The same for bare coordinates (1e-7 degree), which the position popup has for a station it may no longer find in the
+// list (a DMR call's GPS Info arrives with no APRS packet behind it): false when we have no position
+bool ui_svc_aprs_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg);
 
 #endif

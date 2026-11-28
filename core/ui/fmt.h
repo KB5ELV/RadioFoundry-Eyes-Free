@@ -42,8 +42,12 @@ void sb_degrees(sbuf_t *b, int32_t e7);
 void sb_coord(sbuf_t *b, int32_t e7, char pos, char neg);
 // The nearest of the 8 compass points to a bearing in degrees: "NE"
 void sb_compass(sbuf_t *b, uint16_t bearing);
+// The same point as a translated word ("Northeast", 东北)
+void sb_compass_word(sbuf_t *b, uint16_t bearing);
 // A distance and a compass point: "850 m NE", "12.3 km S", "240 km W"
 void sb_range(sbuf_t *b, uint32_t meters, uint16_t bearing);
+// The distance alone, without a compass point
+void sb_range_short(sbuf_t *b, uint32_t meters);
 // A string's display width in cells, for truncation that never splits a character: a CJK glyph (code point > 0xFF) is
 // two cells, matching the room math ((w - x) / f->w) the talk line uses; ASCII, Latin-1 and font glyph bytes are one
 size_t ui_text_cells(const char *s);

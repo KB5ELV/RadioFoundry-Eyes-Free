@@ -129,6 +129,13 @@ typedef struct {
 	uint32_t msg_serial;		// bumped on each new (non-dup) inbound message addressed to us
 	uint32_t last_msg_ms;		// hal_millis() when the newest such message arrived (0 = none yet)
 	char last_msg_from[AX25_CALL_LEN + 4];	// who sent it
+	// The last position heard (any source: APRS on RF, a DMR caller's GPS Info): the popup's, shown for a few seconds
+	// and then only in the station list. Bumped only when a packet carries a position, so a station heard again
+	// without one doesn't ring
+	uint32_t pos_serial;
+	uint32_t last_pos_ms;
+	char last_pos_call[AX25_CALL_LEN + 4];
+	int32_t last_pos_lat, last_pos_lon;
 #endif
 } aprs_view_t;
 
@@ -178,6 +185,10 @@ void aprs_reload(void);
 typedef struct {
 	uint32_t hz;
 	bool narrow;
+	// The user asked for this one (PTT before a voice over): the transmitter goes up without the p-persistent CSMA
+	// wait a background beacon takes. The operator pressed PTT knowing the channel; and the voice behind the packet
+	// can't wait out the CSMA give-up (APRS_CSMA_GIVE_UP_MS)
+	bool no_csma;
 	uint8_t level;
 	const uint8_t *tones;
 	uint16_t nbits;
@@ -188,6 +199,11 @@ bool aprs_rf_take(aprs_rf_job_t *job, uint32_t now_ms);
 void aprs_rf_done(aprs_rf_result_t r, uint32_t now_ms);
 // Seconds a pending job may wait for a clear channel before it is dropped
 #define APRS_CSMA_GIVE_UP_MS	10000u
+// hal_millis() of the last position that left on RF (0 = none yet): what "send a position before the voice" gates on.
+// Not the beacon's last_ms, which an APRS-IS only or DMR beacon moves too
+uint32_t aprs_rf_pos_ms(void);
+// The APRS channel's frequency now (the region's, or the custom one): a PTT compares the channel it is on with this
+uint32_t aprs_rf_freq(void);
 
 
 #if CONFIG_APRS_RX
@@ -217,6 +233,9 @@ void aprs_get_cfg(aprs_cfg_t *c);
 void aprs_set_cfg(const aprs_cfg_t *c, uint32_t now_ms);
 // "Send now": a position beacon at once (on the configured paths)
 bool aprs_send_now(void);
+// The same beacon for the PTT before a voice over: its RF transmission skips the p-persistent CSMA wait, so the voice
+// behind it is not held up. False when nothing can go out now (no callsign, no fix, RF not ready)
+bool aprs_send_pre_ptt(void);
 // Message options. Position appends a coordinate snapshot to the text; ACK adds a message number and retries.
 #define APRS_MSG_ACK		0x01u
 #define APRS_MSG_POSITION	0x02u

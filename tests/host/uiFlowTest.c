@@ -1071,8 +1071,14 @@ static const flow_t flows[] = {
 	{ "A path: WIDE2-2 then none", "ok 6 8 5 5", "5", "aprs_path=0 shows=None", 1, false },
 	{ "A path wraps to WIDE1-1", "ok 6 8 5 5 5", "5", "aprs_path=1", 1, false },
 	{ "A interval", "", "ok 6 8 6", "aprs_interval=60", 4, false },
-	{ "A SmartBeaconing", "", "ok 6 8 7", "aprs_smart=1", 4, false },
-	{ "A send via DMR", "", "ok 6 8 8", "aprs_via=1", 4, false },
+	// Row 7 is "Position after PTT" (aprs.md 6.1): on by default, so the first press turns it off
+	{ "A position after PTT", "", "ok 6 8 7", "aprs_after_ptt=0", 4, false },
+	// A position just heard: the popup over whatever screen is up, then gone (aprs.md 10.1)
+	{ "A position popup shows the station, its range and the way", "aprs:position", "",
+	  "shows=Q1SIM-9 shows=18.5_km shows=North_000", 0, false },
+	{ "A position popup goes by itself", "aprs:position", "wait:3500", "hides=Q1SIM-9 hides=18.5_km", 0, false },
+	{ "A SmartBeaconing", "", "ok 6 8 8", "aprs_smart=1", 4, false },
+	{ "A send via DMR", "", "ok 6 8 9", "aprs_via=1", 4, false },
 	// Settings > Location: what every position report sends (the position service; ui_position.c). The page opens on
 	// Answer GPS requests (no GPS here: the rows above are dimmed); the position rows follow it
 	{ "L position source", "ok 7 5 down", "ok", "pos_source=1 shows=GPS", 1, false },
