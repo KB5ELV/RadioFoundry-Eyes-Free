@@ -7187,6 +7187,23 @@ static inline void dv_drain_cut(radio_sm_t *sm, uint32_t now_ms) { (void)sm; (vo
 #if CONFIG_YSF
 // --- Fusion (radio_ysf.h): the core keys and times out, the module fills the transmission and the squelch ---
 
+#if CONFIG_SIG_TONES
+// The start or end tone as the Fusion over's own frames (ambeVoiceTxTone, which DMR's air tones use too): C4FM has no
+// carrier tone path, and on the chip's air route hal_radio_t.tx_tone can't reach the modulator. Nothing for a channel
+// that asks for no beeps, the host's audio, or a chain with no tone in it
+static void ysf_tone(radio_sm_t *sm, sig_event_t ev)
+{
+	if (sm->host_audio || sm->view.ch.no_beep || !sig_out_air(sig_out(sm, ev), ev)) {
+		return;
+	}
+	beep_seg_t seg[SIG_STEPS];
+	uint8_t n = sig_chain(sm->set.sig_hz[ev], sm->set.sig_ms[ev], ev, seg);
+	if (n != 0) {
+		ambeVoiceTxTone(seg, n, ev == SIG_EV_END);
+	}
+}
+#endif
+
 static void ysf_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 {
 	uint8_t why = radio_ysf_tx_check();
@@ -7208,6 +7225,10 @@ static void ysf_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 		deny(sm, TXDENY_REFUSED);
 		return;
 	}
+#if CONFIG_SIG_TONES
+	// The start tone, asked for before the transmitter is keyed: the over's first frames are it, then the mic
+	ysf_tone(sm, SIG_EV_BEGIN);
+#endif
 	const channel_t *ch = &sm->view.ch;
 	// The 25 kHz setting whatever the record says (ysf-modem.md 1.3): C4FM's outer symbols are 2.7 kHz and its peaks
 	// near 4 kHz, past what a 12.5 kHz transmit limiter passes. load_channel sets it and the codeplug's own flag is
@@ -7523,6 +7544,11 @@ static void ptt_release(radio_sm_t *sm, bool roger, uint32_t now_ms)
 #endif
 #if CONFIG_YSF
 	if (radio_ysf_running() && sm->view.state == RS_TX) {
+#if CONFIG_SIG_TONES
+		// The end tone rides the over's last frames, before the terminator: release() finishes the frame in hand, then
+		// sends what is queued
+		ysf_tone(sm, SIG_EV_END);
+#endif
 		radio_ysf_tx_release();	// the frame being sent, then the terminator: ysf_service unkeys
 		changed(sm);
 		return;

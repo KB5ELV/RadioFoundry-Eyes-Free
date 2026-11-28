@@ -528,6 +528,18 @@ without a callsign (`TXDENY_NO_CALL`), or where the board has no flat paths or n
 bad, the whitening order, the sync bit errors, the clock and carrier offsets, as of the radio task's last poll: the
 debug link never reads the engine, whose RAM D-STAR may hold by then) and the voice counters.
 
+### 5.7 Start and end tones
+
+The signaling tones (Settings > Sound, [sigtone.h](../../core/radio/sigtone.h)) reach a Fusion over as voice: C4FM has no
+carrier tone path, and on the chip's air route (1.7) the RF chip is in its physical layer mode, where
+`hal_radio_t.tx_tone` — how an FM transmission puts a tone on the carrier — cannot reach the modulator. So the tones
+are PCM in place of the microphone, which the over's vocoder encodes as its first or last frames. DMR does the same
+(`sig_air_dmr`, `ambeVoiceTxTone`), and a Fusion over uses DMR's generator and step buffer through
+`ambeVoiceFusionToneBlock`: the two modes never transmit at once, and a second set does not fit the RAM of the boards
+with the least. The start tone is asked for before the transmitter is keyed, so nothing of the microphone goes ahead of
+it; the end tone is asked for where the release starts the terminator, so it rides the frames before it. A channel with
+no beeps, the host's audio, or a chain with no tone in it sends neither.
+
 ## 6. Tests
 
 | Test | Checks |

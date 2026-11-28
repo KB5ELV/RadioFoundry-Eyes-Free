@@ -1642,17 +1642,17 @@ YSFRT   := $(YSFCP) ysfRadioSeam.c $(CORE)/radio/radio_mode_ram.c $(CORE)/radio/
 
 # CONFIG_YSF_AIR: the chip's air route (ysf-modem.md 1.7), which test_air_transmit and test_air_receive run
 ysfRadioTest: ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -o $@ ysfRadioTest.c $(YSFRT) -lm
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfRadioTest.c $(YSFRT) -lm
 
 # Fusion's Voice FR in the radio core (radio_ysf_vw.c): ysfRadioTest's fake board, VW received, mixed with DN, sent
 TESTS   += ysfVwRadioTest
 ysfVwRadioTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
 
 # The same on a platform whose vocoder lends nothing: VW's codec memory in the mode area (radio_ysf.h)
 TESTS   += ysfVwRadioAreaTest
 ysfVwRadioAreaTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
 
 run: run-ysfcp
 run-ysfcp: ysfCodeplugTest ysfCodeplugOffTest ysfRadioTest ysfVwRadioTest ysfVwRadioAreaTest
@@ -2073,7 +2073,7 @@ RCMODES := $(sort $(RCORE) $(CORE)/radio/radio_dstar.c $(CORE)/radio/radio_ysf.c
 radioCoreTestModes: $(RCMODES) $(wildcard $(CORE)/radio/*.h $(CORE)/dstar/*.h $(CORE)/ysf/*.h $(CORE)/dmr/call/*.h) \
                     $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h $(ROOT)/hal/hal_audio_tap.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
-		-DCONFIG_DSTAR=1 -DCONFIG_YSF=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -o $@ $(RCMODES) -lm
+		-DCONFIG_DSTAR=1 -DCONFIG_YSF=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -DRADIO_YSF_TONE_STANDIN=1 -o $@ $(RCMODES) -lm
 run: run-modes
 run-modes: radioCoreTestModes
 	./radioCoreTestModes

@@ -3,6 +3,9 @@
 // Yaesu System Fusion in the radio core (radio_ysf.h)
 #include <string.h>
 #include "radio/radio_ysf.h"
+#if CONFIG_SIG_TONES
+#include "dmr/ambe/ambeVoice.h"	// ambeVoiceFusionToneBlock: the start and end tones as the over's frames
+#endif
 
 #if CONFIG_YSF
 #include "board.h"
@@ -431,6 +434,23 @@ static void vw_give(void)
 static inline void vw_give(void) {}
 #endif
 
+#if CONFIG_SIG_TONES
+// ambeVoiceFusionToneBlock lives in DMR's ambeVoice.c. The host tests that link this file alone (ysfRadioTest and the
+// codec tests) have no ambeVoice.c, so they define RADIO_YSF_TONE_STANDIN and take this stand-in instead
+#if !CONFIG_DMR || defined(RADIO_YSF_TONE_STANDIN)
+// No DMR in the build, or a host test that links this file without DMR's ambeVoice.c: no tone plays
+static bool fusion_tone_block(int16_t *pcm)
+{
+	(void)pcm;
+	return false;
+}
+#else
+#define fusion_tone_block(pcm)	ambeVoiceFusionToneBlock(pcm)
+#endif
+#else
+#define fusion_tone_block(pcm)	false
+#endif
+
 static void tx_block(const int16_t *mic)
 {
 	if (!LOAD(tx_on) || LOAD(tx_released)) {
@@ -486,12 +506,26 @@ static void tx_block(const int16_t *mic)
 	// level encodes the samples as delivered
 	const int16_t *pcm = mic;
 	uint16_t g = radio_mic_pcm_q8();
+#if CONFIG_SIG_TONES
+	// A start or end tone in place of the microphone (radio_sm.c ysf_tone): C4FM carries voice only, and on the chip's
+	// air route hal_radio_t.tx_tone can't reach the modulator. DMR's generator makes the samples, this over's vocoder
+	// encodes them
+	static int16_t lifted[AUDIO_BLOCK_SAMPLES];	// the audio task only (off its stack)
+	if (fusion_tone_block(lifted)) {
+		pcm = lifted;
+	} else if (g != MICLIMIT_UNITY) {
+		miclimit_block(&cb_limit, g, mic, lifted, AUDIO_BLOCK_SAMPLES);
+		pcm = lifted;
+		stats.tx_mic_low_q8 = cb_limit.low_q8;
+	}
+#else
 	if (g != MICLIMIT_UNITY) {
 		static int16_t lifted[AUDIO_BLOCK_SAMPLES];	// the audio task only (off its stack)
 		miclimit_block(&cb_limit, g, mic, lifted, AUDIO_BLOCK_SAMPLES);
 		pcm = lifted;
 		stats.tx_mic_low_q8 = cb_limit.low_q8;
 	}
+#endif
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 		uint32_t a = (uint32_t)(mic[i] < 0 ? -mic[i] : mic[i]), e = (uint32_t)(pcm[i] < 0 ? -pcm[i] : pcm[i]);
 		stats.tx_mic_peak = a > stats.tx_mic_peak ? a : stats.tx_mic_peak;

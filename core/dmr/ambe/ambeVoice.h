@@ -103,6 +103,12 @@ void ambeVoiceSetMicGainQ8(uint16_t q8);
 // starts is cancelled by ambeVoiceTxToneCancel (the stack's end of transmission drops it too, in the audio callback)
 void ambeVoiceTxTone(const beep_seg_t *steps, uint8_t n, bool final);
 void ambeVoiceTxToneCancel(void);
+// The same tone for a Fusion over (radio_ysf.c): a block of it into pcm, true while one plays. It uses this module's
+// generator and steps, since DMR and Fusion never transmit at once and a second set does not fit some radios' RAM.
+// ambeVoiceTxTone asks for it as for DMR; ambeVoiceFusionToneActive says whether the last request is still to play.
+// Audio callback only
+bool ambeVoiceFusionToneBlock(int16_t *pcm);
+bool ambeVoiceFusionToneActive(void);
 #endif
 void ambeVoiceSetTestSignal(bool on);
 bool ambeVoiceTestSignal(void);

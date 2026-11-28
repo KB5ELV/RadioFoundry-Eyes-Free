@@ -80,6 +80,7 @@ static int16_t tone_stale = -1;	// the call task's: the request number the over 
 static beep_gen_t tone_gen;
 static beep_seg_t tone_seg[SIG_AIR_STEPS];	// the running tone's own copy of the steps: a new request may overwrite tone_req_seg
 static bool tone_active;		// the generator still has samples
+static uint32_t fusion_left;		// a Fusion over's tone: samples it still has (ambeVoiceFusionToneBlock)
 static bool tone_mute;			// after a final tone: silence in the mic's place until the transmission ends
 static uint32_t tone_last_n;		// tx_pushed after the last frame of the tone
 static uint8_t tone_last_seq;		// the transmission it belongs to
@@ -745,6 +746,41 @@ void ambeVoiceTxTone(const beep_seg_t *steps, uint8_t n, bool final)
 void ambeVoiceTxToneCancel(void)
 {
 	ambeVoiceTxTone(NULL, 0, false);
+}
+
+// The same tone, for a Fusion over (radio_ysf.c): C4FM carries voice only, and on the chip's air route the RF chip is
+// in its physical layer mode, so hal_radio_t.tx_tone can't reach the modulator. The tone goes in where DMR's does, as
+// the over's first or last frames, and it uses DMR's generator and step buffer: the two modes never transmit at once,
+// and this radio's RAM has no room for a second set
+bool ambeVoiceFusionToneBlock(int16_t *pcm)
+{
+	uint8_t seq = LOAD(tone_req_seq);
+	if (seq != cb_tone_seq) {
+		cb_tone_seq = seq;
+		if (tone_req_n != 0) {
+			memcpy(tone_seg, tone_req_seg, tone_req_n * sizeof(beep_seg_t));
+			beep_gen_start(&tone_gen, tone_seg, tone_req_n, TONE_AMP_Q15);
+			tone_active = true;
+			fusion_left = 0;
+			for (uint8_t i = 0; i < tone_req_n; i++) {
+				fusion_left += (uint32_t)tone_seg[i].ms * 8u;	// 8 kHz: the generator's own rate
+			}
+		}
+	}
+	if (!tone_active) {
+		return false;
+	}
+	beep_gen_block(&tone_gen, pcm, AUDIO_BLOCK_SAMPLES);
+	fusion_left = fusion_left > AUDIO_BLOCK_SAMPLES ? fusion_left - AUDIO_BLOCK_SAMPLES : 0;
+	if (fusion_left == 0) {
+		tone_active = false;
+	}
+	return true;
+}
+
+bool ambeVoiceFusionToneActive(void)
+{
+	return LOAD(tone_req_n) != 0 && LOAD(tone_req_seq) != cb_tone_seq;
 }
 #endif
 
