@@ -48,16 +48,21 @@ class CheckThread(QThread):
     whose bootloader answered over USB, or is None. Both None means no radio answered.
     """
 
-    result = Signal(object, object)
+    result = Signal(object, object, object)		# probe, bootloader board id, why the check failed
 
     def run(self):
         probe = None
         boot_board = None
+        # A check that failed and a radio that is not there look the same on screen ("no radio") and are very different
+        # things to a user: one means plug the radio in, the other means this program is missing its USB stack. Keep
+        # the reason and say it.
+        why = None
         try:
             from rfoundry import debuglink
             probe = debuglink.probe()
-        except Exception:
+        except Exception as e:
             probe = None
+            why = "debug link: %s" % e
         if probe is None:
             try:
                 from rfoundry import boards, dfu
@@ -66,9 +71,10 @@ class CheckThread(QThread):
                     if getattr(b, "dfu_ids", None) and dfu.find(usb, b):
                         boot_board = b.id
                         break
-            except Exception:
+            except Exception as e:
                 boot_board = None
-        self.result.emit(probe, boot_board)
+                why = why or "USB: %s" % e
+        self.result.emit(probe, boot_board, why)
 
 
 
@@ -111,6 +117,12 @@ class Bridge(QObject):
         with self._lock:
             self._answer = bool(yes)
         self._asked.set()
+
+
+def _esc(text):
+    """A message for a Qt rich-text label: the hint labels take HTML, and an exception's text can hold < or &."""
+    import html
+    return html.escape(str(text))
 
 
 def _saved_key_exists(board_id):
@@ -505,14 +517,14 @@ class MainWindow(QMainWindow):
         self._check_worker.result.connect(self.on_checked)
         self._check_worker.start()
 
-    @Slot(object, object)
-    def on_checked(self, probe, board_id):
+    @Slot(object, object, object)
+    def on_checked(self, probe, board_id, why):
         self._checking = False
         self._check_worker = None
         self.check_button.setEnabled(True)
-        self._apply_state(probe, board_id)
+        self._apply_state(probe, board_id, why)
 
-    def _apply_state(self, probe, boot_board):
+    def _apply_state(self, probe, boot_board, why=None):
         if probe:
             b = probe_board = None
             try:
@@ -547,6 +559,15 @@ class MainWindow(QMainWindow):
             self._hint("可以直接开始。刷写过程会检查码片：如果电台里没有码片，会提示你选一个原厂固件文件。")
             self.start_button.setEnabled(True)
         else:
+            if why and ("pyusb" in why or "libusb" in why or "No module named" in why):
+                # The program cannot look for the radio at all. Saying "no radio found" here sends the user to the
+                # cable and the bootloader steps for a problem that is inside this executable.
+                self._state("电台：无法检查（这个程序缺 USB 支持）", "bad")
+                self._hint("<b>这个程序不完整，它没带 USB 驱动。</b>插不插电台都查不到。"
+                           "这不是你操作的问题：请换一个重新打包的版本，并把这个提示告诉发布者。"
+                           "<br><br><span style='color:#666;'>%s</span>" % _esc(why))
+                self.start_button.setEnabled(False)
+                return
             self._state("电台：未找到", "warn")
             self._hint("请让电台进入 bootloader：关机，按住 <b>PTT</b> 和上面那个侧键（SK1），"
                        "同时用音量旋钮开机。屏幕保持全黑。然后点「重新检查电台」。")

@@ -14,6 +14,7 @@ excludes what Widgets never loads, which is most of the PySide6 wheel: a onefile
 instead of the 200 MB a plain package would take.
 """
 import argparse
+import importlib.util
 import json
 import os
 import shutil
@@ -145,6 +146,16 @@ def main(argv=None):
     with open(os.path.join(pkg, "BUILD.py"), "w", encoding="utf-8", newline="\n") as f:
         f.write(BUILD_PY.format(builds=entries))
     print("package: wrote %s (%d build(s))" % (os.path.join(pkg, "BUILD.py"), len(entries)))
+
+    # The window finds the radio through rfoundry, which needs pyusb (DFU), libusb-package (its libusb DLL) and
+    # pyserial (the debug link). None of them is imported by name anywhere PyInstaller can see, and a payload built
+    # without them starts, draws its window and reports "no radio found" for every radio ever plugged in: the check
+    # fails at the import, not at the cable. Refuse to build such a payload.
+    missing = [m for m in ("usb", "libusb_package", "serial") if importlib.util.find_spec(m) is None]
+    if missing:
+        return fail("this Python has no %s: the payload would not find a radio at all. Install rfoundry's requirements "
+                    "first (tools/rfoundry/pyproject.toml: pyusb, libusb-package, pyserial)"
+                    % ", ".join(missing))
     if a.no_build:
         return 0
 
@@ -163,6 +174,17 @@ def main(argv=None):
            "--hidden-import", "stubtool",
            "--hidden-import", "serial_loader",
            "--hidden-import", "hrc7000_codec",
+           # The radio itself. pyusb picks its backend by name at run time and libusb-package carries the libusb DLL
+           # that dfu.backend() loads from disk, so neither is on PyInstaller's import graph; without them the window
+           # opens, reports "no radio found" for every radio, and the cause is an ImportError nothing shows.
+           "--hidden-import", "usb",
+           "--hidden-import", "usb.backend.libusb1",
+           "--hidden-import", "usb.core",
+           "--hidden-import", "usb.util",
+           "--hidden-import", "libusb_package",
+           "--hidden-import", "serial",
+           "--hidden-import", "serial.tools.list_ports",
+           "--collect-binaries", "libusb_package",
            "--add-data", "%s%s." % (os.path.join(pkg, "BUILD.py"), os.pathsep),
            # rfoundry's own package data: the board registry (rfoundry/boards.py) and the codec maps are read from disk,
            # and PyInstaller copies code but never these. Without the registry the window dies the moment it asks the

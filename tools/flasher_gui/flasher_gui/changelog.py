@@ -15,10 +15,21 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.11.5-bi4aoq"
+VERSION_LATEST = "v26.11.6-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 RELEASES = [
+    {
+        "version": "v26.11.6-bi4aoq",
+        "title": "修：工具总是显示「电台未找到」",
+        "date": "2026-11-29",
+        "notes": [
+            "v26.11.5 的 exe 没带 USB 依赖（pyusb、libusb、pyserial），所以它永远查不到电台——"
+            "窗口里的「未找到」其实是程序缺东西，不是你没插好",
+            "这一版把 USB 依赖打进包里；打包脚本以后缺依赖会直接拒绝打包，不会再生出这样的包",
+            "检查失败和真的没电台现在分开显示：前者红色「无法检查」，后者黄色「未找到」并给你进 bootloader 的步骤",
+        ],
+    },
     {
         "version": "v26.11.5-bi4aoq",
         "title": "界面里的版本更新，和给错型号的原厂文件",
