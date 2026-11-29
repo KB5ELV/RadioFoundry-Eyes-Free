@@ -312,7 +312,15 @@
      "mosi": "PB5",
      "cs": "PD7",
      "idle": []
-    }
+    },
+    "font": [
+     15990784,
+     16171008
+    ],
+    "pinyin": [
+     16171008,
+     16203776
+    ]
    },
    "build_options": [],
    "cps_radio_types": [

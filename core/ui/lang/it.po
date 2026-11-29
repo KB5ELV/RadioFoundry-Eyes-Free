@@ -563,6 +563,21 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX: non ancora su questa radio"
 
 #: core/ui/ui_app.c
+msgctxt "WHY_YSF_NOT_IN_BUILD"
+msgid "Fusion: not in this build"
+msgstr "Fusion: non in questa versione"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_ROOM_SET"
+msgid "Room set"
+msgstr "Stanza impostata"
+
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "Nessuno"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
 msgid "Bandwidth 25 kHz"
 msgstr "Banda 25 kHz"
@@ -842,10 +857,15 @@ msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 min"
 
-#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "Nessuno"
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_SEND_PTT"
+msgid "PTT"
+msgstr "PTT"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_SEND_AUTO"
+msgid "Auto"
+msgstr "Auto"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -963,9 +983,9 @@ msgid "Send position now"
 msgstr "Invia posizione ora"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_BEACONS"
-msgid "Automatic beacons"
-msgstr "Beacon automatici"
+msgctxt "APRS_LABEL_SEND_MODE"
+msgid "Send mode"
+msgstr "Modo invio"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_FREQUENCY"
@@ -1022,15 +1042,15 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA su USB"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_ON"
-msgid "On"
-msgstr "Sì"
-
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_AS_CHANNEL"
 msgid "As channel"
 msgstr "Come canale"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VALUE_ON"
+msgid "On"
+msgstr "Sì"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_SENDING_POSITION"
@@ -1046,11 +1066,6 @@ msgstr "Imposta prima il nominativo"
 msgctxt "APRS_TOAST_CANT_SEND_NOW"
 msgid "Can't send now"
 msgstr "Invio non possibile ora"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_TOAST_BEACONS_ON"
-msgid "Beacons on"
-msgstr "Beacon on"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_BEACONS_OFF"

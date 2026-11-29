@@ -1583,7 +1583,9 @@ records are in `open-firmware-cps.md`.
 | 0x120000 - 0xDFFFFF | | about 12.9 MB | unused by the codeplug layout; GPS logs use the ID database areas when enabled |
 | 0xE00000 - 0xEFFFFF | (ours) | 1 MB | reserved for the native codeplug (`codeplug-native.md` 4); the CPS shim refuses writes from here up |
 | 0xF00000 - 0xF3FFFF | (ours) | 256 KB | staging area for a codeplug written over TFTP (`tftp.md` 4): the commit record, then the staged image |
-| 0xF40000 - 0xFFFFFF | | 768 KB | unused |
+| 0xF40000 - 0xF6BFFF | (ours) | 176 KB | the CJK glyph bitmaps when a build sets `CONFIG_CJK_FONT_IN_FLASH` (`board.toml` `[flash.stub] font`, `docs/dev/translating.md`); blank in every dump, and a copy without the blob draws boxes |
+| 0xF6C000 - 0xF73FFF | (ours) | 32 KB | the pinyin tables (`CONFIG_PINYIN_IN_FLASH`, the `pinyin` row), right after the bitmaps |
+| 0xF74000 - 0xFFFFFF | | 752 KB | unused |
 | security register 1-2 | | 512 B | factory calibration (read only) |
 | security register 3 | | 256 B | factory flags: 0x1C (0xF4 = MD-UV390 Plus 10 W), 0x1D (LCD type) |
 
@@ -2172,6 +2174,19 @@ against the SDR bench, at the lowest power:
 Not checked: a call with a radio of another make, a live trunked system, how the encoded voice sounds, NXDN
 receive at the speaker (the programming cable mutes it: decoded voice is judged by its PCM, and the PCM stream runs
 at the DMR rate while the copy runs) and its sensitivity.
+
+### Fusion on this route (`CONFIG_YSF_AIR`)
+
+Fusion takes the same two halves: transmit through the chip's physical layer, receive through the FM copy into the
+core's soft modem ([ysf-modem.md](ysf-modem.md) 1.7). `CONFIG_YSF` is on by default with `CONFIG_YSF_AIR`, which costs
+about 2.5 KB of flash and 2.5 KB of RAM; the split duplex repeater is what the RAM budget gives up
+(`CONFIG_HOTSPOT_SPLIT=n`). Voice FR stays off (`CONFIG_YSF_VW` in `BOARD_NOT_WRITTEN`): its full-rate voice needs
+the flat FM tap this board has no transmit path for.
+
+**Not checked on this radio.** The route was checked both ways on air on another board of the same family, which
+shares `boards/uv380_family` and this platform's HR_C6000 glue, so the code path is the same one; the deviation,
+levels and sensitivity on this radio's RF have not been measured. A going-back-to-stock or a bench run should come
+before a release claims it.
 
 ## Receive past the rated bands
 

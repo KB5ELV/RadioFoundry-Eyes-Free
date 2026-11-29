@@ -36,12 +36,14 @@ release = "stable"
 
 # The audio tap's probe build: without LTO it no longer fits, so ci keeps it building with LTO=1. Two switches give it
 # room as the image grew (APRS_RX first, then the satellite tracking whose tables are the RAM it needs); a probe image is
-# a bench tool, not a release (docs/build-config.md CONFIG_AUDIO_PROBE). The Chinese image is built beside Spanish with
-# the debug link on: the 720 KB app region has room for both (boards/dm1701/memory.ld)
+# a bench tool, not a release (docs/build-config.md CONFIG_AUDIO_PROBE). The Chinese build keeps its glyphs and pinyin
+# tables in the data flash ([flash.stub] below): the 720 KB region cannot hold the GB2312 face, and with Fusion in the
+# image the satellite tables are what goes (744,160 B with them on, 718,480 B without)
 [ci]
 extra = [
 	{ name = "audio-probe", make = ["CONFIG_AUDIO_PROBE=y", "CONFIG_APRS_RX=n", "CONFIG_SATELLITE_TLE=n", "LTO=1"] },
-	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_SATELLITE_TLE=n"] },
+	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_CJK_FONT_IN_FLASH=y",
+	  "CONFIG_PINYIN=y", "CONFIG_PINYIN_IN_FLASH=y", "CONFIG_SATELLITE_TLE=n"] },
 ]
 
 [flash]
@@ -92,6 +94,17 @@ layout = "@Internal Flash   /0x0800C000/01*016Kg,01*064Kg,07*128Kg"
 id = 1
 tested = false
 spi = { bus = 1, mode = 0, hz = 4500000 }
+# The CJK glyph bitmaps (CONFIG_CJK_FONT_IN_FLASH): 0xF40000-0xF6BFFF and the pinyin row after it are unused in the
+# codeplug map (hardware-dm1701.md 13.2), and both must stay blank in every dump. 0x2C000 is 176 KB: every character
+# GB2312 codes (7447) at a 12 px cell, 178,728 B of glyphs rounded up to whole sectors. tools/cjkfont.py --out-bin
+# writes it and `rfoundry font` burns it here. A build with this row left blank uses the table's in-image shape, which
+# carries the catalogs' characters only, so a GB2312 name that uses a rarer one draws a box there
+font = 0xF40000
+font_size = 0x2C000
+
+# The pinyin input method's tables (CONFIG_PINYIN_IN_FLASH): 32 KB right after the bitmaps, blank in every dump
+pinyin = 0xF6C000
+pinyin_size = 0x8000
 
 # The codec where the merge puts it (docs/spec/codec-placement.md): tables at their stock address, the code after them
 # and the descriptor, all in sectors 10 and 11. stock lists the SHA-256 of each stock file rfoundry merges the codec

@@ -16,8 +16,10 @@ MAXIMAL_VARS := LTO=1
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by
 # default, so that the maximal build keeps satellite tracking and still fits the app region; Chinese stays out too
-# (its glyph table does not fit beside the rest)
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH
+# (its glyph table does not fit beside the rest). The split duplex repeater is the one hotspot feature Fusion's RAM
+# gives up (below), so the maximal build leaves it off rather than failing the region: FLASH 17,344 B and RAM 2,548 B
+# over with it on (measured 2026-11-29)
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH HOTSPOT_SPLIT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -34,15 +36,31 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # time in the background: a radio without one stops listening after 5 s of silence
 
 # Chinese (CONFIG_LANG_ZH, docs/build-config.md): a 12 px cell is the size of the 6x12 font this class already draws
-# its words in, so the layout stays as it is in English and no row is lost. Its table is the catalogs' own characters,
-# not every GB2312 character: the 720 KB region has no room for those, so a Chinese name that uses a rarer one draws a
-# box here (docs/dev/translating.md says why). Off by default like on every radio
+# its words in, so the layout stays as it is in English and no row is lost. The face has two shapes
+# (core/ui/cjk_font_data.c, tools/cjkfont.py): the in-image one covers the catalogs' characters and the names list
+# (806 glyphs, about 20 KB: a name outside them draws a box); the data-flash one covers every character GB2312 codes
+# (7447, 176 KB) at board.toml [flash.stub] font. The 720 KB region cannot hold the GB2312 shape, so this board's
+# Chinese builds set CONFIG_CJK_FONT_IN_FLASH and burn the blob once with `rfoundry font`. Off by default like on
+# every radio
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_CJK_CELL=12
+#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_CJK_FONT_IN_FLASH=y CONFIG_CJK_CELL=12
 #
-# board.toml's "chinese" ci extra builds exactly that. The web flasher offers Chinese to a browser that asks for it
-# (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
+# board.toml's "chinese" ci extra builds that with the pinyin tables. The web flasher offers Chinese to a browser that
+# asks for it (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
 CONFIG_CJK_CELL ?= 12
-BOARD_NOT_WRITTEN += DSTAR	# no flat FM paths in board.audio_tap (docs/spec/dstar-modem.md 1.1)
-BOARD_NOT_WRITTEN += YSF	# the same flat FM paths Fusion runs on (docs/spec/ysf-modem.md 1.1)
-BOARD_NOT_WRITTEN += YSF_VW	# Voice FR rides on Fusion, not written here either
+BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (docs/spec/dstar-modem.md 1.1)
+BOARD_NOT_WRITTEN += YSF_VW	# Voice FR wants the flat tap's full-rate voice path; not written here either
+
+# Fusion is on by default: this board reaches C4FM through its HR_C6000's FM copy, not the flat FM tap Fusion's first
+# route needs (docs/spec/ysf-modem.md 1.7), so CONFIG_YSF_AIR carries it. The boards on this platform's shared
+# boards/uv380_family glue have had the same route checked both ways on air (docs/testing/ysf-bench.md); not yet
+# checked on this radio. It costs about 2.5 KB of flash and 2.5 KB of RAM this radio has little of, so the split duplex
+# repeater the hotspot can run is what goes: it needs two radios, and it is the one hotspot feature this board loses.
+# 707,380 B of the 720 KB region and 128,848 B of RAM (measured 2026-11-28). A Chinese build with Fusion needs
+# CONFIG_SATELLITE_TLE off too: 744,160 B with it on (6,880 B over), 718,480 B with it off.
+#
+# Follows CONFIG_DMR, not a plain y: Fusion runs on DMR's vocoder and modem, so features.mk refuses YSF without it. A
+# build with DMR off (ci's no-DMR, fm-minimal) still gets a YSF of n from here rather than a stop in the makefile
+CONFIG_YSF ?= $(CONFIG_DMR)
+CONFIG_YSF_AIR ?= $(CONFIG_YSF)
+CONFIG_HOTSPOT_SPLIT ?= n

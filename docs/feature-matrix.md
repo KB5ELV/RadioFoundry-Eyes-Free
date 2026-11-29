@@ -99,9 +99,9 @@ is `tools/bringup.py list --radio <id>`.
 | `sfr_dualpath_rx` | not recorded | not recorded | not recorded | not recorded | ✕ | not recorded | not recorded | not recorded |
 | `sfr_cwid` | not recorded | not recorded | not recorded | not recorded | ✕ | not recorded | pass, needs re-run | pass, needs re-run |
 | `dstar` | off | not written | not written | not written | not written | not written | not written | not written |
-| `ysf` | off | not written | not written | not written | not written | not recorded | not written | not written |
+| `ysf` | off | not recorded | not written | not written | not written | not recorded | not written | not written |
 | `ysf_vw` | off | not written | not written | not written | not written | off | not written | not written |
-| `ysf_air` | off | off | off | off | off | not recorded | off | off |
+| `ysf_air` | off | not recorded | off | off | off | not recorded | off | off |
 | `aprs` | pass (seed) | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `aprs_afsk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_dmr` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
@@ -301,9 +301,9 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `AM_RX` | ● | ✕ | ● | ✕ | ✕ | ✕ | ✕ | ✕ |
 | `BCAST_FM` | ● | ✕ | ● | … | ✕ | ✕ | ✕ | ✕ |
 | `DSTAR` | ○ | … | … | … | … | … | … | … |
-| `YSF` | ○ | … | … | … | … | ● | … | … |
-| `YSF_VW` | ○ | … | … | … | … | ● | … | … |
-| `YSF_AIR` | ○ | ○ | ○ | ○ | ○ | ● | ○ | ○ |
+| `YSF` | ○ | ● | … | … | … | ● | … | … |
+| `YSF_VW` | ○ | ○ | … | … | … | ● | … | … |
+| `YSF_AIR` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `APRS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_AFSK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_DMR` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -347,7 +347,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | D-STAR digital voice: GMSK modem, headers, slow data, clean-room AMBE codec | `DSTAR` | — | — | DM-32UV only (flat FM path); on in the multimode variant. Ported, not yet checked on a radio in this tree ([dstar-modem.md](spec/dstar-modem.md), [dstar-codec.md](spec/dstar-codec.md)). The codec borrows the DMR vocoder's RAM |
 | Yaesu System Fusion (C4FM): FICH, callsign data, DN voice with the radio's own codec | `YSF` | — | — | On by default where the board reaches C4FM: DM-32UV through the flat FM path (multimode variant), the HR_C6000 radios through the chip's FM copy (`YSF_AIR`). Checked both ways on air on the MD-UV380 against a stock radio ([ysf-modem.md](spec/ysf-modem.md), [ysf-bench.md](testing/ysf-bench.md)) |
 | Fusion Voice FR (VW): the full-rate frame and layout, played and sent through core/mbe's codec | `YSF_VW` | — | — | With `YSF`. Where the platform's vocoder lends nothing (`HAL_VOCODER_LEND_BYTES` unset) the codec's state is the mode area's own 3,964 B (`radio_ysf_vw_mem_t`), which is what decides a narrow-RAM board: on the MD-UV380 it costs 4,288 B and the hotspot's buffers 2,496 B, and the build has room for one, so VW is on by default there and the hotspot is the `BOARD_DEFAULT_OFF` choice (`CONFIG_HOTSPOT=y CONFIG_YSF_VW=n`). A platform that lends spends a few hundred instead (296 B on the DM-32UV). The MD-380 lists it in `BOARD_NOT_WRITTEN`: its Fusion needs an FM receive tap that chip doesn't have. Ported, not yet checked on a radio in this tree ([ysf-modem.md](spec/ysf-modem.md) 4.1) |
-| Fusion through a modem chip's air interface: the board's FM copy into the core's soft modem, for a radio with no flat FM tap | `YSF_AIR` | — | — | With `YSF`, on a board whose `hal_air` provider carries the profile both ways. Written for the HR_C6000 radios; checked both ways on air on the MD-UV380 against a stock radio ([ysf-modem.md](spec/ysf-modem.md) 1.7) |
+| Fusion through a modem chip's air interface: the board's FM copy into the core's soft modem, for a radio with no flat FM tap | `YSF_AIR` | — | — | With `YSF`, on a board whose `hal_air` provider carries the profile both ways. Written for the HR_C6000 radios and on by default there; checked both ways on air on the MD-UV380 against a stock radio, and on the same shared board glue here but not yet on this radio ([ysf-modem.md](spec/ysf-modem.md) 1.7) |
 | Basic privacy (Motorola / Anytone BP) | `DMR_PRIVACY` | 1,936 | 1,992 |  |
 | AES-256 DMR voice, PI header and late-entry signaling | `DMR_AES` | 3,992 | — | Requires `DMR_PRIVACY`. DM-1701: 3,992 B flash and 480 B RAM with `DMR_AES` on versus off. TX to a receiver of another make needs the modem driver's burst F field (`set_burst_f`, [dmr-voice.md](spec/dmr-voice.md) 5.1): only the HR_C7000 driver has it (DM-32UV); on the HR_C6000 and other radios our AES overs reach radios running RadioFoundry only (#864). |
 | Talker alias receive and send | `DMR_TALKER_ALIAS` | 984 | 1,300 |  |
@@ -457,7 +457,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Italian on the radio | `LANG_IT` | 17,304 | 17,304 | Off by default; measured with Spanish on (its text, and the hashes of strings Spanish leaves untranslated). Alone it costs about as much as Spanish |
 | French on the radio | `LANG_FR` | 15,540 | 15,528 | Off by default; measured with Spanish on, as Italian |
 | Chinese on the radio | `LANG_ZH` | 44,358 | — | Off by default. Not the text alone: 25,664 B of 16x16 glyph bitmaps plus 1,604 B of code points (802 characters, `core/ui/cjk_font_data.c`: the catalog's characters plus a reviewed list of province/city names and repeater words in `tools/cjk_names_zh.txt`) and about 17 KB of UTF-8 text, with the text layer's decoder. Channel names that use a character outside the list draw a box. Needs a 16 px line height: a 240 px color radio draws its words in 8x16 and shows Chinese on every screen, the 160 px class moves its words up to 8x16 while a wide language is in use (2 rows fewer on a 160x120 panel, Home without its zone line), and a 128x64 panel has no room for it and must not build it. A board without room leaves `LANG_ZH` off in its `config.mk`. Measured with Spanish on |
-| Chinese glyph table for channel names | `CJK_GLYPHS` | 27,268 | — | The 802 16x16 glyph bitmaps and code points (25,664 + 1,604 B) in `LANG_ZH`'s figure, split out so a board too small for Chinese keeps its translated menus without the table (Chinese then draws as boxes). Defaults to `LANG_ZH`, which it needs |
+| Chinese glyph table for channel names | `CJK_GLYPHS` | 27,268 | — | The 16x16 glyph bitmaps and code points in `LANG_ZH`'s figure, split out so a board too small for Chinese keeps its translated menus without the table (Chinese then draws as boxes). Its size is the table's in-image shape: the catalogs' characters plus the reviewed names list, which `tools/cjkfont.py` writes with `--flash-po`. Defaults to `LANG_ZH`, which it needs |
 | Start in Spanish | `LANG_DEFAULT_ES` | 0 | 0 | The language the radio starts in until the user picks one (needs `LANG_ES`); the web flasher sets it from its Radio language choice |
 | Start in Italian | `LANG_DEFAULT_IT` | 0 | 0 | As `LANG_DEFAULT_ES` (needs `LANG_IT`) |
 | Start in French | `LANG_DEFAULT_FR` | 0 | 0 | As `LANG_DEFAULT_ES` (needs `LANG_FR`) |
@@ -483,12 +483,18 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 
 | Build | DM-1701 | MD-380 |
 |---|---:|---:|
-| Default | 332,532 (LTO on) | 320,236 (2026-10-19) |
-| Maximal (every compatible switch on) | 340,396 (LTO on) | 327,064 (2026-10-19) |
+| Default | 707,376 of 737,280 (LTO on, 2026-11-28) | 320,236 (2026-10-19) |
+| Maximal (every compatible switch on) | see below | 327,064 (2026-10-19) |
 | FM only, minimal | 123,300 | 109,488 |
+| Chinese (`ci` extra: glyphs and pinyin in the data flash, satellite tracking off) | 718,480 (2026-11-28) | — |
 
 Link time optimization is on by default on both radios. The DM-1701 has run with it since 2026-10-13 (the HIL suite
 passed); `LTO_3P=1` would take another 3 KB or so off by optimizing the third-party code too.
+
+The DM-1701's app region is sectors 3-9, 0x0800C000..0x080BFFFF, 737,280 bytes (720 KB). Fusion is on by default and
+the split duplex repeater is what gives it the RAM (`CONFIG_HOTSPOT_SPLIT=n`). A Chinese build keeps its glyphs and
+pinyin tables in the data flash: the app region cannot hold the GB2312 face, and with Fusion in the image the
+satellite tables go too. Its Chinese line is 12 px, so it keeps the layout's 7 list rows.
 
 The MD-380's app region is sectors 3-10, 0x0800C000..0x080DFFFF, 868,352 bytes (848 KB). The codec runs in place in
 sector 11 ([codec-md380.md](spec/codec-md380.md)). With link time optimization, its default:

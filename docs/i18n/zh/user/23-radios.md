@@ -177,12 +177,28 @@ Anytone AT-D578UV 是双接收机场景的目标机型：其硬件有两颗接�
 
 160 x 128 彩色屏，顶部 8 行隐藏：可见 160 x 120。本手册中的截图即此尺寸。
 
+### DM-1701 语言
+
+默认镜像是英语和西班牙语。中文需要单独构建，而且字形放在电台的**数据 flash** 里，不放在镜像里：应用区是扇区 3-9，共 720 KB，装得下目录用到的字符，但装不下整个 GB2312 字库（176 KB 位图）。一条命令构建并写入：
+
+```
+make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y \
+     CONFIG_CJK_FONT_IN_FLASH=y CONFIG_PINYIN=y CONFIG_PINYIN_IN_FLASH=y CONFIG_SATELLITE_TLE=n
+rfoundry prepare build/dm1701/rfoundry_dm1701.bin --font build/cjk.bin --pinyin build/pinyin.bin --board dm1701
+```
+
+`rfoundry prepare` 写入镜像和两个数据行（`board.toml` 的 `[flash.stub] font` 和 `pinyin`），写入前还会用固件自己报告的字表校验字库（[从中文包安装](02b-chinese-pack.md)说明了这三样文件）。不烧这两行，中文会显示成方框。构建会关掉卫星跟踪：Fusion 需要那块空间，而 Fusion 在这里是默认开启的。
+
+CI 构建（`board.toml [ci] extra`）生成同样的镜像。中文行高 12 像素，正是这套布局本来就用来画文字的 6x12 字体高度，所以布局与英文版一致：中文界面保持 7 行列表、主页保留区域行，而英语和西班牙语的显示不变。
+
 ### DM-1701 缺少什么
 
 - 出厂无 GPS。LRRP 位置请求得到“无定位”。APRS 位置来自电脑或固定位置。若自行加装 GPS 模块，请把其 NMEA 输出接到 PA10（STM32 引脚 69）。电台会在启动时发现它（[hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module)）。
 - APRS 接收需要静噪打开：电台只能听到强到足以打开静噪的分组，弱分组听不到。
 - 没有 APRS iGate（把听到的分组传给 APRS-IS）：flash 空间还不够。
 - 没有振动马达：镜像中没有**设置 > 声音 > 振动**。
+- 没有 Fusion Voice FR（VW）：全速率语音需要这块板子没有的平坦 FM 抽头，因此 `CONFIG_YSF_VW` 保持关闭。DN 语音和 Fusion 的呼号数据可用。
+- 热点里没有分离双工中继：Fusion 占用了它需要的 RAM，因此 `CONFIG_HOTSPOT_SPLIT` 关闭。单工热点可用；双工需要两台电台（[功能矩阵](../feature-matrix.md#whole-images)）。
 
 ### 在 DM-1701 上已验证
 
@@ -202,7 +218,7 @@ Anytone AT-D578UV 是双接收机场景的目标机型：其硬件有两颗接�
 | 编程 | 用 qdmr 的协议（`tools/cps_client.py`）读写电台频率 |
 | USB 网络 | 切换到网络模式、从电脑（macOS）取得地址以及 ping |
 
-部分验证：VOX。静音和电台自身的提示音不会触发。人声触发尚未验证。分离双工中继的每一半都用一台电台在空中通过；尚未测试真正的一对电台。仅主机测试：经 DMR 到另一台电台的 IP、USB 网络模式下的服务、控制站模式、漫游、ARS 和 LRRP。
+部分验证：VOX。静音和电台自身的提示音不会触发。人声触发尚未验证。分离双工中继的每一半都用一台电台在空中通过；尚未测试真正的一对电台。仅主机测试：经 DMR 到另一台电台的 IP、USB 网络模式下的服务、控制站模式、漫游、ARS 和 LRRP。Fusion 已编入并做过主机测试，但**尚未在这台电台上验证**：它走与共用同一板级代码的电台相同的 HR_C6000 FM 副本路线，那些电台已空中验证，因此在这里应视为未验证，直到在台架上跑一次。
 
 ## TYT MD-380
 

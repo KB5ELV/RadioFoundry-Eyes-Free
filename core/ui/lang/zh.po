@@ -565,6 +565,21 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
 
 #: core/ui/ui_app.c
+msgctxt "WHY_YSF_NOT_IN_BUILD"
+msgid "Fusion: not in this build"
+msgstr "融合：此版本不含"
+
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_ROOM_SET"
+msgid "Room set"
+msgstr "房间已设置"
+
+#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "无"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
 msgid "Bandwidth 25 kHz"
 msgstr "带宽 25 kHz"
@@ -844,10 +859,15 @@ msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 分钟"
 
-#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "无"
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_SEND_PTT"
+msgid "PTT"
+msgstr "PTT"
+
+#: core/ui/ui_aprs.c
+msgctxt "APRS_VALUE_SEND_AUTO"
+msgid "Auto"
+msgstr "自动"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -965,9 +985,9 @@ msgid "Send position now"
 msgstr "立即发送位置"
 
 #: core/ui/ui_aprs.c
-msgctxt "APRS_LABEL_BEACONS"
-msgid "Automatic beacons"
-msgstr "自动信标"
+msgctxt "APRS_LABEL_SEND_MODE"
+msgid "Send mode"
+msgstr "发送方式"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_LABEL_FREQUENCY"
@@ -1024,15 +1044,15 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "USB NMEA"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_ON"
-msgid "On"
-msgstr "开"
-
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_AS_CHANNEL"
 msgid "As channel"
 msgstr "按信道"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VALUE_ON"
+msgid "On"
+msgstr "开"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_SENDING_POSITION"
@@ -1048,11 +1068,6 @@ msgstr "请先设置呼号"
 msgctxt "APRS_TOAST_CANT_SEND_NOW"
 msgid "Can't send now"
 msgstr "现在无法发送"
-
-#: core/ui/ui_aprs.c
-msgctxt "APRS_TOAST_BEACONS_ON"
-msgid "Beacons on"
-msgstr "信标开"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_TOAST_BEACONS_OFF"

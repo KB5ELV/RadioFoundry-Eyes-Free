@@ -218,18 +218,24 @@ manual are this size.
 
 ### DM-1701 languages
 
-The default image is English and Spanish. Chinese builds beside it: the app region is sectors 3-9, 720 KB, and the
-two languages leave room with the debug link on
-([the feature matrix](../feature-matrix.md#whole-images)). Pick Chinese as the Radio language when you install with the
-web flasher ([Installing](02-installing.md)), or build it:
+The default image is English and Spanish. Chinese needs a build of its own, and the glyphs go in the radio's data
+flash rather than the image: the app region is sectors 3-9, 720 KB, which holds the catalogs' characters but not the
+whole GB2312 face (176 KB of bitmaps). Build and write it in one step:
 
 ```
-make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y
+make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y \
+     CONFIG_CJK_FONT_IN_FLASH=y CONFIG_PINYIN=y CONFIG_PINYIN_IN_FLASH=y CONFIG_SATELLITE_TLE=n
+rfoundry prepare build/dm1701/rfoundry_dm1701.bin --font build/cjk.bin --pinyin build/pinyin.bin --board dm1701
 ```
 
-The CI build (`board.toml [ci] extra`) builds the same image. A Chinese line is 16 pixels high, so while the radio is
-in Chinese the screen shows 5 list rows instead of 7 and Home has no zone line; English and Spanish keep the tighter
-layout.
+`rfoundry prepare` writes the image and both data rows (`board.toml` `[flash.stub] font` and `pinyin`), checking the
+font against the firmware's own table first ([a Chinese build, from a pack](02b-chinese-pack.md) explains the three
+files). Without the rows burned, Chinese draws boxes. The build turns satellite tracking off: Fusion takes the room
+it needs, and Fusion is on by default here.
+
+The CI build (`board.toml [ci] extra`) builds the same image. A Chinese line is 12 pixels high, the height of the
+6x12 font this layout already draws its words in, so the layout stays as it is in English: Chinese screens keep their
+7 list rows and Home its zone line, while English and Spanish draw unchanged.
 
 ### What the DM-1701 lacks
 
@@ -240,6 +246,10 @@ layout.
 - APRS receive needs the squelch open: the radio hears packets strong enough to open the squelch, not weaker ones.
 - No APRS iGate (passing heard packets to APRS-IS) in the default image: `CONFIG_APRS_IGATE` is off by default.
 - No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
+- No Fusion Voice FR (VW): the full-rate voice needs the flat FM tap this board doesn't have, so `CONFIG_YSF_VW`
+  stays off. DN voice, and Fusion's callsign data, work.
+- No split duplex repeater in the hotspot: Fusion takes the RAM it needs, so `CONFIG_HOTSPOT_SPLIT` is off. A
+  simplex hotspot works; a duplex one needs two radios ([the feature matrix](../feature-matrix.md#whole-images)).
 
 ### Verified on the DM-1701
 
@@ -262,7 +272,9 @@ Tested on one DM-1701, on air against the SDR bench where RF is involved:
 Partly checked: VOX. Silence and the radio's own beeps don't key it. Keying on a voice hasn't been checked.
 Each half of the split duplex repeater passes on air with one radio; a real pair of radios hasn't been tested.
 Host-tested only: IP over DMR to another radio and the services in USB network mode, control station mode, roaming,
-ARS and LRRP.
+ARS and LRRP. Fusion is built in and host tested but **has not been checked on this radio**: it runs the same
+HR_C6000 FM-copy route as the radios that share this board glue, where it was checked on air, so treat it as
+unverified until a bench run here.
 
 ## TYT MD-380
 
