@@ -88,9 +88,18 @@ RELEASES = [
 ]
 
 
+# The releases that were withdrawn: their tools were broken or too old, and the pages are gone. The changelog still
+# lists what they changed — that history is what a tester reads — but it links the releases list instead of a page that
+# now answers 404.
+WITHDRAWN = {"v26.11-bi4aoq", "v26.11.2-bi4aoq", "v26.11.3-bi4aoq", "v26.11.4-bi4aoq", "v26.11.5-bi4aoq"}
+RELEASES_URL = REPO + "/releases"
+
+
 def release_url(version):
-    """The fork's release page for a version, or the releases list when the version has no page of its own."""
+    """The page for a version: its release, or the releases list when it was withdrawn (WITHDRAWN) or never had one."""
     tag = version if "-" in version else "%s-bi4aoq" % version
+    if tag in WITHDRAWN:
+        return RELEASES_URL
     return "%s/releases/tag/%s" % (REPO, tag)
 
 
@@ -120,7 +129,10 @@ def as_text(entry, width=78):
     lines = ["%s  %s" % (entry["version"], entry["title"]), "发布：%s" % entry["date"], ""]
     for n in entry["notes"]:
         lines += textwrap.wrap(n, width, initial_indent="  - ", subsequent_indent="    ")
-    lines += ["", release_url(entry["version"])]
+    url = release_url(entry["version"])
+    lines += ["", url]
+    if entry["version"] in WITHDRAWN:
+        lines += ["（这个发布已从仓库删除，改动记录保留在这里）"]
     return "\n".join(lines)
 
 
