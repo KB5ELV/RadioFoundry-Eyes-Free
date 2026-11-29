@@ -34,7 +34,17 @@
 // Every word here is RAM on all radios: raise it only by what the check shows
 #define UI_TASK_STACK_WORDS	580	// 2064 B was 208 short once the quick keys grew (make stack-check, a 160x120 board)
 
-#define SPLASH_MS		1000
+// The splash's own wait, in ms: config/features.mk CONFIG_SPLASH_MS, which a board raises when its start-up needs
+// longer than the default before the first screen is right (the DM-1701 sets 2.5 s). The splash is up before the radio
+// core is, so this is also the time in which keys are dropped rather than acted on
+#ifndef CONFIG_SPLASH_MS
+#define CONFIG_SPLASH_MS	1000
+#endif
+#define SPLASH_MS		CONFIG_SPLASH_MS
+// The longest the splash waits for the radio core: a core that never reports ready (no radio task, a board that refused
+// its start) then still lets the UI open. Well past the slowest start-up measured on a board with a HR_C6000 and an
+// AT1846S, whose init alone is 372 ms of datasheet waits
+#define SPLASH_MAX_MS		8000
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
 // Keys still waiting put a redraw off, so a burst of keys costs one: a changed list repaints most of a large panel
 // (a full frame of a 240x320 panel driven a byte at a time is near 0.2 s). Not longer than this, so the screen keeps
@@ -119,7 +129,18 @@ static void ui_task(void *arg)
 	}
 	ui_app_init();
 	set_backlight(ui_app_brightness());
-	vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
+	// The splash stays up until the radio core has finished its first poll (radio_ready): the channel loaded, the board's
+	// mode set and the DMR modem started. Drawing the first screen before that showed the wrong channel on a slow board,
+	// and a PTT pressed then was refused as "DMR modem not running" until the mode was in. The minimum below keeps a fast
+	// board's splash visible long enough to read, and the bound covers a core that never reports ready (a board whose
+	// radio task cannot start): the UI then opens anyway rather than leaving the radio on the splash for good
+	const uint32_t t0 = hal_millis();
+	while ((uint32_t)(hal_millis() - t0) < SPLASH_MS || !radio_ready()) {
+		if ((uint32_t)(hal_millis() - t0) >= SPLASH_MAX_MS) {
+			break;
+		}
+		vTaskDelay(1);
+	}
 	while (input_next(&ev, 0))
 		;	// keys pressed during the splash are dropped
 	radio_get_view(&view);

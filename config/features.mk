@@ -647,6 +647,13 @@ CONFIG_DMR_AIR_QUEUE_BYTES ?= 2048
 # docs/spec/dmr-data.md 12.6). A workaround: receivers lost a packet that came in a new transmission right after
 # ours ended, cause not yet known; packets to the same destination go in one transmission instead, with no gap
 CONFIG_DMR_DATA_TX_GUARD_MS ?= 250
+# How long the boot splash stays up before the UI draws its first screen, in ms. A plain wait: the splash
+# is drawn before the radio core and the UI are set up, so this is the window in which a slow board
+# finishes its start-up (the AT1846S alone wants 360 ms of datasheet waits) and in which keys pressed
+# during it are dropped. A board whose start-up leaves the first screen wrong with the default raises
+# it in its config.mk (DM-1701: see the comment there)
+CONFIG_SPLASH_MS ?= 1000
+
 VALUES := DISPLAY_INSET_TOP DISPLAY_INSET_BOTTOM DISPLAY_INSET_LEFT DISPLAY_INSET_RIGHT DMR_AIR_QUEUE_BYTES \
-	  DMR_DATA_TX_GUARD_MS CJK_CELL CJK_FONT_ADDR PINYIN_ADDR
+	  DMR_DATA_TX_GUARD_MS CJK_CELL CJK_FONT_ADDR PINYIN_ADDR SPLASH_MS
 FEATURE_DEFS += $(foreach v,$(VALUES),-DCONFIG_$(v)=$(strip $(CONFIG_$(v))))

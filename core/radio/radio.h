@@ -555,6 +555,11 @@ typedef struct {
 #define RADIO_TONE_BOTH		(RADIO_TONE_TX | RADIO_TONE_RX)
 
 void radio_core_start(void);
+// Whether the core has finished its first tune: the channel loaded, the board's mode set and (on a DMR channel) the
+// modem started. False from reset until then. The boot screen waits for this before it lets the UI draw, because a
+// screen drawn earlier can show the wrong channel or refuse a PTT as "DMR modem not running" while the board is still
+// getting into the mode (core/ui/ui.c, radio_sm.c tune)
+bool radio_ready(void);
 // A consistent copy of the current state
 void radio_get_view(radio_view_t *v);
 // The current channel settings, with nominal satellite frequencies when Doppler tracking is active

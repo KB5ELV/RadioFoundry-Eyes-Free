@@ -95,6 +95,10 @@ static uint8_t shared_dual_sel, shared_dual_at;
 static bool shared_dual_on;
 #endif
 static volatile uint32_t shared_serial;
+// radio_ready(): the core finished its first poll, which loads the channel, sets the board's mode and starts the DMR
+// modem. The boot screen waits for this before the UI draws (core/ui/ui.c): a first screen drawn earlier can show the
+// wrong channel, and a PTT then is refused as "DMR modem not running" while the board is still entering the mode
+static volatile bool core_ready;
 static volatile bool power_off_busy;	// radio_req_power_off until the radio core is done
 static volatile bool power_off_wanted;	// published view.power_off
 static SemaphoreHandle_t view_lock;
@@ -328,6 +332,7 @@ static void radio_task(void *arg)
 		#endif
 		if ((int32_t)(now - next_poll) >= 0) {
 			radio_sm_poll(&sm, hal_millis());
+			core_ready = true;	// the first poll has run: the channel, the mode and the modem are set
 #if CONFIG_HOTSPOT
 			radio_hs_watch(&sm, hal_millis());
 #endif
@@ -596,6 +601,11 @@ bool radio_get_zone_pos(uint16_t *zone, uint16_t *pos, uint16_t *size)
 uint32_t radio_view_serial(void)
 {
 	return shared_serial;
+}
+
+bool radio_ready(void)
+{
+	return core_ready;
 }
 
 static void post(uint8_t type, int32_t arg, TickType_t wait)

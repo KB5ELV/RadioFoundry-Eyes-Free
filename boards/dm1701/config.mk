@@ -48,6 +48,15 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # board.toml's "chinese" ci extra builds that with the pinyin tables. The web flasher offers Chinese to a browser that
 # asks for it (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
 CONFIG_CJK_CELL ?= 12
+
+# The boot splash stays up 2.5 s here, against the 1 s default (config/features.mk CONFIG_SPLASH_MS). This board's
+# start-up is slower than the others on the platform: the AT1846S asks for 360 ms of datasheet waits in its own init and
+# the HR_C6000 for another 12 ms before the first access, both of which run before the radio core is up. With the
+# default the first screen was drawn while that was still settling and came out wrong until the next redraw. The wait is
+# a plain one: the splash is up before any of it, so the user sees the panel lit for the whole start-up and a key
+# pressed then is dropped rather than acted on (core/ui/ui.c, SPLASH_MS)
+CONFIG_SPLASH_MS ?= 2500
+
 BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (docs/spec/dstar-modem.md 1.1)
 BOARD_NOT_WRITTEN += YSF_VW	# Voice FR wants the flat tap's full-rate voice path; not written here either
 
