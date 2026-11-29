@@ -112,6 +112,17 @@ class Bridge(QObject):
         self._asked.set()
 
 
+def _saved_key_exists(board_id):
+    """Whether rfoundry already keeps this radio model's bootloader key (rfoundry key --save writes it). A saved key is
+    what makes a flash work with neither a running radio nor a stock file, so the pre-check only warns when there is
+    none."""
+    try:
+        from rfoundry import state
+        return os.path.isfile(state.key_path(board_id))
+    except Exception:
+        return False
+
+
 class _NullInput:
     """sys.stdin for a windowed run: not a terminal, and reading it says so rather than blocking or raising."""
 
@@ -493,17 +504,66 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "还要选文件", "勾选了原厂固件，但还没有选文件。\n"
                                                     "点「选择原厂固件…」，或者取消勾选。")
             return
+        # The bootloader key first, while the radio can still be talked to. A bootloader has no key of its own to hand
+        # out: the key is either derived from a stock file (what --stock does) or read from the radio's own bootloader
+        # while RadioFoundry runs on it, and the flash that follows is what replaces that firmware. Saving it here means
+        # the next update needs neither the stock file nor a running radio, and it is why this has to happen before the
+        # image is written rather than after it fails to find a key.
+        key_argv = None
+        if not self.stock_path:
+            if self._radio_running():
+                key_argv = ["key", "--board", self.build.board, "--save"]
+            elif not _saved_key_exists(self.build.board):
+                # A bootloader holds no key to read, no stock file was given, and nothing was saved on an earlier visit:
+                # the flash below can only end in "the bootloader needs its 1024-byte key". Say so now, while the user
+                # can still power the radio on and let it answer, rather than after a wait for a bootloader.
+                NL = chr(10)
+                r = QMessageBox.question(
+                    self, "还没有密钥",
+                    ("这个工具还没有 %s 的引导程序密钥。" + NL*2 +
+                     "密钥只有两处来源：电台正在跑 RadioFoundry 时读出来，或者从原厂固件文件里取。" + NL*2 +
+                     "现在没有原厂文件，电台也没有在运行 RadioFoundry。" + NL*2 +
+                     "建议：先让电台开机进系统，点「重新检查电台」，工具会先把密钥存下来；"
+                     "或者勾选「我有原厂固件文件」。" + NL*2 +
+                     "仍然继续的话，刷写会失败在「needs its 1024-byte key」。") % self.build.board_name,
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+                if r != QMessageBox.Yes:
+                    return
         argv = ["flash", self.build.image, "--board", self.build.board, "--yes"]
         if self.stock_path:
             argv += ["--stock", self.stock_path]
         self.log.clear()
         self.progress.setValue(0)
         self._set_busy(True)
+        if key_argv is not None:
+            self.append("$ rfoundry " + " ".join(key_argv))
+            self.append("先把电台的引导程序密钥读出来存好：刷写会替换掉现在这个能回答的固件，"
+                        "之后刷写就不用再找原厂文件了。")
+            try:
+                self._run_key_step(key_argv)
+            except Exception as e:
+                self.append("密钥没读到（%s）。继续刷写，但工具可能需要原厂固件文件。" % e)
         self.append("$ rfoundry " + " ".join('"%s"' % a if " " in a else a for a in argv))
         self.thread = FlashThread(argv, self.bridge)
         self.thread.done.connect(self.on_done)
         self.thread.failed.connect(self.on_failed)
         self.thread.start()
+
+    def _run_key_step(self, key_argv):
+        """rfoundry key --save, run on this thread: it talks to the radio over the debug link, takes a second, and its
+        failure is not fatal (the flash below may still have a stock file or a saved key to work with)."""
+        from rfoundry import cli as cli_mod
+        say_orig, ask_orig = cli_mod.say, cli_mod.ask_yes
+        cli_mod.say, cli_mod.ask_yes = self.bridge.say, self.bridge.ask_yes
+        streams = (sys.stdin, sys.stdout, sys.stderr)
+        sys.stdin, sys.stdout, sys.stderr = _NullInput(), _LogStream(self.bridge), _LogStream(self.bridge)
+        try:
+            rc = cli_mod.main(key_argv)
+            if rc:
+                raise RuntimeError("rfoundry key exited %d" % rc)
+        finally:
+            cli_mod.say, cli_mod.ask_yes = say_orig, ask_orig
+            sys.stdin, sys.stdout, sys.stderr = streams
 
     @Slot(int)
     def on_done(self, rc):
