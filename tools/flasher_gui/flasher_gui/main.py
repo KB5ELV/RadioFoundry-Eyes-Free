@@ -551,7 +551,9 @@ class MainWindow(QMainWindow):
                                 "如果电台现在在 bootloader 里，先点「开始烧录」刷固件，"
                                 "等电台开机之后再回来点「烧字库」。")
             return
-        argv = ["font", blob, "--board", self.build.board, "--yes"]
+        # rfoundry font takes no --yes: it writes the row and verifies it without asking, and argparse rejects an
+        # argument the subcommand does not declare (a run against the radio failed on exactly that)
+        argv = ["font", blob, "--board", self.build.board]
         self.log.clear()
         self.progress.setValue(0)
         self._set_busy(True)

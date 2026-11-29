@@ -155,6 +155,14 @@ def main(argv=None):
     cmd = [sys.executable, "-m", "PyInstaller", "--onefile", "--clean", "--noconfirm",
            "--name", name, "--distpath", a.out, "--workpath", work, "--specpath", work,
            "--paths", os.path.join(ROOT, "tools", "rfoundry"),
+           # The bus and stub tools rfoundry loads by file (serialflash.tool): flashing over a cable reaches for
+           # serial_loader, and the font step reaches for stubtool, which lives under stub/. Bundled as modules, so
+           # importlib.import_module finds them when the checkout path does not exist inside the onefile payload.
+           "--paths", os.path.join(ROOT, "stub"),
+           "--paths", os.path.join(ROOT, "tools"),
+           "--hidden-import", "stubtool",
+           "--hidden-import", "serial_loader",
+           "--hidden-import", "hrc7000_codec",
            "--add-data", "%s%s." % (os.path.join(pkg, "BUILD.py"), os.pathsep),
            # rfoundry's own package data: the board registry (rfoundry/boards.py) and the codec maps are read from disk,
            # and PyInstaller copies code but never these. Without the registry the window dies the moment it asks the
