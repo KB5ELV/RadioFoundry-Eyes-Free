@@ -36,19 +36,22 @@ def git(*a):
     return subprocess.run(["git", "-C", ROOT] + list(a), capture_output=True, text=True, check=True).stdout.strip()
 
 
-def make_print(board_id, goal, variant=None, options=()):
-    """The words a make print-* goal prints for the build"""
+def make_print(board_id, goal, variant=None, options=(), defines=()):
+    """The words a make print-* goal prints for the build. defines: CONFIG_X=y words the build was made with, so the
+    switch list describes the image being packaged and not the board's default configuration"""
     cmd = (["make", "-s", "-C", ROOT, "BOARD=" + board_id, goal] + (["VARIANT=" + variant] if variant else [])
-           + ["%s=%s" % o for o in sorted(dict(options).items())])
+           + list(defines) + ["%s=%s" % o for o in sorted(dict(options).items())])
     return subprocess.run(cmd, capture_output=True, text=True).stdout.split()
 
 
-def features(board_id, variant=None, options=(), value="y"):
+def features(board_id, variant=None, options=(), value="y", defines=()):
     """The switches the build has at value (y: on, n: off) as a comma list (make print-config). Off leaves out what the
     board can't have (BOARD_UNSUPPORTED, BOARD_NOT_WRITTEN), as the radio's VERSION off= does (Makefile RFOUNDRY_OFF)"""
-    names = [kv.split("=")[0] for kv in make_print(board_id, "print-config", variant, options) if kv.endswith("=" + value)]
+    names = [kv.split("=")[0] for kv in make_print(board_id, "print-config", variant, options, defines)
+             if kv.endswith("=" + value)]
     if value == "n":
-        never = {n for goal in ("print-unsupported", "print-not-written") for n in make_print(board_id, goal, variant, options)}
+        never = {n for goal in ("print-unsupported", "print-not-written")
+                 for n in make_print(board_id, goal, variant, options, defines)}
         names = [n for n in names if n not in never]
     return ",".join(names)
 
@@ -94,6 +97,9 @@ def main(argv=None):
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
     ap.add_argument("--git", help="full commit hash (default: git rev-parse HEAD)")
     ap.add_argument("--features", help="feature list (default: make print-config)")
+    ap.add_argument("--define", action="append", default=[], metavar="CONFIG_X=y",
+                    help="a switch the image was built with (make BOARD=... CONFIG_X=y): the manifest's switch lists "
+                         "then describe this image instead of the board's default configuration. Repeat for each")
     ap.add_argument("--toolchain", help="compiler version line (default: the board's compiler --version)")
     args = ap.parse_args(argv)
 
@@ -104,6 +110,10 @@ def main(argv=None):
     variant = None if args.variant in (None, "", "full") else args.variant
     if variant and not os.path.isfile(os.path.join(ROOT, "config", "variants", variant + ".mk")):
         raise SystemExit("release: unknown variant %s (config/variants/)" % variant)
+    defines = getattr(args, "define", []) or []
+    for d in defines:
+        if "=" not in d or not d.split("=", 1)[0].startswith("CONFIG_"):
+            raise SystemExit("release: --define wants CONFIG_X=y or CONFIG_X=n, not %r" % d)
     options = {}
     for opt in args.build_option:
         name, _, value = opt.partition("=")
@@ -125,7 +135,7 @@ def main(argv=None):
             raise SystemExit("release: the %s image must start with its first stage: release rfoundry_%s_install.bin, not the "
                              "application alone" % (board.name, board.id))
     commit = args.git or git("rev-parse", "HEAD")
-    feats = args.features if args.features is not None else features(board.id, variant, options)
+    feats = args.features if args.features is not None else features(board.id, variant, options, "y", defines)
     tc = args.toolchain if args.toolchain is not None else toolchain(board.id)
     # variant and build option images carry them in their names; the full default build keeps the plain names rfoundry
     # fetches
@@ -140,7 +150,7 @@ def main(argv=None):
     # every switch the build has off: with features, the switches this release knew, so the web flasher's update tells
     # a feature added since from one a custom build left on (site/static/js/flasher/update.js)
     if args.features is None:
-        man["off"] = features(board.id, variant, options, "n")
+        man["off"] = features(board.id, variant, options, "n", defines)
     # the commit's time, which the web editor compares with a radio's git_time= to offer this release to a build that
     # isn't one (docs/dev/codeplug-editor.md)
     try:

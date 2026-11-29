@@ -510,6 +510,23 @@ class Command(unittest.TestCase):
             self.assertEqual(calls, [("stub", "/dev/fake", app)])
             self.assertIn("SHA-256 verified", so)
 
+    def test_release_define_describes_the_image(self):
+        """--define puts a switch in the manifest's list. Without it release.py reads the board's DEFAULT configuration,
+        so an image built with, say, CONFIG_LANG_ZH=y was packaged as one that has Chinese off, and everything reading
+        the manifest (the flasher's font step, the web flasher's update) then believed the wrong thing."""
+        sys.path.insert(0, os.path.join(HERE, "..", ".."))
+        import release
+        app = app_image(20000, seed=3)
+        with tempfile.TemporaryDirectory() as d:
+            bp = self.local(d, app)
+            out = os.path.join(d, "dist")
+            with contextlib.redirect_stdout(io.StringIO()):
+                release.main(["--board", "dm1801pro", "--version", "v9.9.9", "--bin", bp, "--out", out, "--git", GIT,
+                              "--toolchain", "csky-elf-gcc test", "--define", "CONFIG_LANG_ZH=y"])
+            m = mf.load(os.path.join(out, "rfoundry-dm1801pro-v9.9.9.json"))
+            self.assertIn("LANG_ZH", m["features"].split(","))
+            self.assertNotIn("LANG_ZH", (m.get("off") or "").split(","))
+
     def test_release_refuses_a_merged_image(self):
         sys.path.insert(0, os.path.join(HERE, "..", ".."))
         import release
