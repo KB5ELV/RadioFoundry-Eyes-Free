@@ -425,17 +425,18 @@ class Learn(unittest.TestCase):
 
     def test_wait_for_dfu_asks_before_it_waits(self):
         """The window shows the steps as a dialog and waits for its OK, so the countdown does not run out while the radio
-        is still switched off. The steps reach it as text, and the wait starts after the answer."""
+        is still switched off. The board, its steps and the wait reach it before anything is waited on."""
         b = board()
         seen = []
         seq = [fakedfu.FakeOriginalFirmware(b, address=8)]
         with mock.patch.object(dfumod, "find", side_effect=lambda usb, bd: [] if not seen else seq), \
                 mock.patch.object(cli.time, "sleep"):
-            dev = cli.wait_for_dfu(None, b, 5, inform=lambda t: seen.append(t))
+            dev = cli.wait_for_dfu(None, b, 5, inform=lambda bd, steps, wait: seen.append((bd, steps, wait)))
         self.assertEqual(len(seen), 1, "one dialog, before the wait")
-        self.assertIn(b.name, seen[0])
-        self.assertIn(cli.bootloader_steps(b), seen[0])
-        self.assertIn("5 秒", seen[0])
+        bd, steps, wait = seen[0]
+        self.assertIs(bd, b)
+        self.assertEqual(steps, cli.bootloader_steps(b))
+        self.assertEqual(wait, 5)
         self.assertIsNotNone(dev)
 
 

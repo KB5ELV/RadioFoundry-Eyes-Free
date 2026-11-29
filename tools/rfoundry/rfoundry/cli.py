@@ -658,7 +658,9 @@ def wait_for_dfu(usb, board, wait_s, log=say, gone=None, inform=None):
     if not devs and wait_s > 0:
         steps = bootloader_steps(board)
         if inform is not None:
-            inform("把 %s 进入 bootloader\n\n%s\n\n按「确定」后开始等待，最多 %d 秒。" % (board.name, steps, wait_s))
+            # (the radio, its steps, the wait): the window words this in Chinese for a board it knows, and falls back to
+            # these lines when it does not. It is not a sentence yet for exactly that reason.
+            inform(board, steps, wait_s)
         log("")
         log("Put the %s in its bootloader now: %s" % (board.name, steps))
         log("Waiting up to %d s..." % wait_s)
