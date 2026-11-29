@@ -293,7 +293,13 @@ static const flow_t flows[] = {
 	// The Room tile (quick tile 6) shows the destination the radio calls: what pi-star's YSF2DMR maps to a talk group
 	// Digit 6 in the quick menu is the Room tile: pressing it opens the callsign page on the destination the radio
 	// currently calls, so a user can type the group their YSF2DMR maps to a talk group
+	// The tile is live on a Fusion channel (its mode comes from the record's kind): pressing 6 opens it rather than
+	// the "not in this build" a lost kind used to give
+	{ "1 Fusion room tile is live", "ysf", "quick 6", "screen=ysf-dest", 2, false },
 	{ "1 Fusion room tile opens on the destination", "ysf", "quick 6", "screen=ysf-dest shows=ALL", 2, false },
+	// Quick tile 2 is the DG-ID: digits type it and OK keeps it (long OK closes the editor and keeps it too)
+	{ "1 Fusion DG-ID typed and kept", "ysf", "quick 2 1 2 ok", "ysf_dgid=12", 5, false },
+	{ "1 Fusion DG-ID kept with a long OK", "ysf", "quick 2 3 long:ok", "ysf_dgid=3", 5, false },
 	// The callsign kept is what the radio calls from then on (over the record's), and the tile shows it
 	{ "1 Fusion room kept", "ysf ysfdest:gb7ab", "", "ysf_dest=GB7AB", 0, false },
 	{ "1 Fusion room kept, taken back to the record", "ysf ysfdest:", "", "ysf_dest=", 0, false },
@@ -879,7 +885,8 @@ static const flow_t flows[] = {
 	// The own DMR ID (Settings > My radio, set76, the codeplug's): digits type it, OK saves, BACK takes the last digit
 	// back and with none typed leaves it; 0 is refused
 	{ "S DMR ID opens", "", "ok 7 0 ok", "screen=dmr-id shows=DMR_ID", 4, false },
-	{ "S About from My radio", "", "ok 7 0 down ok", "screen=about shows=Build:", 5, false },
+	// My radio holds DMR ID and name, Fusion's radio ID (CONFIG_YSF, on in this build) and About
+	{ "S About from My radio", "", "ok 7 0 down down ok", "screen=about shows=Build:", 6, false },
 	{ "S DMR ID typed and saved", "ok 7 0 ok", "9 9 9 9 9 9 9 ok", "set76=9999999 toast=DMR_ID_saved", 8, false },
 	{ "S DMR ID: BACK takes a digit back", "ok 7 0 ok", "3 1 back ok", "set76=3 toast=DMR_ID_saved", 4, false },
 	{ "S DMR ID: BACK with none typed leaves it", "ok 7 0 ok 9 9 9 9 9 9 9 ok", "3 1 back back back",
@@ -1065,6 +1072,8 @@ static const flow_t flows[] = {
 #endif
 	{ "A APRS RF keeps Home with a TX APRS pill", "", "aprstx",
 	  "screen=home shows=TX_APRS shows=SENDING hides=144.390 hides=0:00 hides=left_of", 0, false },
+	// A banner says what the retune and the red LED are: the radio leaves the user's channel to send the packet
+	{ "A APRS packet going out says so", "", "aprstx", "toast=APRS_TX", 1, false },
 	{ "A APRS RF returns to the channel", "aprstx", "aprsend",
 	  "screen=home hides=TX_APRS hides=SENDING", 0, false },
 	{ "A send position now", "", "ok 6 8 1", "aprs_sent=1 toast=Sending_position", 4, false },
@@ -1094,13 +1103,21 @@ static const flow_t flows[] = {
 	// A position just heard: the popup over whatever screen is up, then gone (aprs.md 10.1)
 	// # on the APRS frequency opens what has been heard there (aprs.md 10), the same list Tools > APRS reaches
 	{ "A # on the APRS frequency shows the stations heard", "aprsfreq", "ctx", "screen=aprs-heard", 1, false },
-	// Long green on the APRS frequency is the same stations as a rose, north up (ui_radar.c)
-	{ "A long green on the APRS frequency opens the radar", "aprsfreq", "long:ok", "screen=radar", 1, false },
-	{ "A long green off the APRS frequency is not the radar", "aprs:custom", "long:ok", "screen=home", 1, false },
-	{ "A radar from the heard list", "aprsfreq ctx", "ctx", "screen=radar", 1, false },
+	// With nothing heard yet it still opens, and the list says so: an APRS channel with no traffic is the usual state
+	// of one, and falling through to the caller actions read as "this key is about a call" (the report: # showed the
+	// call log on an APRS channel that had heard nothing)
+	{ "A # on the APRS frequency with nothing heard still opens the list", "aprs:evict aprsfreq", "ctx",
+	  "screen=aprs-heard", 1, false },
+	// Long green on the APRS frequency is the newest station with a position, on its own page — the popup's layout,
+	// not a rose of every station around ours (the report: that plot read as the radio's own position)
+	{ "A long green on the APRS frequency opens the newest station's position", "aprsfreq", "long:ok",
+	  "screen=aprs-station-pos", 1, false },
+	{ "A long green off the APRS frequency is not that page", "aprs:custom", "long:ok", "screen=home", 1, false },
+	{ "A station's rows follow its position page", "aprsfreq long:ok", "ok", "screen=aprs-station", 1, false },
+	{ "A # on the heard list opens the newest station's position", "aprsfreq ctx", "ctx", "screen=aprs-station-pos", 1, false },
 	{ "A position popup shows the station, its range and the way", "aprs:position", "",
 	  "shows=Q1SIM-9 shows=18.5_km shows=North_000", 0, false },
-	{ "A position popup goes by itself", "aprs:position", "wait:3500", "hides=Q1SIM-9 hides=18.5_km", 0, false },
+	{ "A position popup goes by itself", "aprs:position", "wait:5500", "hides=Q1SIM-9 hides=18.5_km", 0, false },
 	{ "A send via DMR", "", "ok 6 8 9", "aprs_via=1", 4, false },
 	// Settings > Location: what every position report sends (the position service; ui_position.c). The page opens on
 	// Answer GPS requests (no GPS here: the rows above are dimmed); the position rows follow it
@@ -1136,10 +1153,12 @@ static const flow_t flows[] = {
 	{ "A SSID: long OK steps back", "ok 6 8 up", "long:ok", "aprs_ssid=6", 1, false },
 	{ "A SSID wraps 15 to 0", "ok 6 8 up ok ok ok ok ok ok ok ok", "ok", "aprs_ssid=0", 1, false },
 	{ "A stations heard", "", "ok 6 8 up up up ok", "screen=aprs-heard count=2", 7, false },
-	{ "A station message survives a newer packet", "ok 6 8 up up up ok ok aprs:reorder", "ok",
+	// A station opens on its position page, its rows one OK later (aprs.md 10)
+	{ "A station message survives a newer packet", "ok 6 8 up up up ok ok ok aprs:reorder", "ok",
 	  "screen=compose shows=Q4WABC-15", 1, false },
-	{ "A station opens its Message action", "ok 6 8 up up up ok", "ok", "screen=aprs-station shows=Message", 1, false },
-	{ "A station Message fills its callsign", "ok 6 8 up up up ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
+	{ "A station opens on its position page", "ok 6 8 up up up ok ok", "", "screen=aprs-station-pos", 0, false },
+	{ "A station's rows follow its position page", "ok 6 8 up up up ok ok", "ok", "screen=aprs-station shows=Message", 1, false },
+	{ "A station Message fills its callsign", "ok 6 8 up up up ok ok ok", "ok", "screen=compose shows=Q4WABC-15", 1, false },
 	{ "A new APRS message appears independently of DMR format", "", "ok 2", "shows=New_APRS_message", 2, false },
 	{ "A new APRS message opens its composer", "ok 2", "ok", "screen=compose shows=To_callsign", 1, false },
 	{ "A new APRS message needs our callsign", "aprs:nocall ok 2", "", "hides=New_APRS_message", 0, false },
@@ -2011,33 +2030,33 @@ static void heard_checks(void)
 static void station_checks(void)
 {
 	static const struct { const char *name, *script; } cases[] = {
-		{ "position", "wait:600000 ok 6 8 up up up ok ok expect:screen=aprs-station expect:count=10 "
+		{ "position", "wait:600000 ok 6 8 up up up ok ok ok expect:screen=aprs-station expect:count=10 "
 		  "down expect:shows=14.5_km_NE down expect:shows=1m down expect:shows=Direct "
 		  "down expect:shows=10m down expect:shows=19_km/h down expect:shows=40 "
 		  "down expect:shows=/> down expect:shows=On_the_road down expect:focus=Packets expect:shows=3 "
 		  "ok expect:screen=aprs-station" },
-		{ "no local position", "aprs:nopos ok 6 8 up up up ok ok expect:count=8 down expect:shows=Heard" },
-		{ "no speed", "aprs:nospeed ok 6 8 up up up ok ok expect:count=7 down down down down expect:shows=/>" },
+		{ "no local position", "aprs:nopos ok 6 8 up up up ok ok ok expect:count=8 down expect:shows=Heard" },
+		{ "no speed", "aprs:nospeed ok 6 8 up up up ok ok ok expect:count=7 down down down down expect:shows=/>" },
 		{ "no station position", "ok 6 8 up up up ok down ok expect:count=5 down down "
 		  "expect:shows=Via_digipeater down expect:shows=At_home down expect:shows=Packets" },
-		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up ok ok expect:count=8 "
+		{ "speed unknown", "aprs:speedunknown ok 6 8 up up up ok ok ok expect:count=8 "
 		  "down down down down expect:focus=Course expect:shows=40 expect:hides=Speed" },
-		{ "course unknown", "aprs:courseunknown ok 6 8 up up up ok ok expect:count=8 "
+		{ "course unknown", "aprs:courseunknown ok 6 8 up up up ok ok ok expect:count=8 "
 		  "down down down down expect:focus=Speed expect:shows=19_km/h down expect:focus=Symbol" },
-		{ "known zero motion", "aprs:zero ok 6 8 up up up ok ok expect:count=9 "
+		{ "known zero motion", "aprs:zero ok 6 8 up up up ok ok ok expect:count=9 "
 		  "down down down down expect:focus=Speed expect:shows=0_km/h down expect:focus=Course expect:shows=0" },
-		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up ok ok expect:count=9 "
+		{ "equal ages", "wait:600000 aprs:sameage ok 6 8 up up up ok ok ok expect:count=9 "
 		  "down down expect:focus=Heard expect:shows=1m down expect:focus=Direct down expect:focus=Speed" },
-		{ "position lost while open", "wait:600000 ok 6 8 up up up ok ok aprs:stationnopos down "
+		{ "position lost while open", "wait:600000 ok 6 8 up up up ok ok ok aprs:stationnopos down "
 		  "expect:count=6 expect:shows=Q4WABC-15 expect:focus=Heard expect:hides=km "
 		  "down expect:focus=Direct down expect:focus=Symbol" },
-		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up ok ok expect:count=7 "
+		{ "empty text and symbol", "aprs:emptytext ok 6 8 up up up ok ok ok expect:count=7 "
 		  "up expect:focus=Packets up expect:focus=Course" },
-		{ "retained text", "aprs:longtext ok 6 8 up up up ok ok up up "
+		{ "retained text", "aprs:longtext ok 6 8 up up up ok ok ok up up "
 		  "expect:focus=12345678901234567890123" },
-		{ "reordered detail", "ok 6 8 up up up ok ok aprs:reorder down expect:count=9 "
+		{ "reordered detail", "ok 6 8 up up up ok ok ok aprs:reorder down expect:count=9 "
 		  "expect:shows=Q4WABC-15 expect:shows=14.5_km_NE up ok expect:screen=compose expect:shows=Q4WABC-15" },
-		{ "evicted", "ok 6 8 up up up ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
+		{ "evicted", "ok 6 8 up up up ok ok ok aprs:evict down expect:count=2 expect:shows=No_longer_in_list "
 		  "up ok expect:screen=compose expect:shows=Q4WABC-15" },
 	};
 	char err[300];

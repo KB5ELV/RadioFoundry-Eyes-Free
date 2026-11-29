@@ -41,8 +41,9 @@
 #define ENTRY_TIMEOUT_MS	10000
 #define BANNER_MS		8000
 // A position popup: long enough to read the call, the distance and the way, short enough not to sit over the next
-// contact. The station list keeps it (docs/spec/aprs.md 10.1)
-#define POSITION_POPUP_MS	3000u
+// contact. The station list keeps it (docs/spec/aprs.md 10.1). Five seconds: three read as a glance's worth on a
+// moving radio, and the numbers and the rose take longer than the call alone
+#define POSITION_POPUP_MS	5000u
 #define REFRESH_MS		1000
 #define REFRESH_FAST_MS		250
 #define UI_EVENTS		4
@@ -1205,11 +1206,12 @@ bool ui_home_key(const input_event_t *ev)
 	if (ev->gesture == GESTURE_LONG) {
 		if (ev->action == ACT_SELECT) {
 #if CONFIG_APRS_RX
-			// Long green on the APRS frequency: the stations heard as a rose (ui_radar.c). Everywhere else the long
-			// press keeps its own meaning (QUICK on a few-key board, the channel save)
+			// Long green on the APRS frequency: the newest station that carried a position, on its own page (the
+			// popup's layout). Everywhere else the long press keeps its own meaning (QUICK on a few-key board, the
+			// channel save); with nothing heard the list holds what there is to say, so the key is its own
 			if (ui_svc_aprs_heard_hz() != 0 && view->ch.rx_hz == ui_svc_aprs_heard_hz() &&
 			    ui_svc_aprs_station_count() != 0) {
-				ui_push(SCR_RADAR, 0);
+				ui_aprs_last_station_pos();
 				return true;
 			}
 #endif
@@ -1281,9 +1283,10 @@ bool ui_home_key(const input_event_t *ev)
 			ui_push(SCR_SCAN, 0);	// skip / stay / always skip (task-flows.md 11)
 #if CONFIG_APRS_RX
 		// # on the APRS frequency: what has been heard there (the station list, aprs.md 10). Every other channel keeps
-		// the caller actions
-		else if (ui_svc_aprs_heard_hz() != 0 && view->ch.rx_hz == ui_svc_aprs_heard_hz() &&
-			 ui_svc_aprs_station_count() != 0)
+		// the caller actions. With nothing heard yet the list still opens: an empty list says so, and an APRS channel
+		// with no traffic is the usual state of one — falling through to the caller actions told the user the key was
+		// about a call, and sent them looking for a fault in a decoder that was listening all along
+		else if (ui_svc_aprs_heard_hz() != 0 && view->ch.rx_hz == ui_svc_aprs_heard_hz())
 			ui_push(SCR_APRS_HEARD, 0);
 #endif
 		else
@@ -1493,7 +1496,10 @@ static char room_edit[YSF_CALLSIGN_LEN + 1u];
 static void room_kept(void)
 {
 	if (!ui_svc_ysf_dest(room_edit)) {
-		ui_toast(TR(WHY_YSF_NOT_IN_BUILD, "Fusion: not in this build"));
+		// The record is what the destination goes into, so a VFO (and a channel of another kind) has nowhere to put
+		// it: not "not in this build", which is what a user was told while the tag was being lost instead
+		ui_toast(view->vfo ? TR(CHAN_TOAST_VFO_SAVES_ITSELF, "VFO settings save automatically") :
+			TR(QUICK_WHY_ROOM_NEEDS_CHANNEL, "Room: pick a Fusion channel"));
 		return;
 	}
 	// The tile shows what was kept on its next draw; a blip says the page took it
@@ -2745,6 +2751,20 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		ui_st.unread = unread;
 		dirty = true;
 	}
+#if CONFIG_APRS
+	// Our own packet going out: a toast says so, over whatever screen is up. The radio leaves the channel for the APRS
+	// frequency to send it, so a user who didn't press anything sees the retune and the red LED with no reason unless
+	// the screen says what it is (docs/spec/aprs.md 10.1). The rising edge only: a beacon holds rf_active for its
+	// length, and one notice per packet is enough. A toast and not a banner: a banner holds the middle of the screen
+	// for as long as it shows, and this has to stay out of the way of a user watching the channel change
+	static bool aprs_rf_seen;
+	if (aprs_view.rf_active != aprs_rf_seen) {
+		aprs_rf_seen = aprs_view.rf_active;
+		if (aprs_rf_seen) {
+			ui_toast(TR(APRS_TOAST_TX, "APRS TX"));
+		}
+	}
+#endif
 #if CONFIG_APRS_RX
 	// A position just heard: its popup, for a few seconds over whatever is up (docs/spec/aprs.md 10.1). The engine bumps
 	// pos_serial only for a packet that carries one, so a station heard again without a fix doesn't ring
@@ -2754,6 +2774,7 @@ bool ui_app_tick(const radio_view_t *v, uint32_t now_ms)
 		str_copy(ui_st.pos_call, sizeof ui_st.pos_call, aprs_view.last_pos_call);
 		ui_st.pos_lat = aprs_view.last_pos_lat;
 		ui_st.pos_lon = aprs_view.last_pos_lon;
+		ui_st.pos_dmr = aprs_view.last_pos_dmr;
 		ui_st.pos_until_ms = now + POSITION_POPUP_MS;
 		dirty = true;
 	}

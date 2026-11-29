@@ -141,6 +141,7 @@ typedef struct {
 	char pos_call[12];
 	int32_t pos_lat, pos_lon;
 	uint32_t pos_until_ms;
+	bool pos_dmr;		// heard over DMR (a caller's GPS Info): the panel's title says DMR, not APRS
 #if CONFIG_DUAL_WATCH
 	ui_dual_t dual;
 #endif
@@ -224,6 +225,8 @@ void ui_draw_banner(const ui_state_t *s);
 // The position popup (a station just heard with a fix), if one is up and its time has not run out: a compass rose on a
 // 160 px panel and up, the words alone on a narrower one
 void ui_draw_position_popup(const ui_state_t *s);
+// One station's position as a full panel (a station's own page, first of its two): the popup's layout, drawn on demand
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon);
 
 #if CONFIG_DSTAR
 // What UR is, for Home's talk line and D-STAR's Send to row (ui_dstar.c): longer adds "next over" / "for now"

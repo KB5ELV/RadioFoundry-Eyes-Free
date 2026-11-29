@@ -4125,19 +4125,17 @@ static void pos_compass(int cx, int cy, int r, uint16_t bearing)
 // Where the popup's position is from where we are: false when we have no fix of our own (then the coordinates only).
 // The service function, not aprs_distance_m directly: the host UI tests link this file without the APRS or position
 // modules (ui_svc_aprs_range_at is weak-stubbed there, as ui_svc_aprs_range already is)
-static bool pos_range(const ui_state_t *s, uint32_t *m, uint16_t *deg)
+static bool pos_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg)
 {
-	return ui_svc_aprs_range_at(s->pos_lat, s->pos_lon, m, deg);
+	return ui_svc_aprs_range_at(lat, lon, m, deg);
 }
 
-// The popup: a full screen of its own, for POSITION_POPUP_MS (docs/spec/aprs.md 10.1). It is news, not part of the
-// screen under it: the whole panel, the way the volume screen takes it, so the callsign, the distance and the way are
-// read at a glance and the rose has room for a needle
-__attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
+// One station's position, whole panel: the callsign, how far and which way, the coordinates, and a rose with the way
+// to it. The popup draws it while it is news (below), and a station's own page draws it on demand
+// (ui_draw_station_position), so both read the same: a rose of the station the screen is about, north up, with the way
+// to it from the center — not a plot of every station around ours, which a reader took for their own position
+static void station_position_draw(const char *call, int32_t lat, int32_t lon, bool saved, bool dmr)
 {
-	if (s->pos_call[0] == 0 || (int32_t)(s->now_ms - s->pos_until_ms) >= 0) {
-		return;
-	}
 	const ui_layout_t *L = &ui_layout;
 	int w = gfx_width();
 	bool dial = w >= 160;		// a rose needs room: the 160 px class and up
@@ -4145,23 +4143,24 @@ __attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
 	sbuf_t b;
 	uint32_t m = 0;
 	uint16_t deg = 0;
-	bool have_range = pos_range(s, &m, &deg);
+	bool have_range = pos_range_at(lat, lon, &m, &deg);
 
 	gfx_clear(ui_col.bg);
-	// The strip says where this is from: the same top line every screen has, titled APRS. No radio view here (this
-	// file draws without it, for the host tests): the strip is the title alone
+	// The strip says where this is from: the same top line every screen has. A position heard over DMR is the same
+	// panel as an APRS one (the report: every position should look alike), but its title is the mode it came from, not
+	// APRS: a DMR caller's GPS Info is a position too and the operator is listening to DMR
 	int y = 2;
 	// The strip names the screen and who it is about
-	ui_draw_title(L->small, 0, y, w, TR(APRS_TITLE_POSITION, "APRS"), s->pos_call, ui_col.fg);
+	ui_draw_title(L->small, 0, y, w, dmr ? TR(POSITION_TITLE_DMR, "DMR") : TR(APRS_TITLE_POSITION, "APRS"), call, ui_col.fg);
 	y += L->strip_h + (dial ? 2 : 1);
 
 	// The callsign large when it fits, with what it is below it. A 128 px class panel has 64 rows and the strip above
 	// already carries the callsign: there this block is left out entirely, which is the row the coordinates need
 	if (dial) {
-		gfx_text_fit(L->large, s->pos_call, w - 4, buf, sizeof buf);
+		gfx_text_fit(L->large, call, w - 4, buf, sizeof buf);
 		gfx_text(L->large, 2, y, buf, ui_col.fg);
 		y += L->large->h;
-		gfx_text(L->small, 2, y, TR(APRS_VALUE_RX, "APRS RX"), ui_col.dim);
+		gfx_text(L->small, 2, y, dmr ? TR(POSITION_TITLE_DMR, "DMR") : TR(APRS_VALUE_RX, "APRS RX"), ui_col.dim);
 		y += L->small->h + 2;
 	}
 
@@ -4219,19 +4218,19 @@ __attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
 	// on one line (three decimals each, about 300 m), which the 64 rows leave room for
 	sb_init(&b, buf, sizeof buf);
 	if (dial) {
-		sb_coord(&b, s->pos_lat, 'N', 'S');
+		sb_coord(&b, lat, 'N', 'S');
 		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
 		if (y + L->small->h <= bottom) {
 			gfx_text(L->small, 2, y, buf, ui_col.fg);
 			y += L->small->h;
 		}
 		sb_init(&b, buf, sizeof buf);
-		sb_coord(&b, s->pos_lon, 'E', 'W');
+		sb_coord(&b, lon, 'E', 'W');
 		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
 	} else {
-		sb_degrees(&b, s->pos_lat);
+		sb_degrees(&b, lat);
 		sb_chr(&b, ' ');
-		sb_degrees(&b, s->pos_lon);
+		sb_degrees(&b, lon);
 		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
 	}
 	if (y + L->small->h <= bottom) {
@@ -4239,11 +4238,34 @@ __attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
 	}
 
 	// The bottom line says what the row below it is, as every screen's hint row does
-	ui_draw_hint(dial ? TR(APRS_HINT_POSITION_SAVED, "Saved in Stations heard")
-			  : TR(APRS_HINT_POSITION_SAVED_SHORT, "In Stations heard"), false);
+	ui_draw_hint(saved ? TR(APRS_HINT_POSITION_SAVED, "Saved in Stations heard")
+			   : TR(APRS_HINT_POSITION_SAVED_SHORT, "In Stations heard"), false);
+}
+
+// A station's own page, first of its two: the popup's layout, on demand (docs/spec/aprs.md 10)
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon)
+{
+	station_position_draw(call, lat, lon, true, false);
+}
+
+// The popup: a full screen of its own, for POSITION_POPUP_MS (docs/spec/aprs.md 10.1). It is news, not part of the
+// screen under it: the whole panel, the way the volume screen takes it, so the callsign, the distance and the way are
+// read at a glance and the rose has room for a needle
+__attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
+{
+	if (s->pos_call[0] == 0 || (int32_t)(s->now_ms - s->pos_until_ms) >= 0) {
+		return;
+	}
+	station_position_draw(s->pos_call, s->pos_lat, s->pos_lon, true, s->pos_dmr);
 }
 #else
 void ui_draw_position_popup(const ui_state_t *s) { (void)s; }
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon)
+{
+	(void)call;
+	(void)lat;
+	(void)lon;
+}
 #endif
 
 // The volume screen: the step as a number (a word at 0) over a bar of RADIO_VOLUME_MAX segments.

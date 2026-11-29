@@ -136,6 +136,7 @@ typedef struct {
 	uint32_t last_pos_ms;
 	char last_pos_call[AX25_CALL_LEN + 4];
 	int32_t last_pos_lat, last_pos_lon;
+	bool last_pos_dmr;	// ... heard over DMR (a caller's GPS Info): the popup's title says DMR, not APRS
 #endif
 } aprs_view_t;
 

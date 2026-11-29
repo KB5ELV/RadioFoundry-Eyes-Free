@@ -227,6 +227,14 @@ silent on the APRS frequency in FM while the squelch is open, unless Monitor hol
 The green LED and Stations heard are unaffected, and a second receiver's speaker isn't held off by a muted carrier.
 Off by default.
 
+**A shut squelch keeps the decoder's audio on** (a board with `speaker_mute`): with the squelch closed the core asks
+`audio(true)` and `speaker_mute(true)` together, so the FM feed-through an I2S tap reads stays up while the amp is
+silent. It is the preamble of a packet that opens the squelch, and an audio request that waited for that handed the
+decoder silence until the packet was over — the channel decoded nothing at all. The request lasts as long as the path
+runs on that channel; Monitor and a carrier that does open the squelch play as before. A board without `speaker_mute`
+has one switch, so its path still closes with the squelch (a decoder there reads the audio before the speaker path, or
+it does not decode while the squelch is shut).
+
 The receive setting and messaging default to on when the radio can receive (`aprs_can_receive()`: the build has
 `CONFIG_APRS_RX` and one of the two paths exists).
 
@@ -305,8 +313,13 @@ backoff. A press released while the beacon runs ends it and the voice never star
 a beacon still not on the air included) the beacon is aborted and the voice goes anyway: whatever the packet did — a
 refused key, no AFSK, a timeout — PTT is answered with voice.
 
-The after-PTT trigger (§7) stays as it was and both can be on: the pre-PTT beacon moves `bc.last_ms`, so the after-PTT
-rule's three-minute check drops the event and nothing is sent twice.
+**The Send mode's PTT is the exception**: `after_ptt` with no periodic trigger of its own (interval, SmartBeaconing,
+distance and boot all off) beacons after the over instead, in `aprs_beacon_ptt_end`, and its `ptt_gap_s` is 0 so every
+press sends one. There the pre-PTT beacon is not sent (`aprs_send_pre_ptt` returns false): one press, one packet.
+Sending both put two on the air for a single over, and the after-PTT one then found the gap it doesn't have.
+
+For every other shape the after-PTT trigger (§7) stays as it was and both can be on: the pre-PTT beacon moves
+`bc.last_ms`, so the after-PTT rule's three-minute check drops the event and nothing is sent twice.
 
 ## 7. Position and triggers
 
@@ -421,12 +434,17 @@ station's position is dropped at 24 h, `STATION_POS_MS`, so its age never wraps)
 row, so the rows above keep their digits): 0-15, OK steps up and wraps 15 to 0, a long OK steps down.
 
 Two ways reach the stations heard without the Tools page: `#` on a channel tuned to the APRS frequency opens the list
-(the caller actions `#` has elsewhere are about a voice call), and a long green key there or `#` on the list opens the
-radar (`ui_radar.c`): the same stations with a position, as a north-up rose, our own position at the center, a ring
-label for the scale (a round distance at or past the farthest), and a dot per station where its bearing and distance put
-it. A station with no position, or a radio with no fix of its own, is not placed; the list keeps the rows either way.
-The radar's distances and bearings are `ui_svc_aprs_range`, so a DMR caller's ETSI GPS Info (which `aprs_dmr_heard`
-puts in the list) shows there too.
+(the caller actions `#` has elsewhere are about a voice call), and a long green key there opens the newest station
+that carried a position on its own page.
+
+A station opened from the list has two pages: its **position** first (the popup's own layout, `ui_draw_station_position`:
+the callsign, how far and which way, the coordinates, and a rose with the way to it) and its **rows** with OK (message,
+distance, heard age, path, position age, speed, course, symbol, text, packets). A station with no position has nothing
+to draw on the first page, so it opens on its rows. The rows are the same list Tools > APRS reaches.
+
+`#` opens the list even with nothing heard: its empty row says so (`APRS_EMPTY_NOTHING_HEARD`). A channel tuned to a
+frequency with little traffic is the usual case, and sending the key to the caller actions instead read as if it were
+about a call. A long green key with nothing carrying a position keeps its other meaning (the channel save).
 
 The page shows the rows the build has:
 

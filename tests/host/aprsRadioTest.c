@@ -459,6 +459,15 @@ static void configure(uint16_t interval_s, bool smart)
 	aprs_set_cfg(&c, now);
 }
 
+// The channel in use onto the APRS frequency, as a user of a PTT-mode channel would have it: the Send mode's PTT is
+// answered there and nowhere else (radio_sm.c aprs_poll), so the PTT tests need the radio on that channel
+static void tune_to_aprs(void)
+{
+	chan.rx_hz = chan.tx_hz = APRS_HZ;
+	req(RREQ_RELOAD, 0);
+	run(500);	// the reload runs on a poll, and its own config read must be done before the test sets one
+}
+
 // A fix and no beacons of its own: only a PTT can put a position on the air (the pre-PTT tests)
 static void configure_no_beacons(void)
 {
@@ -870,9 +879,17 @@ static void test_manual_and_ptt_trigger(void)
 	CHECK(aprs_send_now());
 	CHECK(wait_start(1, 5000));
 	wait_idle();
-	// after PTT, with automatic beacons on
+	// after PTT, with automatic beacons on. On the APRS channel: that is the only one whose PTT is answered with a
+	// beacon (radio_sm.c aprs_poll), the one whose Send mode is PTT
+	tune_to_aprs();
+	// The channel change reloads the settings, which is where the engine's config comes from: read it back and set
+	// the PTT mode on top of what the reload left
+	aprs_get_cfg(&c);
 	c.tx_on = true;
 	c.after_ptt = true;
+	c.interval_s = 0;	// the PTT mode: no periodic beacon of its own
+	c.smart = false;
+	c.distance_m = 0;
 	aprs_set_cfg(&c, now);
 	run(200u * 1000u);
 	CHECK(hw.starts == 1);
@@ -884,12 +901,15 @@ static void test_manual_and_ptt_trigger(void)
 	aprs_view_t v;
 	aprs_get_view(&v);
 	CHECK(v.last_why == APRS_WHY_PTT);
-	// again right away: the gap isn't reached
+	// Again right away: the Send mode's PTT has no gap, so this press beacons too. That is what the mode is for — the
+	// 3 minute gap exists to keep automatic beacons off the air, and a user whose channel beacons on every over asked
+	// for one per over. The press waits only PTT_SETTLE_MS, so the second packet is in flight by the end of the run
 	req(RREQ_PTT, 1);
 	run(2000);
 	req(RREQ_PTT, 0);
-	run(5000);
-	CHECK(hw.starts == 2);
+	CHECK(wait_start(3, 6000));
+	wait_idle();
+	run(200u * 1000u);
 #if !CONFIG_APRS_DMR
 	// A build without the DMR backend (this one) has one way out: "Send via: DMR" left in the settings by another
 	// build is not asked, and the beacon goes out on RF
@@ -1880,12 +1900,14 @@ static void mute_case(bool hook)
 	run(100);
 	CHECK(hook ? spk_on && spk_muted : !spk_on);
 	// the end of a packet: the squelch closes and the speaker never plays for a moment on the way (with the hook,
-	// speaker_mute(false) before audio(false) did), nor when the next carrier opens it
+	// speaker_mute(false) before audio(false) did), nor when the next carrier opens it. A board with speaker_mute
+	// keeps audio() on while the path runs — the FM feed-through a decoder reads is gated by it — with the amp held
+	// silent, so the next packet's preamble is what opens the squelch rather than being lost behind it
 	spk_blips = 0;
 	blip_watch = true;
 	hw.noise_on_aprs = 120;
 	run(300);
-	CHECK(!spk_on && (!hook || spk_muted));
+	CHECK(hook ? spk_on && spk_muted : !spk_on);
 	hw.noise_on_aprs = 30;
 	run(300);
 	CHECK(hook ? spk_on && spk_muted : !spk_on);

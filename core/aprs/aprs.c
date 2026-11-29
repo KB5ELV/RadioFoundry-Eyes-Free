@@ -126,6 +126,13 @@ void aprs_cfg_store_defaults(settings_t *s)
 	cfg_to_settings(&c, s);
 }
 
+// The Send mode's PTT: a beacon after each over and nothing periodic of its own, which is the one shape whose gap is
+// turned off (apply_cfg). That mode's one packet per over is the after-PTT one, so a pre-PTT beacon would be a second
+static bool ptt_mode(const aprs_cfg_t *c)
+{
+	return c->after_ptt && c->interval_s == 0 && !c->smart && c->distance_m == 0 && !c->boot;
+}
+
 // The trigger settings from the configuration (lock held)
 static void apply_cfg(void)
 {
@@ -144,7 +151,9 @@ static void apply_cfg(void)
 	b->turn_s = 30;
 	b->distance_m = c->distance_m;
 	b->after_ptt = c->after_ptt;
-	b->ptt_gap_s = PTT_GAP_S;
+	// A channel whose Send mode is PTT beacons on every press: its user asked for that, and the 3 minute gap exists to
+	// keep automatic beacons off the air, not this. Every other shape keeps the gap
+	b->ptt_gap_s = ptt_mode(c) ? 0 : PTT_GAP_S;
 	b->boot = c->boot;
 	b->min_s = AUTO_MIN_S;
 }
@@ -384,7 +393,9 @@ bool aprs_send_now(void)
 bool aprs_send_pre_ptt(void)
 {
 	LOCK();
-	bool ok = via_now() != APRS_VIA_RF || aprs_ax25_can_send();
+	// The Send mode's PTT beacons after the over instead (aprs_beacon_ptt_end): one press, one packet. Sending here too
+	// put two on the air for a single over, and the after-PTT one then found the gap it doesn't have
+	bool ok = !ptt_mode(&aprs_s.cfg) && (via_now() != APRS_VIA_RF || aprs_ax25_can_send());
 	if (ok) {
 		aprs_beacon_manual(&aprs_s.bc, aprs_s.now);
 #if CONFIG_APRS_AFSK

@@ -527,6 +527,7 @@ static struct {
 	aprs_cfg_t cfg;
 	uint32_t sent;
 	uint32_t pos_serial;	// "aprs:position": a position just heard, so the popup comes up
+	bool rf_active;		// "aprstx": our packet is on the APRS frequency now (the TX banner)
 } aprs_sim;
 static void aprs_sim_reset(void)
 {
@@ -553,6 +554,7 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 	v->lon = -841000000;
 	v->next_s = aprs_sim.cfg.tx_on ? 245 : 0xFFFFu;
 	v->rf_sent = aprs_sim.sent;
+	v->rf_active = aprs_sim.rf_active;
 	v->stations = 2;
 	v->messages = aprs_sim.message ? 1 : 0;
 	v->unread = aprs_sim.message && !aprs_sim.message_read ? 1 : 0;
@@ -3294,6 +3296,7 @@ static bool check(const char *kv, char *err, size_t len)
 	// The Fusion channel's destination as the tile and the air see it (the Room tile's edit)
 	else if (strcmp(key, "ysf_dest") == 0)
 		snprintf(got, sizeof got, "%s", view.ysf.tx_dest[0] != 0 ? view.ysf.tx_dest : "");
+	else if (strcmp(key, "ysf_dgid") == 0) snprintf(got, sizeof got, "%u", view.ysf.tx_dgid);
 #endif
 	else if (strcmp(key, "aprs_auto") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.tx_on);
 	else if (strcmp(key, "aprs_region") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.region);
@@ -3389,6 +3392,7 @@ static bool run_token(char *t, char *err, size_t len)
 		bool on = strcmp(t, "aprstx") == 0;
 		view.state = on ? RS_TX : RS_IDLE;
 		view.aprs_tx = on;
+		aprs_sim.rf_active = on;	// the packet is on the APRS frequency: the TX banner's trigger
 		changed();
 		advance(200);
 		return true;

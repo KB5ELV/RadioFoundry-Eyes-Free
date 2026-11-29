@@ -396,14 +396,32 @@ static char station_call[AX25_CALL_LEN + 4];
 
 static uint16_t heard_count(void) { return ui_svc_aprs_station_count(); }
 
+// A station's own two pages: its position whole panel, then its rows with OK. Its call goes in station_call for both
+// to look up (the rows' own caller keeps no copy of the station). A station with no position has nothing to draw on
+// the first page, so it opens on the rows: the page is the position, not a heading over nothing
+static void ui_aprs_station_open(const char *call, bool position_first)
+{
+	str_copy(station_call, sizeof station_call, call);
+#if CONFIG_APRS_RX
+	aprs_station_t s;
+	if (position_first && ui_svc_aprs_station_find(call, &s) && s.has_pos) {
+		ui_push(SCR_APRS_STATION_POS, 0);
+		return;
+	}
+	ui_push(SCR_APRS_STATION, 0);
+#else
+	(void)position_first;
+	ui_push(SCR_APRS_STATION, 0);
+#endif
+}
+
 static void heard_select(uint16_t i, bool hold)
 {
 	(void)hold;
 #if CONFIG_APRS_RX
 	aprs_station_t s;
 	if (ui_svc_aprs_station((uint8_t)i, &s)) {
-		str_copy(station_call, sizeof station_call, s.call);
-		ui_push(SCR_APRS_STATION, 0);
+		ui_aprs_station_open(s.call, true);
 	}
 #else
 	ui_push(SCR_APRS_STATION, i);
@@ -434,20 +452,36 @@ static void heard_item(uint16_t i, ui_item_t *it)
 	}
 }
 
-// # on the heard list: the same stations as a rose, north up (ui_radar.c). A station too close to another to tell
-// apart as a dot is still a row here, so the list keeps a way back
-static bool heard_key(const input_event_t *ev)
+// The newest station that carried a position, on its own page. False when nothing with a position has been heard
+static bool newest_position(void)
 {
-	if (ev->action == ACT_CONTEXT && ev->gesture == GESTURE_PRESS) {
-		ui_push(SCR_RADAR, 0);
-		return true;
+	aprs_station_t s;
+	for (uint8_t i = 0; i < heard_count(); i++) {
+		if (ui_svc_aprs_station(i, &s) && s.has_pos) {
+			ui_aprs_station_open(s.call, true);
+			return true;
+		}
 	}
 	return false;
 }
 
+// Long green on the APRS frequency (ui_app.c): the same page, without the heard list in between
+bool ui_aprs_last_station_pos(void)
+{
+	return newest_position();
+}
+
+// # on the heard list: the newest station with a position, on its own page. False when there is none, so the key falls
+// back to what it does elsewhere. What it answers: a north-up rose of every station around ours read as the radio's
+// own position, which is not what an operator wanted from a station's log
+static bool heard_key(const input_event_t *ev)
+{
+	return ev->action == ACT_CONTEXT && ev->gesture == GESTURE_PRESS && newest_position();
+}
+
 const ui_scr_def_t ui_aprs_heard_screen = {
 	.name = "aprs-heard", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
-	.hint = TRN(APRS_HEARD_HINT, "# radar  Back"), .key = heard_key,
+	.hint = TRN(APRS_HEARD_HINT, "# newest  Back"), .key = heard_key,
 	.empty = TRN(APRS_EMPTY_NOTHING_HEARD, "Nothing heard yet"),
 	.count = heard_count, .item = heard_item, .select = heard_select,
 };
@@ -589,3 +623,33 @@ const ui_scr_def_t ui_aprs_station_screen = {
 	.hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
 	.count = station_count, .item = station_item, .select = station_select, .title = station_title,
 };
+
+#if CONFIG_APRS_RX
+// A station's own page, first of its two: where it is, the way the popup shows it, instead of the rows' summary. The
+// second page is the rows (ui_aprs_station_screen), reached with OK or Down; BACK leaves both the way it came
+static void station_pos_draw(void)
+{
+	aprs_station_t s;
+	if (!ui_svc_aprs_station_find(station_call, &s) || !s.has_pos) {
+		ui_draw_hint(TR(APRS_BODY_STATION_GONE, "No longer in list"), false);
+		return;
+	}
+	ui_draw_station_position(s.call, s.lat, s.lon);
+}
+
+static bool station_pos_key(const input_event_t *ev)
+{
+	if (ev->gesture != GESTURE_PRESS) {
+		return false;
+	}
+	if (ev->action == ACT_SELECT || ev->action == ACT_NAV_DOWN || ev->action == ACT_NAV_RIGHT) {
+		ui_push(SCR_APRS_STATION, 0);	// its rows
+		return true;
+	}
+	return false;
+}
+
+const ui_scr_def_t ui_aprs_station_pos_screen = {
+	.name = "aprs-station-pos", .flags = SF_FIELD, .draw = station_pos_draw, .key = station_pos_key,
+};
+#endif

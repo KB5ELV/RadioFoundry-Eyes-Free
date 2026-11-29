@@ -659,6 +659,7 @@ static void station_update(const ax25_frame_t *f, const aprs_parsed_t *p)
 		aprs_s.v.last_pos_lat = s->lat;
 		aprs_s.v.last_pos_lon = s->lon;
 		aprs_s.v.last_pos_ms = s->pos_ms;
+		aprs_s.v.last_pos_dmr = false;	// APRS on RF: the title says so
 #endif
 	}
 	if (p->text != NULL && p->type != APRS_T_MESSAGE) {
@@ -716,6 +717,7 @@ void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, ui
 		memcpy(aprs_s.v.last_pos_call, call, sizeof(aprs_s.v.last_pos_call));
 		aprs_s.v.last_pos_lat = lat;
 		aprs_s.v.last_pos_lon = lon;
+		aprs_s.v.last_pos_dmr = true;	// the popup's title says DMR
 		aprs_s.v.last_pos_ms = now_ms;
 #endif
 		aprs_changed();

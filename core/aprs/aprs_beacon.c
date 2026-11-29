@@ -23,7 +23,11 @@ void aprs_beacon_manual(aprs_beacon_t *b, uint32_t now_ms)
 
 void aprs_beacon_ptt_end(aprs_beacon_t *b, const aprs_beacon_cfg_t *cfg, uint32_t now_ms)
 {
-	if (!cfg->after_ptt || (b->sent_once && now_ms - b->last_ms < (uint32_t)cfg->ptt_gap_s * 1000u)) {
+	// after_ptt: every transmission of ours is followed by a beacon. ptt_gap_s is how recently one must not have gone
+	// out for the event to be dropped, and 0 turns that off: a channel whose PTT is the way its user beacons asks for
+	// one on every press (the Send mode row's PTT), so there it is 0
+	if (!cfg->after_ptt || (cfg->ptt_gap_s != 0 && b->sent_once &&
+				now_ms - b->last_ms < (uint32_t)cfg->ptt_gap_s * 1000u)) {
 		return;
 	}
 	b->ptt_end = true;
@@ -78,10 +82,13 @@ uint8_t aprs_beacon_due(const aprs_beacon_t *b, const aprs_beacon_cfg_t *cfg, co
 	if (cfg->boot && b->boot_pending && !b->sent_once) {
 		return APRS_WHY_BOOT;
 	}
-	if (since < min_ms(cfg)) {
+	// The PTT trigger is the press's own request and skips the floor: a PTT channel's user beacons once per over and
+	// asked for exactly that. It still waits out PTT_SETTLE_MS below, so the channel is clear after our voice
+	bool ptt_now = cfg->after_ptt && b->ptt_end && now_ms - b->ptt_end_ms >= PTT_SETTLE_MS;
+	if (since < min_ms(cfg) && !ptt_now) {
 		return APRS_WHY_NONE;
 	}
-	if (cfg->after_ptt && b->ptt_end && now_ms - b->ptt_end_ms >= PTT_SETTLE_MS) {
+	if (ptt_now) {
 		return APRS_WHY_PTT;
 	}
 	if (smart_active(cfg, pos)) {
