@@ -294,6 +294,80 @@ static void test_station(void)
 }
 #endif
 
+// A channel made Fusion with no tag yet — what the Mode tile does, and the channel editor's Save as new does for a
+// copy: the record first as the safe stand-in, then a new tag. The path the quick tiles take (ui_svc_radio.c ysf_save,
+// ui_svc_storage.c air_save_now) is this pair in that order, and a load over a tag that isn't there is no failure.
+// CONFIG_YSF only: without it the kind's writer and reader are not built at all
+#if CONFIG_YSF
+static void test_make_kind(void)
+{
+	fresh();
+	// A plain FM channel, no tag: the user picks C4FM for it
+	channel_t c = make("C4FM new", 438625000, 438625000);
+	c.mode = RADIO_MODE_FM;
+	c.rx_only = false;
+	CHECK(codeplug_set_channel(30, &c));
+	CHECK(codeplug_channel(30, &c) && c.kind == CODEPLUG_KIND_NONE);
+	ysf_chan_t got;
+	CHECK(!ysf_chan_load(30, &c, &got));			// no tag: nothing of the kind to read
+	ysf_chan_decode(NULL, 0, &got);				// the fields a new channel starts with
+	CHECK(memcmp(got.dest, YSF_CP_DEST_ALL, 10) == 0 && got.tx_dgid == 0 && got.flags == 0);
+
+	// The stand-in and the tag, as the save writes them
+	channel_t stand_in = c;
+	stand_in.kind = CODEPLUG_KIND_YSF;
+	stand_in.mode = RADIO_MODE_DMR;
+	stand_in.rx_only = true;
+	CHECK(codeplug_set_channel(30, &stand_in));
+	ysf_field_set(got.dest, YSF_CALLSIGN_LEN, "GB7AB");
+	got.tx_dgid = 42;
+	CHECK(ysf_chan_write(30, "C4FM new", &got, true));
+
+	// The channel is one of the kind now, its block what the tile set
+	CHECK(codeplug_channel(30, &c) && c.kind == CODEPLUG_KIND_YSF && !c.rx_only);
+	ysf_chan_t back;
+	CHECK(ysf_chan_load(30, &c, &back));
+	CHECK(memcmp(back.dest, "GB7AB     ", 10) == 0 && back.tx_dgid == 42);
+
+	// And a second save over it keeps it (the tag follows the record)
+	CHECK(codeplug_set_channel(30, &stand_in));
+	CHECK(ysf_chan_write(30, "C4FM new", &back, true));
+	CHECK(codeplug_channel(30, &c) && c.kind == CODEPLUG_KIND_YSF && ysf_chan_load(30, &c, &back));
+}
+
+// A Fusion channel saved while another mode is in force for now: the record takes that mode and drops the kind, so the
+// tag goes and the channel is the mode the user saved. The save writes the record with kind clear (ui_svc_storage.c
+// save_channel_job takes the mode's kind with the mode); taking only the mode left the tag live and the channel came
+// back as C4FM the moment the temporary change was cleared (the report: long-save on another mode, and it returns to
+// YSF)
+static void test_save_other_mode(void)
+{
+	fresh();
+	channel_t c = make("C4FM here", 438625000, 438625000);
+	CHECK(codeplug_set_channel(40, &c));
+	ysf_chan_t yc;
+	ysf_field_set(yc.dest, YSF_CALLSIGN_LEN, "GB7AB");
+	yc.tx_dgid = 12;
+	yc.rx_dgid = 0;
+	yc.flags = 0;
+	CHECK(ysf_chan_write(40, "C4FM here", &yc, true));
+	CHECK(codeplug_channel(40, &c) && c.kind == CODEPLUG_KIND_YSF);
+
+	// The user picks FM for now and saves: the record is written as FM with no kind
+	channel_t as_fm = c;
+	as_fm.mode = RADIO_MODE_FM;
+	as_fm.kind = CODEPLUG_KIND_NONE;
+	CHECK(codeplug_set_channel(40, &as_fm));
+
+	// The tag went with the kind: the channel is a plain FM one, and no Fusion block is left live
+	CHECK(codeplug_channel(40, &c) && c.kind == CODEPLUG_KIND_NONE && c.mode == RADIO_MODE_FM);
+	ysf_chan_t gone;
+	CHECK(!ysf_chan_load(40, &c, &gone));
+	// And it stays FM across a re-read, which is what the radio does after a save
+	CHECK(codeplug_channel(40, &c) && c.mode == RADIO_MODE_FM && c.kind == CODEPLUG_KIND_NONE);
+}
+#endif
+
 int main(void)
 {
 	test_registry();
@@ -302,6 +376,8 @@ int main(void)
 	test_filter();
 	test_load();
 	test_write_keeps();
+	test_make_kind();
+	test_save_other_mode();
 	test_station();
 #endif
 	sim_flash_free();

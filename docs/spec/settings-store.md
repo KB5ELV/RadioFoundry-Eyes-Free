@@ -76,7 +76,7 @@ so with two pages a sector is erased once every 64 saves.
 ### 2.1 Pages
 
 `settings_t` is longer than one slot's payload, so it is stored as pages: page k holds bytes `236 * k` on.
-`SETTINGS_PAGES` is the number its size needs (2 now, 464 bytes); the page field allows 16 (3776 bytes). Each page is
+`SETTINGS_PAGES` is the number its size needs (2 now, 468 bytes); the page field allows 16 (3776 bytes). Each page is
 a record with its own length, so `settings_t` grows by appending fields, and a short page fills the fields it has.
 
 | Rule | Why |
@@ -179,6 +179,7 @@ callsign. The own DMR ID is always the codeplug's.
 | D-STAR station and flat path calibration | Page 1, offset 412, appended after `aes_mi_res`: `dstar_my` (8), `dstar_suffix` (4), `dstar_msg` (20), the station set on the radio as on air (space padded; all spaces or NULs, as an older record reads, = the codeplug's D-STAR record, [dstar-codeplug.md](dstar-codeplug.md)); then the bench's calibration of the flat FM paths over the board's ([dstar-modem.md](dstar-modem.md) 5.2): `flat_tx_hpf` and `flat_rx_hpf` (the high-pass to restore, Hz + 1; 0 = the board's), `flat_tx_1khz` (the sample value for 1 kHz deviation, 0 = the board's), `flat_flags` (`SETTINGS_FLAT_*`: each polarity the board's unless its `_SET` bit is), `reserved12`. Set by Settings through the D-STAR page and by the debug link's D-STAR command |
 | crash report | packed into spare bits, so an older record reads as off with no target: the mode (0 off, 1 ask, 2 send at once) in `accent` bits 4-5; the target's codeplug contact number (0 none, else 1..1024, 11 bits) bits 0-5 in `theme` bits 2-7 and bits 6-10 in `updown_home` bits 2-6. `theme` and `updown_home` keep their value in bits 0-1; read and write them through `settings_theme` / `settings_updown_home` and `settings_crash_*` (`settings.h`). Firmware from before reads a `theme` or `updown_home` with these bits as out of range: the dark theme and Up/Down = channel ([crash-log.md](crash-log.md) 5.2) |
 | Fusion destination | Page 1, appended for Fusion: `ysf_tx_dgid`, `ysf_rx_dgid` (the DG-IDs this radio sends and filters on; 0xFF in an older record = the codeplug record's) and `ysf_dest` (10 bytes, the destination callsign — this radio's own over the codeplug record's, as the DG-IDs are; all spaces or NULs, as an older record reads, = the record's; "ALL" is a call to everyone). Read and written through the Room tile and the debug link's Fusion view ([ysf-codeplug.md](ysf-codeplug.md)) |
+| Fusion radio ID | Page 1, after the destination: `ysf_radio_id` (uint32, the digits a Fusion over carries in the CSD's Rem4 and a call to everyone puts in its destination; 0 = the codeplug station record's, which is what an older record reads). Set in Settings > My radio; the number row's range stops at 32767 |
 
 All of these are still layout 1: they were appended before any firmware with the settings store shipped. Page 0
 is full: its later fields went into reserved bytes where 0 already meant

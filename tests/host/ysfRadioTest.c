@@ -1099,6 +1099,48 @@ static void test_air_end_tone(void)
 
 // A call from the other station into the chip route: the framer's frames reach the frame layer packed, and the frame
 // layer finds a sync in them. What the radio showed when it did not: 156 framer syncs and not one frame-layer sync
+static uint8_t get_kind(uint16_t n)
+{
+	channel_t c;
+	return codeplug_channel(n, &c) ? c.kind : 0xFFu;
+}
+
+// A Fusion channel written through the plain channel writer loses its tag: that writer takes a record without a kind
+// for a channel made ordinary and removes the tag, which left the radio on plain FM (the report this guards: saving a
+// Fusion channel put it back as FM). Its own writer keeps the tag and the block; ui_svc_storage.c's air_save_now takes
+// that path for this kind
+static void test_save_keeps_kind(void)
+{
+	channel(0, 0, "G4XYZ");
+	CHECK(get_kind(5) == CODEPLUG_KIND_YSF, "tagged");
+	channel_t c;
+	memset(&c, 0, sizeof c);
+	strcpy(c.name, "C4FM");
+	c.rx_hz = c.tx_hz = 438625000;
+	c.mode = RADIO_MODE_DMR;
+	c.rx_only = true;
+	c.power = CODEPLUG_POWER_DEFAULT;
+	c.system = CODEPLUG_SYSTEM_NONE;
+	CHECK(codeplug_set_channel(5, &c), "plain write");
+	// The plain writer's own rule: a record with no kind is not the channel the tag was written for
+	CHECK(get_kind(5) == CODEPLUG_KIND_NONE, "the plain write drops the tag (what the save must avoid)");
+	// The kind's writer puts it back and keeps the block
+	ysf_chan_t yc;
+	ysf_field_set(yc.dest, YSF_CALLSIGN_LEN, "CQCQCQ");
+	yc.tx_dgid = 7;
+	yc.rx_dgid = 0;
+	yc.flags = 0;
+	CHECK(ysf_chan_write(5, "C4FM", &yc, true), "kind write");
+	CHECK(get_kind(5) == CODEPLUG_KIND_YSF, "kept");
+	// And again through the same call the save makes, with the record already the stand-in: the tag stays
+	ysf_chan_t back;
+	CHECK(codeplug_channel(5, &c), "read back");
+	CHECK(ysf_chan_load(5, &c, &back), "load");
+	CHECK(back.tx_dgid == 7 && memcmp(back.dest, "CQCQCQ    ", YSF_CALLSIGN_LEN) == 0, "the block round trips");
+	CHECK(ysf_chan_write(5, "C4FM", &back, true), "kind write again");
+	CHECK(get_kind(5) == CODEPLUG_KIND_YSF, "kept after a second save");
+}
+
 static void test_air_receive(void)
 {
 	channel(0, 0, "G4XYZ");
@@ -1188,6 +1230,7 @@ int main(void)
 	test_stats_preempted();
 	test_air_transmit();
 	test_air_end_tone();
+	test_save_keeps_kind();
 	test_air_receive();
 	test_dn_mic_gain();
 	sim_flash_free();

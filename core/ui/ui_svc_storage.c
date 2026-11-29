@@ -49,6 +49,9 @@
 #include "position/position.h"
 #endif
 #include "codeplug/codeplug_tag.h"
+#if CONFIG_YSF
+#include "ysf/ysf_codeplug.h"	// the Fusion channel's own writer: a plain write would drop its tag
+#endif
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #include "radio/radio_p25.h"
@@ -299,6 +302,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 	}
 	case UI_SET_POS_SEND_S:
 		return SETTINGS_FIELD(pos_send_s);
+	case UI_SET_YSF_RADIO_ID:
+		return (int32_t)SETTINGS_FIELD(ysf_radio_id);
 	case UI_SET_LANGUAGE:
 		return (int32_t)((uint8_t)SETTINGS_FIELD(lang[0]) << 8 | (uint8_t)SETTINGS_FIELD(lang[1]));
 	case UI_SET_LARGE_TEXT:
@@ -542,6 +547,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 	case UI_SET_GPS:
 	case UI_SET_POS_FORMAT:
 	case UI_SET_POS_SEND_S:
+	case UI_SET_YSF_RADIO_ID:
 		st = settings_begin();
 		if (id == UI_SET_MIC_GAIN) {
 			st->mic_gain = (uint8_t)clamp16(value, 0, 10);
@@ -555,6 +561,8 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 			st->gps = value != 0;
 		} else if (id == UI_SET_POS_FORMAT) {
 			st->pos_format = (uint8_t)clamp16(value, 0, 2);
+		} else if (id == UI_SET_YSF_RADIO_ID) {
+			st->ysf_radio_id = (uint32_t)clamp16(value, 0, 32767);
 		} else {
 			st->pos_send_s = clamp16(value, 0, 0xFFFF);
 		}
@@ -1152,8 +1160,31 @@ static bool nxdn_save_now(uint16_t number, const channel_t *ch, const nxdn_conv_
 // *ok's place when it isn't one: the caller writes it as a plain channel
 static bool air_save_now(uint16_t number, const channel_t *ch, bool *ok)
 {
-	if (ch->kind != CODEPLUG_KIND_NONE)
-		return false;
+#if CONFIG_YSF
+	// A Fusion channel's record is a DMR stand-in with a tag over it: the plain write below would take the tag for a
+	// channel made ordinary and remove it, and the channel came back as plain FM. Its own writer keeps the tag and the
+	// parameter block, so the save carries the record and nothing of the kind's settings changes. The tag may be absent
+	// (a channel the Mode tile made C4FM has no record of the kind yet): then the stand-in and a new tag are written,
+	// as p25_save_now does for its kind, and the block is the one a new channel starts with
+	if (ch->kind == CODEPLUG_KIND_YSF || ch->mode == RADIO_MODE_YSF) {
+		ysf_chan_t c;
+		if (!ysf_chan_load(number, ch, &c)) {
+			ysf_chan_decode(NULL, 0, &c);
+		}
+		char name[CODEPLUG_NAME_LEN + 1];
+		memcpy(name, ch->name, sizeof name);
+		name[CODEPLUG_NAME_LEN] = '\0';
+		channel_t stand_in = *ch;
+		stand_in.kind = CODEPLUG_KIND_YSF;
+		stand_in.mode = RADIO_MODE_DMR;
+		stand_in.rx_only = true;
+		// The record first, then the tag: a cut between the two leaves a harmless record (channel-modes.md 2.4)
+		*ok = codeplug_set_channel(number, &stand_in) && ysf_chan_write(number, name, &c, !ch->rx_only);
+		return true;
+	}
+#endif
+	// A mode chosen for now (the Mode tile on a plain channel) becomes a stored channel of its kind: P25 and NXDN
+	// before the kind test below, which is about a channel that already is of one
 #if CONFIG_P25
 	if (ch->mode == RADIO_MODE_P25) {
 		*ok = p25_save_now(number, ch, NULL);
@@ -1166,6 +1197,8 @@ static bool air_save_now(uint16_t number, const channel_t *ch, bool *ok)
 		return true;
 	}
 #endif
+	if (ch->kind != CODEPLUG_KIND_NONE)
+		return false;
 	(void)number;
 	(void)ok;
 	return false;
@@ -1189,8 +1222,20 @@ static void save_channel_job(void *ctx)
 		job_ch.tx_tone = job.now.tx_tone;
 	if (job.temp & RADIO_TEMP_RX_TONE)
 		job_ch.rx_tone = job.now.rx_tone;
-	if (job.temp & RADIO_TEMP_MODE)
+	if (job.temp & RADIO_TEMP_MODE) {
+		// The kind goes with the mode: a mode chosen for now sets or drops it (radio_sm.c mode_request), and the record
+		// read back still says the channel's own kind. Taking only the mode left a Fusion channel's tag in place and
+		// the save wrote it back as Fusion — the channel jumped to C4FM the moment the temporary change was cleared
+		// (the report: save on another mode, and it returns to YSF)
 		job_ch.mode = job.now.mode;
+		job_ch.kind = job.now.kind;
+		// And the bandwidth, unless one was chosen for now too: DMR is 12.5 kHz and nothing else decodes at 25
+		// (radio_sm.c tune forces it on the receiver, but the record has to say so as well — a channel switched to DMR
+		// and saved kept its FM 25 kHz, and the radio then decoded nothing from a repeater whose signal it could hear)
+		if ((job.temp & RADIO_TEMP_BW) == 0) {
+			job_ch.bw = job.now.mode == RADIO_MODE_DMR ? RADIO_BW_12K5 : job_ch.bw;
+		}
+	}
 	if (job.temp & RADIO_TEMP_CC)
 		job_ch.color_code = job.now.color_code;
 	if (job.temp & RADIO_TEMP_TS)

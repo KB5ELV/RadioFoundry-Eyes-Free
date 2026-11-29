@@ -201,32 +201,25 @@ static void station_load(void)
 		codeplug_radio_name(name);
 		ysf_field_set(st.call, YSF_CALLSIGN_LEN, name);
 	}
-	// The radio's own DG-IDs over the record's (Settings > that channel's quick tile): 0xFF in settings means the
-	// record's, as an older settings record reads
+	// The channel's own record is what it sends: its destination and DG-IDs come from the codeplug, which the quick
+	// tiles write back (ui_svc_radio.c). A Fusion channel's group is the channel's, so the next channel has its own.
+	// The radio ID stays the radio's, over the station record's: one radio, one identity
 	settings_t *st_settings = settings_begin();
-	uint8_t tx_dg = st_settings->ysf_tx_dgid;
-	uint8_t rx_dg = st_settings->ysf_rx_dgid;
-	// The Room tile's destination over the record's too, on the same rule: all spaces is the record's (an older
-	// record reads that), anything else is the callsign this radio sends
-	char st_dest[YSF_CALLSIGN_LEN];
-	memcpy(st_dest, st_settings->ysf_dest, sizeof st_dest);
+	uint32_t st_rid = st_settings->ysf_radio_id;
 	settings_end(0);
-	if (tx_dg <= 99) {
-		chan.tx_dgid = tx_dg;
-	}
-	if (rx_dg <= 99) {
-		chan.rx_dgid = rx_dg;
-	}
-	bool dest_blank = true;
-	for (unsigned i = 0; i < sizeof st_dest; i++) {
-		dest_blank = dest_blank && st_dest[i] == ' ';
-	}
-	if (!dest_blank) {
-		ysf_field_set(chan.dest, YSF_CALLSIGN_LEN, st_dest);
-	}
 	ysf_csd_init(&csd_tx, NULL, NULL);
 	memcpy(csd_tx.src, st.call, YSF_CALLSIGN_LEN);
 	memcpy(csd_tx.dest, chan.dest, YSF_CALLSIGN_LEN);
+	if (st_rid != 0 && st_rid <= 99999u) {
+		// The radio's own ID over the record's: its five digits, zero padded (what the CSD's field holds)
+		char id[YSF_RADIO_ID_LEN];
+		uint32_t v = st_rid;
+		for (unsigned i = 0; i < YSF_RADIO_ID_LEN; i++) {
+			id[YSF_RADIO_ID_LEN - 1u - i] = (char)('0' + v % 10u);
+			v /= 10u;
+		}
+		memcpy(st.radio_id, id, YSF_RADIO_ID_LEN);
+	}
 	memcpy(csd_tx.rem[3], st.radio_id, YSF_RADIO_ID_LEN);	// Rem4: the source station's radio ID (table 4-2)
 	// A call to everyone goes as a Yaesu radio sends it: radio ID mode, the destination field "*****" and our radio
 	// ID (an FT-5D's DN overs, every frame: ysf-modem.md 1.6, 3.5), also with no radio ID set, when that half and
@@ -1164,6 +1157,16 @@ bool radio_ysf_framer_locked(void)
 
 bool radio_ysf_poll(uint32_t now_ms)
 {
+#if CONFIG_YSF_AIR
+	// The chip's route, transmitting: top the queue up from the poll too. It was filled from AIR_EV_TX_SPACE alone,
+	// and a provider that reports the room late (or once per a chunk that leaves mid-over, not per slot) let the
+	// queue run dry between two events: the air then carried two frames, went quiet, carried two more, which is the
+	// pattern a hotspot logged as YSF Data / YSF Lost at a third of the frame rate. Same as the flat route's pull,
+	// which asks on every poll
+	if (air_tx && !air_tx_end) {
+		air_tx_fill();
+	}
+#endif
 	if (running && rx_on && !tx_on) {
 		int16_t buf[RX_CHUNK];
 		uint16_t n;
@@ -1430,6 +1433,7 @@ void radio_ysf_stats(radio_ysf_stats_t *out)
 {
 	*out = stats;	// never eng: the area may be D-STAR's by the time this task reads it (seen)
 }
+
 
 // The radio task: what the live receiver counted since the last call into the totals, and its readings as they are
 static void rx_count(void)

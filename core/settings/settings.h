@@ -274,10 +274,13 @@ typedef struct {
 	// station is. 0xFF (an older record reads it) = the record's; anything else 0-99 is this radio's
 	uint8_t ysf_tx_dgid;
 	uint8_t ysf_rx_dgid;
-	// Fusion's destination (the Room tile, the CSD's destination callsign): this radio's own over the codeplug
-	// record's, as the DG-IDs are. All spaces (an older record reads it) = the record's; else the callsign sent,
-	// spaces padded, "ALL" for a call to everyone
-	char ysf_dest[10];
+	// Reserved: the Room tile wrote a destination here before it went into the channel's own record (ysf-codeplug.md
+	// 2.1). Kept so ysf_radio_id stays where a radio stored it; nothing reads or writes it
+	uint8_t ysf_dest[10];
+	// Fusion's radio ID, the five digits the CSD's Rem4 carries and a call to everyone puts in its destination: this
+	// radio's own over the codeplug station record's. 0 (a block written before this field) = the record's; else
+	// 1-99999, the field's five digits
+	uint32_t ysf_radio_id;
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

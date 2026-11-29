@@ -15,6 +15,7 @@
 #include "radio/radio_cwid.h"
 #include "radio/radio_bcast.h"
 #include "codeplug/codeplug_modes.h"	// channel kinds: a trunked one is never watched
+#include "ysf/ysf_codeplug.h"		// the Fusion channel's record: the quick tiles write it back
 #include "input/input.h"
 #include "settings/settings.h"
 #include <string.h>
@@ -144,35 +145,90 @@ bool ui_svc_dmr_color_code(uint8_t cc)
 }
 
 #if CONFIG_YSF
-// Fusion's DG-ID sent: written into the settings and the mode started again so the next over carries it. False when
-// the build has no Fusion or the amount is out of the FICH's 0-99
+// A Fusion channel's record with what a quick tile changed, written back to the codeplug. Not a settings override:
+// a Fusion channel's group and DG-ID belong to the channel, so the next channel has its own and a restart keeps them
+// (docs/spec/ysf-codeplug.md). False in the VFO (no record) or when the write fails
+//
+// The record it stands on is the safe stand-in (DMR, receive only) under the tag, and the tag may be absent: a channel
+// switched to C4FM by the Mode tile is one whose record has none yet, and typing a room there is how the user makes it
+// a Fusion channel. So the stand-in is written first and the tag after, as p25_conv_save and the editor do; a load of
+// a tag that isn't there is no failure, the defaults are
+static bool ysf_save(const char *dest, int dgid)
+{
+	radio_view_t *const v = &ui_svc_view;
+	radio_get_view(v);
+	if (v->vfo || v->channel_number == 0) {
+		return false;
+	}
+	ysf_chan_t c;
+	if (!ysf_chan_load(v->channel_number, &v->ch, &c)) {
+		// No tag live under this name: the fields a new channel starts with (channels of this kind with a record of
+		// their own are ones ysf_chan_load answers, so an unknown block is never overwritten with defaults)
+		ysf_chan_decode(NULL, 0, &c);
+	}
+	if (dest != NULL) {
+		ysf_field_set(c.dest, YSF_CALLSIGN_LEN, dest);
+	}
+	if (dgid >= 0 && dgid <= 99) {
+		c.tx_dgid = (uint8_t)dgid;
+	}
+	char name[CODEPLUG_NAME_LEN + 1];
+	memcpy(name, v->ch.name, sizeof name);
+	name[CODEPLUG_NAME_LEN] = '\0';
+	// The safe stand-in the tag stands on: DMR, receive only, this channel's frequencies (channel-modes.md 2.3). A
+	// record already a stand-in is written as it is, so this is no change; one that isn't (the channel had another
+	// mode) becomes one, which is what the tag then says
+	channel_t stand_in = v->ch;
+	stand_in.kind = CODEPLUG_KIND_YSF;
+	stand_in.mode = RADIO_MODE_DMR;
+	stand_in.rx_only = true;
+	if (!codeplug_set_channel(v->channel_number, &stand_in)) {
+		return false;
+	}
+	// Transmit allowed as the record has it: a Fusion channel is one the user transmits on
+	if (!ysf_chan_write(v->channel_number, name, &c, !v->ch.rx_only)) {
+		return false;
+	}
+	radio_req_reload();	// the mode reads the record again at its next start
+	return true;
+}
+
+// Fusion's DG-ID sent: into the channel's record. False when the build has no Fusion, the amount is out of the FICH's
+// 0-99, or the radio is in the VFO (a VFO has no record to write)
 bool ui_svc_ysf_dgid(uint8_t dgid)
 {
 	if (dgid > 99) {
 		return false;
 	}
-	settings_t *st = settings_begin();
-	st->ysf_tx_dgid = dgid;
-	settings_end(hal_millis());
-	radio_req_reload();	// the mode takes the new ID at its next start
-	return true;
+	return ysf_save(NULL, dgid);
 }
 
-// Fusion's destination (the Room tile): the callsign this radio calls, over the codeplug record's. Empty (or all
-// spaces) clears it back to the record's. The characters are the ones a callsign field keeps; a longer one is cut
+// Fusion's destination (the Room tile): the callsign this radio calls, into the channel's record. Its characters are
+// the ones a callsign field keeps, a longer one cut to the field
 bool ui_svc_ysf_dest(const char *dest)
 {
-	settings_t *st = settings_begin();
-	memset(st->ysf_dest, ' ', sizeof st->ysf_dest);
+	char d[YSF_CALLSIGN_LEN + 1u];
 	uint8_t n = 0;
-	for (const char *p = dest != NULL ? dest : ""; *p != '\0' && n < sizeof st->ysf_dest; p++) {
+	for (const char *p = dest != NULL ? dest : ""; *p != '\0' && n < YSF_CALLSIGN_LEN; p++) {
 		char c = *p >= 'a' && *p <= 'z' ? (char)(*p - 'a' + 'A') : *p;
 		if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == '-') {
-			st->ysf_dest[n++] = c;
+			d[n++] = c;
 		}
 	}
+	d[n] = '\0';
+	return ysf_save(d, -1);
+}
+
+// Fusion's radio ID: the five digits the CSD carries, over the codeplug station record's. 0 clears it back
+bool ui_svc_ysf_radio_id(uint32_t id)
+{
+	if (id > 99999u) {
+		return false;
+	}
+	settings_t *st = settings_begin();
+	st->ysf_radio_id = id;
 	settings_end(hal_millis());
-	radio_req_reload();	// the mode takes the new destination at its next start
+	radio_req_reload();
 	return true;
 }
 #endif

@@ -528,6 +528,10 @@ static bool clear_temporary(radio_sm_t *sm)
 		sm->view.ch.rx_tone = sm->base_rx_tone;
 		sm->view.ch.tx_tone = sm->base_tx_tone;
 		sm->view.ch.mode = sm->base_mode;
+		// The kind with it: a mode chosen for now set or dropped it (mode_request), and a channel's kind is what makes
+		// it a P25, NXDN or Fusion one. Left behind, a channel taken back to its own mode kept the chosen one's kind —
+		// a Fusion channel switched to FM and back was kindless, and the quick tiles' writes to its record refused
+		sm->view.ch.kind = sm->base_kind;
 		sm->view.ch.color_code = sm->base_cc;
 		sm->view.ch.timeslot = sm->base_ts;
 	}
@@ -760,6 +764,18 @@ static void outputs(radio_sm_t *sm)
 	// the amplifier never opens for a moment when the squelch closes, before audio(false)
 	bool on_aprs = !sm->view.monitor && fm && sm->view.ch.rx_hz == aprs_mute_hz();
 	muted = spk && on_aprs;
+	// The decoder's own audio: an I2S tap's FM audio is squelch gated, and the gate is this `audio()` request. So with
+	// the squelch shut the request stays on while the receive path runs: a packet's preamble is what opens the squelch,
+	// and asking for the audio only after that left the decoder with silence for the whole packet (the report: nothing
+	// decoded on an APRS channel). Only a board with speaker_mute can do both — the feed-through kept, the amp silent —
+	// which is why this is asked of it; one without has the one switch, so the decoder there keeps the old limit
+	bool keep = board.radio->speaker_mute != NULL && !open && aprs_rx_listening() && fm &&
+		    !sm->view.monitor && sm->view.ch.rx_hz == aprs_rx_freq();
+	if (keep) {
+		spk = true;
+		muted = true;
+		on_aprs = true;
+	}
 	if (board.radio->speaker_mute != NULL) {
 		if (sm->speaker_mute_out != (int8_t)on_aprs) {
 			sm->speaker_mute_out = (int8_t)on_aprs;
@@ -984,7 +1000,8 @@ static void tune(radio_sm_t *sm, uint32_t now_ms)
 	bcast_tune(sm);		// the channel receiver keeps its last frequency, muted, while the broadcast one plays
 #endif
 	if (!sm->view.am && !sm->view.bcast)
-		board.radio->rx(sm->view.ch.rx_hz, air ? RADIO_BW_12K5 : (radio_bw_t)sm->view.ch.bw,
+		board.radio->rx(sm->view.ch.rx_hz,
+				air || mode == RADIO_MODE_DMR ? RADIO_BW_12K5 : (radio_bw_t)sm->view.ch.bw,
 				mode != RADIO_MODE_FM ? &no_tone : &sm->view.ch.rx_tone);
 	if (mode == RADIO_MODE_DMR) {
 		dmr_begin(sm);		// after set_mode(DMR): the modem only starts in DMR mode
@@ -1208,10 +1225,18 @@ static void load_channel(radio_sm_t *sm, const channel_t *ch)
 		sm->view.ch.rx_tone = sm->view.ch.tx_tone = (subtone_t){ TONE_NONE, 0 };
 	}
 #endif
+	// A DMR channel is 12.5 kHz: the modem decodes nothing else, and a record can say 25 (a channel switched to DMR by
+	// the Mode tile and saved before the save wrote the width kept its FM one — the radio then heard the repeater at
+	// full strength and decoded nothing, so it never saw the repeater and refused every PTT). The same
+	// normalisation P25 and NXDN take in their own take()
+	if (CONFIG_DMR && sm->view.ch.mode == RADIO_MODE_DMR) {
+		sm->view.ch.bw = RADIO_BW_12K5;
+	}
 	sm->base_bw = sm->view.ch.bw;
 	sm->base_rx_tone = sm->view.ch.rx_tone;
 	sm->base_tx_tone = sm->view.ch.tx_tone;
 	sm->base_mode = sm->view.ch.mode;
+	sm->base_kind = sm->view.ch.kind;
 	sm->base_cc = sm->view.ch.color_code;
 	sm->base_ts = sm->view.ch.timeslot;
 	clear_temporary(sm);
@@ -2689,7 +2714,9 @@ static void dmr_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 	}
 	if (!sm->dmr_keyed) {
 		static const subtone_t none = { TONE_NONE, 0 };
-		if (!key_tx(sm, ch->tx_hz, (radio_bw_t)ch->bw, sm->view.power, &none)) {
+		// 12.5 kHz whatever the record says: DMR is only decodable there, and a channel switched to DMR by the Mode
+		// tile keeps its FM 25 kHz until it is saved (radio_sm.c tune forces the receiver's, this the transmitter's)
+		if (!key_tx(sm, ch->tx_hz, RADIO_BW_12K5, sm->view.power, &none)) {
 			deny(sm, board_refusal());
 			return;
 		}
@@ -2819,7 +2846,8 @@ static bool data_send(radio_sm_t *sm, const dmrBurst_t *bursts, int count)
 	if (!sm->dmr_keyed) {
 		static const subtone_t none = { TONE_NONE, 0 };
 		const channel_t *ch = &sm->view.ch;
-		if (!key_tx(sm, ch->tx_hz, (radio_bw_t)ch->bw, sm->view.power, &none)) {
+		// 12.5 kHz, as dmr_ptt_down's: DMR does not decode at the 25 an FM record may still say
+		if (!key_tx(sm, ch->tx_hz, RADIO_BW_12K5, sm->view.power, &none)) {
 			return false;
 		}
 		sm->dmr_keyed = true;
@@ -6263,10 +6291,17 @@ static void aprs_poll(radio_sm_t *sm, uint32_t now_ms)
 #if CONFIG_APRS_AFSK
 	tx_now = tx_now && sm->aprs_phase == APRS_RF_OFF;
 #endif
-	if (sm->aprs_was_tx && !tx_now) {
+	// Only our own frequency's transmissions are the APRS trigger's: a PTT on any other channel is voice, and the Send
+	// mode's PTT means "a position follows my over on the APRS channel", not "every over anywhere sends one". The
+	// packet goes out on the APRS frequency, so a channel off it would retune away for it
+	bool on_aprs = false;
+#if CONFIG_APRS_AFSK
+	on_aprs = sm->view.ch.rx_hz != 0 && sm->view.ch.rx_hz == aprs_rf_freq();
+#endif
+	if (sm->aprs_was_tx && !tx_now && on_aprs) {
 		aprs_ptt_end(now_ms);
 	}
-	sm->aprs_was_tx = tx_now;
+	sm->aprs_was_tx = tx_now && on_aprs;
 	aprs_radio_t r;
 	memset(&r, 0, sizeof(r));
 #if CONFIG_APRS_AFSK

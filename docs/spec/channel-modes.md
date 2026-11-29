@@ -109,6 +109,19 @@ first takes the source record's mode, receive-only bit and bandwidth (`codeplug_
 channel on both sides; if that write fails, the copy's tag gets flag bit 1 clear, which is what its record then is.
 Deleting a channel removes its tag.
 
+**A temporary mode change saved to the channel takes its kind with it.** The long OK on Home writes the settings in
+force, and a mode chosen for now sets or drops the kind (`radio_sm.c` `mode_request`): saving a Fusion channel while FM
+is shown writes a plain FM record with no kind, so the tag goes (the tag's check matches the name, and a record with no
+kind is the channel made plain, 2.4). Keeping only the mode left the tag live, and clearing the temporary change put
+the channel back to C4FM the moment the save was done.
+
+**The bandwidth goes with the mode too**, for DMR: a channel switched to DMR by the Mode tile and saved wrote DMR over
+an FM record's 25 kHz, and the modem decodes nothing but 12.5 — the radio heard the repeater at full strength, got no
+sync, color code or burst from it, and refused every PTT as `no_repeater`. The record takes 12.5 kHz unless one was
+chosen for now as well (`ui_svc_storage.c` `save_channel_job`), and `radio_sm.c` `load_channel` normalises a DMR
+channel's width on every read, the way P25 and NXDN do in their `take()`; the receiver and the transmitter ask for 12.5
+regardless, so a record that says otherwise decodes still.
+
 Where the tag that follows has flag bit 1, the base record is a channel of its own and the radio shows the kind's
 mode, receive-only bit and bandwidth in place of the record's: a write from the radio keeps those three as stored.
 

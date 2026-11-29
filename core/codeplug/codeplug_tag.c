@@ -56,8 +56,24 @@ bool codeplug_tag_read(uint16_t number, codeplug_tag_t *t)
 
 bool codeplug_tag_live(const codeplug_tag_t *t, const char *name, uint8_t mode, bool rx_only)
 {
-	return t->check == codeplug_name_check(name) &&
-	       ((t->flags & CODEPLUG_TAG_BASE_OWN) != 0 || (mode == RADIO_MODE_DMR && rx_only));
+	// The name's check anchors the tag to one record, so a match already says this is the channel the tag was written
+	// for. The second test is about the record underneath it: a receive-only DMR record is a kind's stand-in
+	// (channel-modes.md 2.3), and a tag over a record the user made ordinary FM must not turn it into the kind.
+	//
+	// Fusion and D-STAR are the other way round: their channel is one the user transmits on, so its stand-in with
+	// transmit allowed is its own record. Testing rx_only alone lost their tags the moment RX Only went off, and the
+	// channel came back as plain FM — a Fusion channel's mode is made from its kind in load_channel, so no kind is no
+	// C4FM, no DG-ID and none of the mode's screens
+	if (t->check != codeplug_name_check(name)) {
+		return false;
+	}
+	if ((t->flags & CODEPLUG_TAG_BASE_OWN) != 0) {
+		return true;
+	}
+	if (t->kind == CODEPLUG_KIND_YSF || t->kind == CODEPLUG_KIND_DSTAR) {
+		return true;	// transmit allowed is a channel of the kind, not an ordinary record
+	}
+	return mode == RADIO_MODE_DMR && rx_only;
 }
 
 int codeplug_tag_params(uint16_t number, const channel_t *ch, uint8_t *buf, uint16_t cap)

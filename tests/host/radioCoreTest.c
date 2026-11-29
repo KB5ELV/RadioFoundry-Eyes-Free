@@ -6597,9 +6597,10 @@ static void test_factory_reset(void)
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
 	// The cut goes after the settings records (the journal's too), so what fails is the native erase and not a
-	// settings write. Programmed bytes are the unit (sim_flash.h), and page 1's length follows settings_t: this said
-	// 496 until Fusion's destination callsign grew it by 8 bytes (settings-store.md 2.1)
-	sim_flash_cut_after(504);
+	// settings write. Programmed bytes are the unit (sim_flash.h), and the length follows settings_t: 496 at its 456
+	// bytes, 504 when Fusion's destination callsign grew it to 464, 508 with its radio ID at 468
+	// (settings-store.md 2.1)
+	sim_flash_cut_after(508);
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
@@ -12177,10 +12178,85 @@ static void test_ysf_tones(void)
 	req(RREQ_PTT, 0);
 	run(1500);
 
+	// The Room tile and the DG-ID write the channel's record and ask for a reload; the channel must still be the
+	// Fusion one after it. The reload re-reads the record and load_channel makes the mode from its kind, so a kind
+	// lost on the way leaves the radio on plain FM (the report this guards: typing a room switched the channel to FM).
+	// This harness's channels are plain arrays with no codeplug tag and codeplug_set_channel keeps only the record, so
+	// the write reports that it could not keep the tag: refused, not a crash, and the view keeps the destination
+	CHECK(sm.view.ch.mode == RADIO_MODE_YSF && radio_ysf_running());
+	CHECK(!ui_svc_ysf_dest("GB7AB"));			// no tag can be written here: refused, not a crash
+	req(RREQ_RELOAD, 0);
+	run(200);
+	CHECK(sm.view.ch.mode == RADIO_MODE_YSF);		// still Fusion
+	CHECK(radio_ysf_running());
+
+	// A mode chosen for now and undone: the channel's kind comes back with its mode. It is the third thing a
+	// temporary mode change touches (mode_request sets it, clear_temporary restores it), and a channel left kindless
+	// read as C4FM on every screen while its record could not be written: the Room tile said "pick a Fusion channel"
+	// on a Fusion channel (the report this guards)
+	CHECK(sm.view.ch.kind == CODEPLUG_KIND_YSF);
+	req(RREQ_MODE, RADIO_MODE_FM);				// the Mode tile: FM for now
+	run(200);
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM && sm.view.ch.kind == CODEPLUG_KIND_NONE);
+	CHECK((sm.view.temp & RADIO_TEMP_MODE) != 0);
+	req(RREQ_MODE, RADIO_MODE_YSF);				// and back
+	run(200);
+	CHECK(sm.view.ch.mode == RADIO_MODE_YSF && sm.view.ch.kind == CODEPLUG_KIND_YSF);
+	req(RREQ_MODE, RADIO_MODE_FM);
+	run(200);
+	req(RREQ_CLEAR_TEMP, 0);				// BACK on Home: the channel's own settings
+	run(200);
+	CHECK(sm.view.ch.mode == RADIO_MODE_YSF && sm.view.ch.kind == CODEPLUG_KIND_YSF);
+	CHECK(!sm.view.temporary && radio_ysf_running());
+
+	// Saving while a mode is in force for now: the record takes the mode shown, kind and all, so the channel stays the
+	// mode the user is on. Taking only the mode left the record a Fusion one, and clearing the temporary change put the
+	// channel back to C4FM right after the save (the report: long-save on another mode, and it returns to YSF)
+	req(RREQ_MODE, RADIO_MODE_FM);
+	run(200);
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM && sm.view.ch.kind == CODEPLUG_KIND_NONE);
+	CHECK(ui_svc_save_channel());
+	storage_job_poll();
+	CHECK(chans[3].mode == RADIO_MODE_FM && chans[3].kind == CODEPLUG_KIND_NONE);
+	run(200);						// the core re-reads the channel
+	CHECK(sm.view.ch.mode == RADIO_MODE_FM && sm.view.ch.kind == CODEPLUG_KIND_NONE);
+	CHECK(!sm.view.temporary && !radio_ysf_running());
+
+	// Back to Fusion for the rest of this test: the record is a Fusion one again (the walk back through the Mode tile)
+	chans[3].kind = CODEPLUG_KIND_YSF;
+	req(RREQ_RELOAD, 0);
+	run(200);
+	req(RREQ_MODE, RADIO_MODE_YSF);
+	run(200);
+
 	radio_name = "";
 	codec_present = false;
 	aud.feed = false;
 	radio_sm_set_settings(&sm, &sm.set, now);
+}
+
+// A DMR channel whose record says 25 kHz: the view and the receiver both use 12.5 kHz, the only width the modem
+// decodes. At 25 the radio heard a repeater's signal at full strength and decoded nothing from it, so it never saw the
+// repeater and refused every PTT ("no_repeater"): a channel switched to DMR by the Mode tile and saved kept its FM
+// width. P25 and NXDN normalise the width in their own take(); this is DMR's
+static void test_dmr_width(void)
+{
+	setup_codeplug();
+	start();
+	req(RREQ_ZONE_POS, 3);				// zone Local position 3: channel 4, the DMR one
+	run(100);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR && hw.rx_bw == RADIO_BW_12K5);
+	chans[4].bw = RADIO_BW_25K;
+	req(RREQ_RELOAD, 0);
+	run(100);
+	CHECK(sm.view.ch.mode == RADIO_MODE_DMR && sm.view.ch.bw == RADIO_BW_12K5);
+	CHECK(hw.rx_bw == RADIO_BW_12K5);		// the record's width is not what the modem gets
+	// The transmitter takes the view's width as well (dmr_ptt_down keys with ch->bw, the data path too), so the
+	// normalised value is what both ask for
+	chans[4].bw = RADIO_BW_25K;
+	req(RREQ_RELOAD, 0);
+	run(100);
+	CHECK(sm.view.ch.bw == RADIO_BW_12K5);
 }
 
 // A reference trim stepped during a D-STAR or Fusion over: the retune waits for the over's end (retune_pending), and
@@ -12252,6 +12328,7 @@ static void test_mode_switch(void)
 	dv_retune_tail(POS_YSF, M_YSF);
 	use_mode(M_FM, __LINE__);
 	test_ysf_tones();		// its own board: one Fusion channel and the tone chains
+	test_dmr_width();
 	printf("# mode switches: %u lends to D-STAR, no vocoder call during one\n", (unsigned)lends);
 	radio_name = "";
 	codec_present = false;
