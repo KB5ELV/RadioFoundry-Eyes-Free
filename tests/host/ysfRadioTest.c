@@ -34,6 +34,8 @@
 #include "storage/storage.h"
 #include "settings/settings.h"
 #include "radio/mic_gain.h"
+#include "radio/beep.h"		// beep_seg_t: the end tone test's chain
+#include "dmr/ambe/ambeVoice.h"	// ambeVoiceTxTone: what the radio core asks a Fusion release for
 #include "audio/miclimit/miclimit.h"
 #include "sim/sim_flash.h"
 
@@ -43,7 +45,6 @@ static int failures;
 
 void storage_lock(void) {}
 void storage_unlock(void) {}
-bool beep_mix(int16_t *spk) { (void)spk; return false; }
 
 // --- the fake vocoder: frame n of an over is voice_pattern(n); the decoder records what it was given ---
 
@@ -280,8 +281,7 @@ static hal_radio_t radio;
 const board_t board = { .name = "test", .bands = bands, .band_count = 2, .power_count = 9, .flash = &sim_flash,
 		  .audio_tap = &tap, .vocoder = &vocoder, .radio = &radio, .air = &air_provider };
 
-// DMR's half of radio_set_mic_gain: no DMR voice here
-void ambeVoiceSetMicGainQ8(uint16_t q8) { (void)q8; }
+// DMR's half of radio_set_mic_gain is ambeVoice.c's now (linked for the end tone test, which needs its generator)
 
 // The settings the bench's calibration lives in (radio_flat.c reads them over the board's). Defaults like the radio's:
 // the DG-IDs unset, so each channel's own record is what runs
@@ -1021,6 +1021,82 @@ static void test_air_transmit(void)
 	tap.caps = AUDIO_TAP_FM_RX_RAW | AUDIO_TAP_FM_TX_FLAT;	// the flat routes back for the rest
 }
 
+// The end tone on the chip's route: asked for as PTT is let go, it is encoded by the audio task in the blocks after the
+// release. The terminator must not go before those blocks, which it did: air_tx_release stopped the engine at once, and
+// the tone never reached the air. The check is the queue the provider is handed: the tone's frames are in it, after
+// PTT release, and the terminator only after them
+static void test_air_end_tone(void)
+{
+	channel(0, 0, "G4XYZ");
+	radio_ysf_init(&audio);
+	air_open_now = false;
+	tap.caps = 0;	// no flat route: the air provider carries it
+	air_q_head = air_q_tail = 0;
+	air_tx_begun = false;
+	air_end_pending = false;
+	air_opens = air_closes = 0;
+	CHECK(radio_ysf_start(5, &ch, 0), "start");
+	CHECK(radio_ysf_tx_start(now_ms), "tx start");
+
+	// Blocks at the microphone's level, so a tone in place of them shows in the frames the provider is handed
+	for (int t = 0; t < 12; t++) {
+		int16_t mic[160], spk[160];
+		for (int i = 0; i < 160; i++) {
+			mic[i] = (int16_t)((t * 160 + i) % 200 - 100);
+		}
+		stream_cb(mic, spk, NULL);
+		now_ms += 20;
+		if (air_q_head != air_q_tail) {
+			air_q_tail++;	// the chip sends a chunk a slot
+		}
+	}
+
+	// PTT let go with an end tone asked for: the request the radio core makes (ysf_tone), which the audio task encodes
+	beep_seg_t seg[1] = { { 1000, 200 } };	// 200 ms: ten 20 ms blocks
+	ambeVoiceTxTone(seg, 1, true);
+	radio_ysf_tx_release();
+
+	// The audio task's blocks after the release, and the provider draining what is queued
+	uint32_t blocks_before = 0;
+	radio_ysf_stats_t st;
+	radio_ysf_stats(&st);
+	blocks_before = st.tx_blocks;
+	for (int t = 0; t < 40; t++) {
+		int16_t mic[160] = { 0 }, spk[160];
+		stream_cb(mic, spk, NULL);
+		now_ms += 20;
+		if (air_q_head != air_q_tail) {
+			air_q_tail++;
+			// Room again: the provider tells the core, which queues the next block and pulls its voice there (the
+			// same event the chip raises a chunk a slot)
+			if (air_cb != NULL) {
+				air_event_t ev = { .kind = AIR_EV_TX_SPACE };
+				air_cb(&ev, NULL);
+			}
+		}
+		// The last chunk out: the chip's end, as a_tx_end then the session's TX_DONE reports it
+		if (air_q_head == air_q_tail && !air_end_pending && air_cb != NULL) {
+			air_event_t ev = { .kind = AIR_EV_TX_DONE };
+			air_cb(&ev, NULL);
+		}
+	}
+	radio_ysf_stats(&st);
+	// The frames the audio task encoded after the release are the tone's: 200 ms of it is ten 20 ms blocks, so ten
+	// voice subframes went out in place of the microphone after the release. A release that stopped the engine first
+	// made one or two (whatever was still on air), not ten
+	CHECK(st.tx_blocks >= blocks_before + 8, "the end tone went out after the release (%u, was %u)",
+	      (unsigned)st.tx_blocks, (unsigned)blocks_before);
+	// The over ends (the terminator after the tone), not stuck on a tone that never was: the drain's clock runs from
+	// the first poll after the release, so the wait is the queue's plus that
+	for (int t = 0; t < 200 && !radio_ysf_tx_done(now_ms); t++) {
+		now_ms += 20;
+	}
+	CHECK(radio_ysf_tx_done(now_ms), "the release ended the transmission");
+	radio_ysf_stop();
+	air_open_now = false;
+	tap.caps = AUDIO_TAP_FM_RX_RAW | AUDIO_TAP_FM_TX_FLAT;
+}
+
 // A call from the other station into the chip route: the framer's frames reach the frame layer packed, and the frame
 // layer finds a sync in them. What the radio showed when it did not: 156 framer syncs and not one frame-layer sync
 static void test_air_receive(void)
@@ -1111,6 +1187,7 @@ int main(void)
 	test_no_area();
 	test_stats_preempted();
 	test_air_transmit();
+	test_air_end_tone();
 	test_air_receive();
 	test_dn_mic_gain();
 	sim_flash_free();

@@ -780,7 +780,9 @@ bool ambeVoiceFusionToneBlock(int16_t *pcm)
 
 bool ambeVoiceFusionToneActive(void)
 {
-	return LOAD(tone_req_n) != 0 && LOAD(tone_req_seq) != cb_tone_seq;
+	// Still to be taken from the request, or being made: the first says the audio task has not reached it, the second
+	// that its blocks are still going into the queue. A caller asking whether the over has any of it left needs both
+	return (LOAD(tone_req_n) != 0 && LOAD(tone_req_seq) != cb_tone_seq) || tone_active;
 }
 #endif
 

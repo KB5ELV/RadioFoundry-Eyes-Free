@@ -206,12 +206,23 @@ static void station_load(void)
 	settings_t *st_settings = settings_begin();
 	uint8_t tx_dg = st_settings->ysf_tx_dgid;
 	uint8_t rx_dg = st_settings->ysf_rx_dgid;
+	// The Room tile's destination over the record's too, on the same rule: all spaces is the record's (an older
+	// record reads that), anything else is the callsign this radio sends
+	char st_dest[YSF_CALLSIGN_LEN];
+	memcpy(st_dest, st_settings->ysf_dest, sizeof st_dest);
 	settings_end(0);
 	if (tx_dg <= 99) {
 		chan.tx_dgid = tx_dg;
 	}
 	if (rx_dg <= 99) {
 		chan.rx_dgid = rx_dg;
+	}
+	bool dest_blank = true;
+	for (unsigned i = 0; i < sizeof st_dest; i++) {
+		dest_blank = dest_blank && st_dest[i] == ' ';
+	}
+	if (!dest_blank) {
+		ysf_field_set(chan.dest, YSF_CALLSIGN_LEN, st_dest);
 	}
 	ysf_csd_init(&csd_tx, NULL, NULL);
 	memcpy(csd_tx.src, st.call, YSF_CALLSIGN_LEN);
@@ -435,8 +446,9 @@ static inline void vw_give(void) {}
 #endif
 
 #if CONFIG_SIG_TONES
-// ambeVoiceFusionToneBlock lives in DMR's ambeVoice.c. The host tests that link this file alone (ysfRadioTest and the
-// codec tests) have no ambeVoice.c, so they define RADIO_YSF_TONE_STANDIN and take this stand-in instead
+// ambeVoiceFusionToneBlock and ambeVoiceFusionToneActive live in DMR's ambeVoice.c. The host tests that link this file
+// alone (ysfRadioTest and the codec tests) have no ambeVoice.c, so they define RADIO_YSF_TONE_STANDIN and take these
+// stand-ins instead
 #if !CONFIG_DMR || defined(RADIO_YSF_TONE_STANDIN)
 // No DMR in the build, or a host test that links this file without DMR's ambeVoice.c: no tone plays
 static bool fusion_tone_block(int16_t *pcm)
@@ -444,20 +456,41 @@ static bool fusion_tone_block(int16_t *pcm)
 	(void)pcm;
 	return false;
 }
+static bool fusion_tone_active(void) { return false; }
 #else
 #define fusion_tone_block(pcm)	ambeVoiceFusionToneBlock(pcm)
+#define fusion_tone_active()	ambeVoiceFusionToneActive()
 #endif
 #else
 #define fusion_tone_block(pcm)	false
+#define fusion_tone_active()	false
 #endif
 
 static void tx_block(const int16_t *mic)
 {
-	if (!LOAD(tx_on) || LOAD(tx_released)) {
+	if (!LOAD(tx_on)) {
 		cb_tx = false;
 		return;
 	}
 	uint8_t bits[YSF_VOICE_BITS];
+#if CONFIG_SIG_TONES
+	// A start or end tone in place of the microphone (radio_sm.c ysf_tone): C4FM carries voice only, and on the chip's
+	// air route hal_radio_t.tx_tone can't reach the modulator. DMR's generator makes the samples, this over's vocoder
+	// encodes them. Asked for before keying for the start, and at PTT release for the end: the blocks after the
+	// release are the only place the end one can be encoded, so the release below does not stop the encoding while
+	// one is asked for or still sounding
+	static int16_t tone_pcm[AUDIO_BLOCK_SAMPLES];	// the audio task only (off its stack)
+	bool tone = fusion_tone_block(tone_pcm);
+	const int16_t *voice = tone ? tone_pcm : mic;
+#else
+	bool tone = false;
+	const int16_t *voice = mic;	// no tone generator in this build: the microphone all the way
+#endif
+	// PTT let go with nothing to encode: the pull plays the queue out and the over ends
+	if (LOAD(tx_released) && !tone) {
+		cb_tx = false;
+		return;
+	}
 #if CONFIG_YSF_VW
 	bool first = !cb_tx;
 	if (tx_vw()) {
@@ -467,15 +500,14 @@ static void tx_block(const int16_t *mic)
 			radio_ysf_vw_tx_start();
 		}
 		uint8_t h = tx_head;
-		const int16_t *pcm = mic;
 		if ((uint8_t)(h - LOAD(tx_tail)) >= RADIO_YSF_TX_Q) {
 			uint8_t drop[YSF_VW_IMBE_BYTES];
-			radio_ysf_vw_encode(pcm, drop);		// keeps the encoder's history
+			radio_ysf_vw_encode(voice, drop);	// keeps the encoder's history
 			stats.tx_frames++;
 			stats.tx_overflows++;
 			return;
 		}
-		radio_ysf_vw_encode(pcm, txq[h & TXQMASK]);
+		radio_ysf_vw_encode(voice, txq[h & TXQMASK]);
 		stats.tx_frames++;
 		STORE(tx_head, (uint8_t)(h + 1u));
 		return;
@@ -503,29 +535,15 @@ static void tx_block(const int16_t *mic)
 	// The mic gain, as DMR's (radio/mic_gain.h): the board's quiet PCM lifted, a peak limiter so a shout doesn't clip.
 	// Without it one radio's DN came out 13 dB under a Yaesu radio's at the far end (measured off air), which its
 	// listeners heard as faint; DMR from the same mic had the same deficit. Skipped at unity, so a board at its own
-	// level encodes the samples as delivered
-	const int16_t *pcm = mic;
+	// level encodes the samples as delivered. A tone is already at its level and skips both
+	const int16_t *pcm = voice;
 	uint16_t g = radio_mic_pcm_q8();
-#if CONFIG_SIG_TONES
-	// A start or end tone in place of the microphone (radio_sm.c ysf_tone): C4FM carries voice only, and on the chip's
-	// air route hal_radio_t.tx_tone can't reach the modulator. DMR's generator makes the samples, this over's vocoder
-	// encodes them
-	static int16_t lifted[AUDIO_BLOCK_SAMPLES];	// the audio task only (off its stack)
-	if (fusion_tone_block(lifted)) {
-		pcm = lifted;
-	} else if (g != MICLIMIT_UNITY) {
-		miclimit_block(&cb_limit, g, mic, lifted, AUDIO_BLOCK_SAMPLES);
-		pcm = lifted;
-		stats.tx_mic_low_q8 = cb_limit.low_q8;
-	}
-#else
-	if (g != MICLIMIT_UNITY) {
+	if (!tone && g != MICLIMIT_UNITY) {
 		static int16_t lifted[AUDIO_BLOCK_SAMPLES];	// the audio task only (off its stack)
 		miclimit_block(&cb_limit, g, mic, lifted, AUDIO_BLOCK_SAMPLES);
 		pcm = lifted;
 		stats.tx_mic_low_q8 = cb_limit.low_q8;
 	}
-#endif
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 		uint32_t a = (uint32_t)(mic[i] < 0 ? -mic[i] : mic[i]), e = (uint32_t)(pcm[i] < 0 ? -pcm[i] : pcm[i]);
 		stats.tx_mic_peak = a > stats.tx_mic_peak ? a : stats.tx_mic_peak;
@@ -695,6 +713,21 @@ static bool voice_pull(void *ctx, uint8_t bits[YSF_VOICE_BITS])
 		return true;
 	}
 	if (tx_released) {
+#if CONFIG_SIG_TONES
+		// The release's end tone is encoded by the audio task in the blocks after it (tx_block): an empty queue here
+		// is not the over's end while that is still to come, so a silence frame covers the gap and the stop waits.
+		// Without this the terminator went out before the tone's first block was made and the tone never reached the
+		// air on the chip's route. The wait is bounded by the drain clock (radio_ysf_tx_done), which ends an over
+		// whose audio task never comes
+		if (fusion_tone_active()) {
+			if (LOAD(silence_ready)) {
+				memcpy(bits, silence, YSF_VOICE_BITS);
+			} else {
+				memset(bits, 0, YSF_VOICE_BITS);
+			}
+			return true;
+		}
+#endif
 		ysf_engine_tx_stop(eng);
 	} else {
 		stats.tx_underruns++;
@@ -719,6 +752,12 @@ static bool voice_pull_fr(void *ctx, uint8_t imbe[YSF_VW_IMBE_BYTES])
 		return true;
 	}
 	if (tx_released) {
+#if CONFIG_SIG_TONES
+		// The release's end tone, as voice_pull's: still to encode is not the over's end
+		if (fusion_tone_active()) {
+			return false;	// the silence frame, and the stop waits
+		}
+#endif
 		ysf_engine_tx_stop(eng);
 	} else {
 		stats.tx_underruns++;
@@ -923,15 +962,18 @@ static bool air_tx_start(void)
 	return true;
 }
 
-// PTT up: the terminator still has to go, then the last block is the transmission's end
+// PTT up: the over ends once the queue is played out, its terminator after it. An end tone asked for by the release is
+// encoded by the audio task in the blocks that follow (tx_block), and voice_pull stops the engine only when the queue
+// is empty and no tone is still to come. Stopping it here, as this did, put the terminator in before the tone's first
+// block was even made, and the tone never went on air
 static void air_tx_release(void)
 {
 	if (!air_tx) {
 		return;
 	}
-	ysf_engine_tx_stop(eng);	// the frame being sent is finished, then the terminator
+	tx_released = true;	// the pull stops the engine, as the flat route's does
 	air_tx_fill();
-	air_tx_ms = 0;			// the first poll after the release starts the drain's clock
+	air_tx_ms = 0;		// the first poll after the release starts the drain's clock
 }
 
 // Start the chip's session. air_on follows what the provider took, never the other way round: the provider keeps its

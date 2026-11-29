@@ -6447,8 +6447,12 @@ static void fm_tx_end(radio_sm_t *sm, bool keyed, uint32_t now_ms)
 		outputs(sm);
 		changed(sm);
 		// The end of transmission tone on the speaker, once the transmitter is off (so a board that can't beep on
-		// air plays it too). Not after a time-out or a denial: they have their own beeps
-		if (sent && sm->view.ch.mode == RADIO_MODE_FM && sig_local_on(sm, SIG_EV_END)) {
+		// air plays it too). Not after a time-out or a denial: they have their own beeps. A Fusion over ends here
+		// too (radio_ysf.c, radio_dstar.c): its on air copy went with the over's last frames, and this is its
+		// speaker one, in C4FM's own place for it. sig_out reads a Fusion channel's row as FM's (the two share the
+		// FM record: a Fusion channel is a kind of FM to the settings), which is the row the start tone above uses
+		if (sent && (sm->view.ch.mode == RADIO_MODE_FM || sm->view.ch.mode == RADIO_MODE_YSF) &&
+		    sig_local_on(sm, SIG_EV_END)) {
 			sig_local(sm, SIG_EV_END);
 		}
 	}
@@ -7229,6 +7233,10 @@ static void ysf_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 	// The start tone, asked for before the transmitter is keyed: the over's first frames are it, then the mic
 	ysf_tone(sm, SIG_EV_BEGIN);
 #endif
+	// On the speaker too: C4FM's own tone path has none (ysf_tone above goes over as voice), and a Fusion PTT that
+	// makes no sound reads as a dead key. permit_play is the DMR permit's place: the talk permit switch, or the start
+	// chain when Settings > Signaling tones puts it on the speaker
+	permit_play(sm, BEEP_TX_PERMIT);
 	const channel_t *ch = &sm->view.ch;
 	// The 25 kHz setting whatever the record says (ysf-modem.md 1.3): C4FM's outer symbols are 2.7 kHz and its peaks
 	// near 4 kHz, past what a 12.5 kHz transmit limiter passes. load_channel sets it and the codeplug's own flag is

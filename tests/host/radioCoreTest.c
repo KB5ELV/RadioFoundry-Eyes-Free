@@ -205,7 +205,17 @@ static uint32_t voc_clashes;
 #else
 #define VOC_CLASH()	do { } while (0)
 #endif
-static void v_encode(const int16_t *pcm, uint8_t *bits) { (void)pcm; VOC_CLASH(); memset(bits, 0, VOCODER_BITS); }
+// Each block the encoder is given, to a test that looks (a Fusion start or end tone, which the vocoder is the only
+// place to see: the fake encodes nothing a receiver could read back)
+static void (*v_encode_hook)(const int16_t *pcm);
+static void v_encode(const int16_t *pcm, uint8_t *bits)
+{
+	if (v_encode_hook != NULL) {
+		v_encode_hook(pcm);
+	}
+	VOC_CLASH();
+	memset(bits, 0, VOCODER_BITS);
+}
 // Each frame the decoder is given, to a test that looks (the NXDN voice path's check)
 static void (*v_decode_hook)(const uint8_t *bits);
 static void v_decode(const uint8_t *bits, int16_t *pcm)
@@ -6586,7 +6596,10 @@ static void test_factory_reset(void)
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
-	sim_flash_cut_after(496);	// the settings records (page 1: 12 + 220 + 4, page 0: 12 + 236 + 4, and the journal's) go in, the native erase fails
+	// The cut goes after the settings records (the journal's too), so what fails is the native erase and not a
+	// settings write. Programmed bytes are the unit (sim_flash.h), and page 1's length follows settings_t: this said
+	// 496 until Fusion's destination callsign grew it by 8 bytes (settings-store.md 2.1)
+	sim_flash_cut_after(504);
 	storage_job_poll();
 	sim_flash_power_on();
 	CHECK(n_ev == 1 && strstr(tr_en(last_ev.why), "native") != NULL);
@@ -12044,6 +12057,132 @@ static void dv_repress(int pos)
 	radio_sm_set_settings(&sm, &set, now);
 }
 
+// Fusion's start and end tones as the over's own frames (radio_sm.c ysf_tone, radio_ysf.c tx_block): the encoder is
+// given the tone instead of the microphone, from the over's first blocks for the start and from the blocks after PTT
+// release for the end. The fake vocoder's output carries nothing a receiver could read, so the check is on what it is
+// given: a tone block has energy, the test microphone's silence has none
+static uint32_t enc_blocks, enc_loud;
+static int16_t enc_peak;
+static void v_encode_look(const int16_t *pcm)
+{
+	enc_blocks++;
+	int32_t peak = 0;
+	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
+		int32_t a = pcm[i] < 0 ? -pcm[i] : pcm[i];
+		peak = a > peak ? a : peak;
+	}
+	if (peak > 1000) {
+		enc_loud++;
+	}
+	enc_peak = peak > enc_peak ? (int16_t)peak : enc_peak;
+}
+
+static void test_ysf_tones(void)
+{
+	// A Fusion channel of its own in zone Local's free position (channel 3), so the zone's own rows stay as the other
+	// tests leave them
+	setup_codeplug();
+	add(3, "C4FM simp", 145600000, RADIO_MODE_FM, false, CODEPLUG_POWER_DEFAULT);
+	chans[3].kind = CODEPLUG_KIND_YSF;
+	radio_name = "Q1RAD";
+	codec_present = true;
+	start();
+	aud.feed = true;
+	radio_settings_t set = sm.set;
+	set.sig_fm[SIG_EV_BEGIN] = SIG_OUT_AIR;		// a Fusion channel reads the FM row (sig_out)
+	set.sig_fm[SIG_EV_END] = SIG_OUT_AIR;
+	memset(set.sig_hz, 0, sizeof set.sig_hz);
+	memset(set.sig_ms, 0, sizeof set.sig_ms);
+	set.sig_hz[SIG_EV_BEGIN][0] = 1000;
+	set.sig_ms[SIG_EV_BEGIN][0] = 20;		// 200 ms
+	set.sig_hz[SIG_EV_END][0] = 800;
+	set.sig_ms[SIG_EV_END][0] = 10;			// 100 ms
+	radio_sm_set_settings(&sm, &set, now);
+
+	req(RREQ_ZONE_POS, 2);				// zone position 2: channel 3, the Fusion one
+	run(100);
+	CHECK(radio_ysf_running() && sm.view.ch.mode == RADIO_MODE_YSF);
+
+	v_encode_hook = v_encode_look;
+	enc_blocks = enc_loud = 0;
+	enc_peak = 0;
+	req(RREQ_PTT, 1);
+	run(300);					// the 200 ms chain plays out inside it
+	CHECK(sm.view.state == RS_TX);
+	CHECK(enc_loud >= 8 && enc_loud <= 12);		// ten blocks of it, the guard in sig_chain aside
+	CHECK(enc_peak > 1000);				// a tone, not the test microphone's silence
+	run(600);					// past it: the microphone again, whose silence is not a tone
+	CHECK(enc_loud <= 12);				// the chain ended, nothing else was a tone
+
+	// PTT let go: the end tone's blocks are encoded after the release, where this used to stop encoding entirely
+	enc_blocks = enc_loud = 0;
+	req(RREQ_PTT, 0);
+	run(400);
+	CHECK(enc_loud >= 4);				// 100 ms is five blocks
+	CHECK(enc_loud <= 6);				// and only its own length
+	run(2000);
+	CHECK(sm.view.state == RS_IDLE && !hw.keyed && flat.pull == NULL);
+	v_encode_hook = NULL;
+
+	// A channel that allows no beeps sends neither
+	chans[3].no_beep = true;
+	req(RREQ_RELOAD, 0);
+	run(200);
+	v_encode_hook = v_encode_look;
+	enc_blocks = enc_loud = 0;
+	req(RREQ_PTT, 1);
+	run(600);
+	CHECK(enc_loud == 0);				// a no-beep channel sends no start tone
+	req(RREQ_PTT, 0);
+	run(1500);
+	CHECK(sm.view.state == RS_IDLE);
+	v_encode_hook = NULL;
+
+	chans[3].no_beep = false;
+	req(RREQ_RELOAD, 0);
+	run(200);
+
+	// The speaker copy, which had none before: a start row set to the speaker plays a beep as the transmitter keys.
+	// beep_play counts the pattern, so the check needs the beep engine's stream (this test's fake audio is that one)
+	set.sig_fm[SIG_EV_BEGIN] = SIG_OUT_LOCAL;
+	radio_sm_set_settings(&sm, &set, now);
+	beep_stats_t b0, b1;
+	beep_get_stats(&b0);
+	req(RREQ_PTT, 1);
+	run(200);
+	beep_get_stats(&b1);
+	CHECK(b1.played == b0.played + 1);		// one pattern at PTT, from the start row's chain
+	req(RREQ_PTT, 0);
+	run(1500);
+
+	// And the talk permit's own tone at the row's default, with the switch on
+	set.sig_fm[SIG_EV_BEGIN] = SIG_OUT_DEFAULT;
+	set.talk_permit = true;
+	radio_sm_set_settings(&sm, &set, now);
+	beep_get_stats(&b0);
+	req(RREQ_PTT, 1);
+	run(200);
+	beep_get_stats(&b1);
+	CHECK(b1.played == b0.played + 1);		// the talk permit beep
+	req(RREQ_PTT, 0);
+	run(1500);
+	// The switch off: nothing
+	set.talk_permit = false;
+	radio_sm_set_settings(&sm, &set, now);
+	beep_get_stats(&b0);
+	req(RREQ_PTT, 1);
+	run(200);
+	beep_get_stats(&b1);
+	CHECK(b1.played == b0.played);			// off: no beep
+	req(RREQ_PTT, 0);
+	run(1500);
+
+	radio_name = "";
+	codec_present = false;
+	aud.feed = false;
+	radio_sm_set_settings(&sm, &sm.set, now);
+}
+
 // A reference trim stepped during a D-STAR or Fusion over: the retune waits for the over's end (retune_pending), and
 // that tune starts the mode again before the module goes back to receive. The receiver must be its own still: the
 // module once started the board's flat receive a second time there, took the board's refusal as its answer and read
@@ -12112,6 +12251,7 @@ static void test_mode_switch(void)
 	dv_retune_tail(POS_DSTAR, M_DSTAR);
 	dv_retune_tail(POS_YSF, M_YSF);
 	use_mode(M_FM, __LINE__);
+	test_ysf_tones();		// its own board: one Fusion channel and the tone chains
 	printf("# mode switches: %u lends to D-STAR, no vocoder call during one\n", (unsigned)lends);
 	radio_name = "";
 	codec_present = false;

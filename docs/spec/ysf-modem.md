@@ -200,6 +200,10 @@ Two more pieces this route needs, both from the copy handing the framer packed s
 Both were found on air, on a radio of the family: with the first fixed the frame layer locked and decoded callsigns;
 with the second a call that ended on air released the squelch.
 
+Every board sharing this platform's `boards/uv380_family` glue takes `CONFIG_YSF_AIR` (its `air_tap` is on there),
+the 160 px class among them. The route was checked on air on one of those radios, not on each of them, so a board
+that turns it on says in its own bring-up record that it is untested there.
+
 ## 2. The modem
 
 ### 2.1 Parameters
@@ -537,8 +541,25 @@ are PCM in place of the microphone, which the over's vocoder encodes as its firs
 (`sig_air_dmr`, `ambeVoiceTxTone`), and a Fusion over uses DMR's generator and step buffer through
 `ambeVoiceFusionToneBlock`: the two modes never transmit at once, and a second set does not fit the RAM of the boards
 with the least. The start tone is asked for before the transmitter is keyed, so nothing of the microphone goes ahead of
-it; the end tone is asked for where the release starts the terminator, so it rides the frames before it. A channel with
-no beeps, the host's audio, or a chain with no tone in it sends neither.
+it; the end tone is asked for where the release starts the terminator, so it rides the frames before it, and the encoder
+keeps taking blocks after the release while the tone is asked for or sounding (the release otherwise ends the encoding
+at once, and the end tone would have nothing to encode it). A channel with no beeps, the host's audio, or a chain with no
+tone in it sends neither.
+
+The release's tone has to be in the queue before the terminator, on both routes. The flat route gets that from its pull,
+which only stops the transmitter once the queue is played out. The chip's route does not: its release used to stop the
+engine at once, which put the terminator in ahead of the tone's first block, and the tone never reached the air (the
+speaker copy played, so it read as a working tone at the near end only). `air_tx_release` now only marks the release and
+`voice_pull` waits, sending the silence frame, while `ambeVoiceFusionToneActive` says a tone is still to come or being
+made; the drain clock (`RADIO_YSF_DRAIN_MS`) still ends an over whose audio task never comes.
+
+On the speaker a Fusion channel reads the FM rows of Settings > Signaling tones: `sig_out` takes a Fusion channel as FM,
+and the codeplug holds a start and an end row per mode. So the start tone plays as the transmitter keys and the end tone
+once it is off, at the places FM's do. The start tone on the speaker is asked for as DMR's talk permit is
+(`permit_local`): at the rows' default the `talk_permit` switch (Settings > Sound) decides it, and a start row set to
+the speaker or both replaces it with its chain.
+`tests/host/radioCoreTest.c` (`test_ysf_tones`, in `radioCoreTestModes`) records what the vocoder is given: the start
+tone's blocks after PTT and the end tone's after the release, and neither on a no-beep channel.
 
 ## 6. Tests
 
