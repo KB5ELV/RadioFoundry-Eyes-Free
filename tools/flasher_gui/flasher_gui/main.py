@@ -112,6 +112,71 @@ class Bridge(QObject):
         self._asked.set()
 
 
+class _NullInput:
+    """sys.stdin for a windowed run: not a terminal, and reading it says so rather than blocking or raising."""
+
+    closed = False
+    encoding = "utf-8"
+
+    def isatty(self):
+        return False
+
+    def fileno(self):
+        return -1
+
+    def read(self, *a):
+        return ""
+
+    def readline(self, *a):
+        return ""
+
+    def readable(self):
+        return False
+
+    def close(self):
+        pass
+
+
+class _LogStream:
+    """sys.stdout and sys.stderr for a windowed run: cmd_flash writes its progress to stdout directly, and a None there
+    is what stopped the run before it started. Each write is one line in the log pane."""
+
+    encoding = "utf-8"
+    errors = "replace"
+    closed = False
+    is_write = True
+
+    def __init__(self, bridge):
+        self.bridge = bridge
+        self._buf = ""
+
+    def isatty(self):
+        return False
+
+    def fileno(self):
+        return -1
+
+    def writable(self):
+        return True
+
+    def write(self, text):
+        if not text:
+            return 0
+        self._buf += str(text)
+        while "\n" in self._buf:
+            line, self._buf = self._buf.split("\n", 1)
+            self.bridge.line.emit(line.rstrip("\r"))
+        return len(text)
+
+    def flush(self):
+        if self._buf:
+            self.bridge.line.emit(self._buf.rstrip("\r"))
+            self._buf = ""
+
+    def close(self):
+        self.flush()
+
+
 class FlashThread(QThread):
     """One run of cmd_flash, off the UI thread."""
 
@@ -131,6 +196,13 @@ class FlashThread(QThread):
         from rfoundry import cli as cli_mod
         say_orig, ask_orig = cli_mod.say, cli_mod.ask_yes
         cli_mod.say, cli_mod.ask_yes = self.bridge.say, self.bridge.ask_yes
+        # A --windowed executable has no console, so the interpreter hands the program sys.stdin = sys.stdout =
+        # sys.stderr = None. cmd_flash asks sys.stdin.isatty() (and asks the terminal, or draws a progress line) and then
+        # died with "'NoneType' object has no attribute 'isatty'" before anything reached the radio. The replacements
+        # answer every question the CLI puts to a terminal with "no terminal here": not a tty, so its own prompts fall
+        # back to the default rather than reading; and their writes go to the log pane through say().
+        streams = (sys.stdin, sys.stdout, sys.stderr)
+        sys.stdin, sys.stdout, sys.stderr = _NullInput(), _LogStream(self.bridge), _LogStream(self.bridge)
         try:
             rc = cli_mod.main(self.argv)
             self.done.emit(int(rc or 0))
@@ -140,6 +212,7 @@ class FlashThread(QThread):
             self.failed.emit(traceback.format_exc())
         finally:
             cli_mod.say, cli_mod.ask_yes = say_orig, ask_orig
+            sys.stdin, sys.stdout, sys.stderr = streams
 
 
 class MainWindow(QMainWindow):
