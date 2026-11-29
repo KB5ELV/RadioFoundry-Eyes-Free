@@ -89,16 +89,29 @@ class Bridge(QObject):
 
     line = Signal(str)
     ask = Signal(str, bool)			# question, default: answered through answer()
+    notice = Signal(str)			# text to read before a wait: one OK button, then the run goes on
 
     def __init__(self):
         super().__init__()
         self._lock = threading.Lock()
         self._answer = None
         self._asked = threading.Event()
+        self._noticed = threading.Event()
 
     # --- called on the flash thread ---
     def say(self, msg=""):
         self.line.emit(str(msg))
+
+    def inform(self, board, steps, wait_s):
+        """Shown as a dialog and waited on: the bootloader steps are something to read before the wait starts, and the
+        countdown would otherwise run out while the radio is still switched off.
+
+        rfoundry passes the board and its own English steps; zh.bootloader_prompt words them for a Chinese reader when it
+        knows the board, and falls back to rfoundry's lines when it does not."""
+        from .zh import bootloader_prompt
+        self._noticed.clear()
+        self.notice.emit(bootloader_prompt(board.name, board.id, wait_s, steps))
+        self._noticed.wait(timeout=900.0)
 
     def ask_yes(self, question, default=False):
         with self._lock:
@@ -117,6 +130,10 @@ class Bridge(QObject):
         with self._lock:
             self._answer = bool(yes)
         self._asked.set()
+
+    @Slot()
+    def seen(self):
+        self._noticed.set()
 
 
 def _esc(text):
@@ -218,8 +235,8 @@ class FlashThread(QThread):
 
     def run(self):
         from rfoundry import cli as cli_mod
-        say_orig, ask_orig = cli_mod.say, cli_mod.ask_yes
-        cli_mod.say, cli_mod.ask_yes = self.bridge.say, self.bridge.ask_yes
+        say_orig, ask_orig, inform_orig = cli_mod.say, cli_mod.ask_yes, cli_mod.inform
+        cli_mod.say, cli_mod.ask_yes, cli_mod.inform = self.bridge.say, self.bridge.ask_yes, self.bridge.inform
         # A --windowed executable has no console, so the interpreter hands the program sys.stdin = sys.stdout =
         # sys.stderr = None. cmd_flash asks sys.stdin.isatty() (and asks the terminal, or draws a progress line) and then
         # died with "'NoneType' object has no attribute 'isatty'" before anything reached the radio. The replacements
@@ -235,7 +252,7 @@ class FlashThread(QThread):
         except BaseException:
             self.failed.emit(traceback.format_exc())
         finally:
-            cli_mod.say, cli_mod.ask_yes = say_orig, ask_orig
+            cli_mod.say, cli_mod.ask_yes, cli_mod.inform = say_orig, ask_orig, inform_orig
             sys.stdin, sys.stdout, sys.stderr = streams
 
 
@@ -250,6 +267,7 @@ class MainWindow(QMainWindow):
         self.bridge = Bridge()
         self.bridge.line.connect(self.append)
         self.bridge.ask.connect(self.on_ask)
+        self.bridge.notice.connect(self.on_notice)
         self._ask_waiting = None
 
         self.setWindowTitle("RadioFoundry 烧录工具")
@@ -685,7 +703,9 @@ class MainWindow(QMainWindow):
                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
                 if r != QMessageBox.Yes:
                     return
-        argv = ["flash", self.build.image, "--board", self.build.board, "--yes"]
+        # No --yes: the window answers cmd_flash's questions itself (Bridge turns each into a dialog), and --yes would
+        # take the interactive path away, which is what shows the bootloader steps and the erase confirmation.
+        argv = ["flash", self.build.image, "--board", self.build.board]
         if self.stock_path:
             argv += ["--stock", self.stock_path]
         self.log.clear()
@@ -709,8 +729,8 @@ class MainWindow(QMainWindow):
         """rfoundry key --save, run on this thread: it talks to the radio over the debug link, takes a second, and its
         failure is not fatal (the flash below may still have a stock file or a saved key to work with)."""
         from rfoundry import cli as cli_mod
-        say_orig, ask_orig = cli_mod.say, cli_mod.ask_yes
-        cli_mod.say, cli_mod.ask_yes = self.bridge.say, self.bridge.ask_yes
+        say_orig, ask_orig, inform_orig = cli_mod.say, cli_mod.ask_yes, cli_mod.inform
+        cli_mod.say, cli_mod.ask_yes, cli_mod.inform = self.bridge.say, self.bridge.ask_yes, self.bridge.inform
         streams = (sys.stdin, sys.stdout, sys.stderr)
         sys.stdin, sys.stdout, sys.stderr = _NullInput(), _LogStream(self.bridge), _LogStream(self.bridge)
         try:
@@ -718,7 +738,7 @@ class MainWindow(QMainWindow):
             if rc:
                 raise RuntimeError("rfoundry key exited %d" % rc)
         finally:
-            cli_mod.say, cli_mod.ask_yes = say_orig, ask_orig
+            cli_mod.say, cli_mod.ask_yes, cli_mod.inform = say_orig, ask_orig, inform_orig
             sys.stdin, sys.stdout, sys.stderr = streams
 
     @Slot(int)
@@ -826,6 +846,16 @@ class MainWindow(QMainWindow):
         box.setDefaultButton(yes if default else no)
         box.exec()
         self.bridge.answer(box.clickedButton() is yes)
+
+    @Slot(str)
+    def on_notice(self, text):
+        box = QMessageBox(self)
+        box.setWindowTitle("下一步")
+        box.setText(text)
+        box.setIcon(QMessageBox.Information)
+        box.addButton("确定", QMessageBox.AcceptRole)
+        box.exec()
+        self.bridge.seen()
 
     @Slot(str)
     def append(self, msg):

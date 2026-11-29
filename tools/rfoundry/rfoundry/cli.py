@@ -116,6 +116,14 @@ def warn(msg):
     print("warning: " + msg, file=sys.stderr, flush=True)
 
 
+def inform(board, steps, wait_s):
+    """Something to read before a wait, not a question: the CLI prints it, the window shows a dialog with one OK. The
+    lines below the dialog say the same in English, which is what a terminal reads."""
+    print("", flush=True)
+    print("Put the %s in its bootloader now: %s" % (board.name, steps), flush=True)
+    print("Waiting up to %d s..." % wait_s, flush=True)
+
+
 def ask_yes(question, default=False):
     if not sys.stdin.isatty():
         return default
@@ -637,15 +645,22 @@ def _usb_where(dev):
     return (getattr(dev, "bus", None), getattr(dev, "address", None))
 
 
-def wait_for_dfu(usb, board, wait_s, log=say, gone=None):
+def wait_for_dfu(usb, board, wait_s, log=say, gone=None, inform=None):
     """The bootloader's device. gone: a device with the same USB IDs that is not the bootloader (the original firmware
-    running normally, learn_original_version): it is passed over until the radio comes back as another device."""
+    running normally, learn_original_version): it is passed over until the radio comes back as another device.
+
+    inform: called as inform(board, steps, wait_s) before the wait starts, when the radio is not there yet. The window
+    shows it as a dialog with one OK button, so the user reads the key combination and answers before the countdown uses
+    its wait up on a radio that is still switched off. None means only the log lines below, as the CLI always had."""
     def find():
         return [d for d in dfumod.find(usb, board) if gone is None or _usb_where(d) != _usb_where(gone)]
     devs = find()
     if not devs and wait_s > 0:
+        steps = bootloader_steps(board)
+        if inform is not None:
+            inform("把 %s 进入 bootloader\n\n%s\n\n按「确定」后开始等待，最多 %d 秒。" % (board.name, steps, wait_s))
         log("")
-        log("Put the %s in its bootloader now: %s" % (board.name, bootloader_steps(board)))
+        log("Put the %s in its bootloader now: %s" % (board.name, steps))
         log("Waiting up to %d s..." % wait_s)
         end = time.monotonic() + wait_s
         while not devs and time.monotonic() < end:
@@ -878,6 +893,8 @@ def cmd_flash(args):
             raise UsageError("the radio is a %s, the image is for the %s: refusing" % (pb.name, board.name))
     check_options(board, man, resolve_options(args, board, probe))
     interactive = None if (args.yes or args.dry_run) else ask_yes
+    # The window replaces this with a dialog that has one OK button; a terminal prints the lines, as it always has
+    notice = None if (args.yes or args.dry_run) else inform
     saved = None
     if not merged and not sim:
         saved = get_saved_codec(args, board, probe)
@@ -930,7 +947,8 @@ def cmd_flash(args):
         # a radio already running RadioFoundry has no original firmware to ask
         if not probe:
             learned = learn_original_version(args, usb, board, ask=interactive)
-        dev = wait_for_dfu(usb, board, args.wait, gone=learned["dev"] if learned else None)
+        # The window answers this one; --yes and --dry-run runs (interactive None) only log it, as before
+        dev = wait_for_dfu(usb, board, args.wait, gone=learned["dev"] if learned else None, inform=notice)
     check_bootloader(usb, dev, board)
     if not args.yes and not sim and not ask_yes("Erase and write %d sector(s) now?" % len(p.erase), default=True):
         say("nothing done")
