@@ -12,6 +12,7 @@ import hashlib
 import io
 import os
 import random
+import shutil
 import struct
 import sys
 import tempfile
@@ -510,6 +511,8 @@ class Command(unittest.TestCase):
             self.assertEqual(calls, [("stub", "/dev/fake", app)])
             self.assertIn("SHA-256 verified", so)
 
+    @unittest.skipUnless(shutil.which("make"), "release.py reads the board's switches from make, which this host has "
+                                               "in the WSL build (tools/ci.sh) and not on Windows")
     def test_release_define_describes_the_image(self):
         """--define puts a switch in the manifest's list. Without it release.py reads the board's DEFAULT configuration,
         so an image built with, say, CONFIG_LANG_ZH=y was packaged as one that has Chinese off, and everything reading

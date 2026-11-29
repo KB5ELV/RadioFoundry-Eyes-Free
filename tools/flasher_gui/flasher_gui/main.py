@@ -19,10 +19,11 @@ import traceback
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QFont, QTextCursor
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
                                QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy,
-                               QVBoxLayout, QWidget)
+                               QTabWidget, QVBoxLayout, QWidget)
 
+from .changelog import (MAINTAINER, MAINTAINER_URL, RELEASES, REPO, VERSION_LATEST, as_text, current, release_url)
 from .payload import builds as load_builds
 
 
@@ -249,25 +250,48 @@ class MainWindow(QMainWindow):
         root = QWidget()
         self.setCentralWidget(root)
         v = QVBoxLayout(root)
-        v.setContentsMargins(18, 16, 18, 14)
-        v.setSpacing(10)
+        v.setContentsMargins(18, 14, 18, 10)
+        v.setSpacing(9)
 
+        head = QHBoxLayout()
         title = QLabel("RadioFoundry 烧录工具")
         f = title.font()
-        f.setPointSize(f.pointSize() + 6)
+        f.setPointSize(f.pointSize() + 5)
         f.setBold(True)
         title.setFont(f)
-        v.addWidget(title)
+        head.addWidget(title)
+        head.addStretch(1)
+        who = QLabel('维护：<a href="%s">%s</a>（非官方 fork 构建）' % (MAINTAINER_URL, MAINTAINER))
+        who.setOpenExternalLinks(True)
+        who.setTextFormat(Qt.RichText)
+        who.setStyleSheet("color: #666;")
+        head.addWidget(who)
+        v.addLayout(head)
 
         self.subtitle = QLabel("正在检查内置固件…")
         self.subtitle.setWordWrap(True)
+        self.subtitle.setStyleSheet("color: #444;")
         v.addWidget(self.subtitle)
 
-        line = QFrame()
-        line.setFrameShape(QFrame.HLine)
-        line.setFrameShadow(QFrame.Sunken)
-        v.addWidget(line)
+        # Two pages: the flash, and what each release changed. The second is what a user looks for after a crash ("did
+        # the new one fix this?") and it used to mean a browser, which a radio owner flashing in a basement may not
+        # have. Both pages are in the one executable, offline.
+        self.tabs = QTabWidget()
+        self.tabs.setDocumentMode(True)
+        v.addWidget(self.tabs, 1)
 
+        flash_page = QWidget()
+        fv = QVBoxLayout(flash_page)
+        fv.setContentsMargins(12, 12, 12, 10)
+        fv.setSpacing(9)
+        self._build_flash_page(fv)
+        self.tabs.addTab(flash_page, "烧录")
+
+        self._build_release_page()
+        self.stock_path = None
+        self._set_busy(False)
+
+    def _build_flash_page(self, v):
         # The build to write. A flasher that carries more than one offers them here, because the radios that share a
         # bootloader identity (DM-1701 and MD-UV380 answer the same USB ids) cannot be told apart from the device alone.
         model_row = QHBoxLayout()
@@ -340,8 +364,70 @@ class MainWindow(QMainWindow):
         self.log.setFont(font)
         v.addWidget(self.log, 1)
 
-        self.stock_path = None
-        self._set_busy(False)
+    def _build_release_page(self):
+        """The releases of this fork, newest first, with what each changed and its GitHub page.
+
+        The notes are the release bodies, kept in flasher_gui/changelog.py so the page works with no network. A user
+        whose radio crashed on the last version can read here whether the version in hand is the one that fixed it."""
+        page = QWidget()
+        v = QVBoxLayout(page)
+        v.setContentsMargins(12, 12, 12, 10)
+        v.setSpacing(8)
+
+        top = QHBoxLayout()
+        self.release_combo = QComboBox()
+        for r in RELEASES:
+            self.release_combo.addItem("%s  %s  (%s)" % (r["version"], r["title"], r["date"]), r["version"])
+        cur = current()
+        if cur is not None:
+            self.release_combo.setCurrentIndex(RELEASES.index(cur))
+        self.release_combo.currentIndexChanged.connect(self.show_release)
+        top.addWidget(QLabel("版本："))
+        top.addWidget(self.release_combo, 1)
+        v.addLayout(top)
+
+        self.release_text = QPlainTextEdit()
+        self.release_text.setReadOnly(True)
+        font = QFont("Microsoft YaHei UI")
+        font.setStyleHint(QFont.SansSerif)
+        font.setPointSize(9)
+        self.release_text.setFont(font)
+        v.addWidget(self.release_text, 1)
+
+        links = QHBoxLayout()
+        self.release_link = QLabel("")
+        self.release_link.setOpenExternalLinks(True)
+        self.release_link.setTextFormat(Qt.RichText)
+        self.release_link.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        links.addWidget(self.release_link, 1)
+        all_button = QPushButton("打开全部发布页")
+        all_button.clicked.connect(lambda: self._open_url(REPO + "/releases"))
+        links.addWidget(all_button)
+        v.addLayout(links)
+
+        self.tabs.addTab(page, "更新日志")
+        self.show_release()
+
+    @Slot()
+    def show_release(self, *_):
+        r = self._selected_release()
+        if r is None:
+            self.release_text.setPlainText("这个程序没有内置更新日志。")
+            return
+        self.release_text.setPlainText(as_text(r))
+        self.release_link.setText('<a href="%s">%s</a>' % (release_url(r["version"]), release_url(r["version"])))
+
+    def _selected_release(self):
+        try:
+            i = self.release_combo.currentIndex()
+        except Exception:
+            return None
+        return RELEASES[i] if 0 <= i < len(RELEASES) else None
+
+    def _open_url(self, url):
+        from PySide6.QtGui import QDesktopServices
+        from PySide6.QtCore import QUrl
+        QDesktopServices.openUrl(QUrl(url))
 
     # --- the build this executable carries ---
     def load_payload(self):
@@ -359,13 +445,18 @@ class MainWindow(QMainWindow):
         self.model_combo.blockSignals(True)
         self.model_combo.clear()
         for b in self.builds:
-            self.model_combo.addItem(b.label())
+            # The version and the git short hash matter here: a user reporting a crash on "the flasher" has to be able
+            # to say which build they ran without opening the log.
+            self.model_combo.addItem("%s - %s - git %s" % (b.board_name, b.version, b.git or "?"))
         self.model_combo.setCurrentIndex(0)
         self.model_combo.blockSignals(False)
         self.model_combo.setEnabled(len(self.builds) > 1)
         self.build = self.builds[0]
-        self.subtitle.setText("这个程序带了 %d 个型号的固件" % len(self.builds) if len(self.builds) > 1
-                              else "内置固件：%s %s" % (self.build.board_name, self.build.version))
+        self.subtitle.setText(("这个程序带了 %d 个型号的固件，都是 %s" % (len(self.builds), self.build.version))
+                              if len(self.builds) > 1
+                              else "内置固件：%s %s（git %s）" % (self.build.board_name, self.build.version,
+                                                                self.build.git or "?"))
+        self.setWindowTitle("RadioFoundry 烧录工具 %s - %s" % (MAINTAINER, VERSION_LATEST))
         # The font button is on for a board whose build reads its glyphs from the data flash (CONFIG_CJK_FONT_IN_FLASH);
         # a build that carries the face in its image, or an English-only build, has nothing to burn.
         from .payload import font_blob
@@ -392,7 +483,7 @@ class MainWindow(QMainWindow):
             self.build = self.builds[index]
             from .payload import font_blob
             self.font_button.setEnabled(font_blob() is not None and self._board_uses_flash_face())
-            self.state_label.setText("电台：尚未检查")
+            self._state("电台：尚未检查", "busy")
             self.hint_label.setText("")
             self.check_radio()
 
@@ -407,7 +498,7 @@ class MainWindow(QMainWindow):
         if self._checking:
             return
         self._checking = True
-        self.state_label.setText("电台：正在检查…")
+        self._state("电台：正在检查…", "busy")
         self.hint_label.setText("")
         self.check_button.setEnabled(False)
         self._check_worker = CheckThread()
@@ -431,29 +522,32 @@ class MainWindow(QMainWindow):
             if b is not None and self.build is not None and b.id != self.build.board:
                 # The radio that answered is not the radio this build is for. cmd_flash refuses this too, but only after
                 # the user has pressed the button: saying it here is the difference between a red line and a failed run.
-                self.state_label.setText("电台：连接的是 %s，不是当前选中的 %s" % (b.name, self.build.board_name))
+                self._state("电台：连接的是 %s，不是当前选中的 %s" % (b.name, self.build.board_name), "bad")
                 self._hint("<b>选中的型号装不进去。</b>这台是 %s：请在下面「烧录哪个型号」里选它，"
                            "或者换一台 %s。" % (b.name, self.build.board_name))
                 self.start_button.setEnabled(False)
                 return
             codec = probe.get("codec")
-            self.state_label.setText(
-                "电台：已连接（%s，运行 RadioFoundry %s，码片 %s）" % (b.name if b else "?",
-                                                                    probe.get("git"),
-                                                                    "可用" if codec not in (None, "", "absent")
-                                                                    else "缺失"))
-            if codec in (None, "", "absent"):
-                self._hint("这台电台<b>没有码片</b>。DMR 语音会没有声音：请勾选下面那一项，选一个原厂固件文件。")
-            else:
+            has_codec = codec not in (None, "", "absent")
+            self._state("电台：已连接（%s，RadioFoundry %s，码片%s）"
+                        % (b.name if b else "?", probe.get("git"), "可用" if has_codec else "缺失"),
+                        "ok" if has_codec else "warn")
+            if has_codec:
                 self._hint("可以直接开始：刷写会保留电台里的码片。")
+            else:
+                self._hint("这台电台<b>没有码片</b>。DMR 语音会没有声音：请勾选下面那一项，选一个原厂固件文件。")
             self.start_button.setEnabled(True)
             return
         if boot_board is not None:
-            self.state_label.setText("电台：已在 bootloader 里（%s）" % boot_board)
+            try:
+                name = boards_get(boot_board).name
+            except Exception:
+                name = boot_board
+            self._state("电台：已在 bootloader 里（%s）" % name, "ok")
             self._hint("可以直接开始。刷写过程会检查码片：如果电台里没有码片，会提示你选一个原厂固件文件。")
             self.start_button.setEnabled(True)
         else:
-            self.state_label.setText("电台：未找到")
+            self._state("电台：未找到", "warn")
             self._hint("请让电台进入 bootloader：关机，按住 <b>PTT</b> 和上面那个侧键（SK1），"
                        "同时用音量旋钮开机。屏幕保持全黑。然后点「重新检查电台」。")
             self.start_button.setEnabled(True)
@@ -479,6 +573,20 @@ class MainWindow(QMainWindow):
     def _hint(self, html):
         self.hint_label.setText(html)
 
+    # The radio's state in one line, colored: green when the flash can go ahead, amber when something is missing that
+    # the user can still fix (a codec, a bootloader), red when this build will not go onto this radio. A window whose
+    # only signal is gray text reads the same at a glance whether it is ready or refusing.
+    STATE_STYLE = {
+        "ok": "color: #1B5E20; font-weight: bold;",
+        "warn": "color: #E65100; font-weight: bold;",
+        "bad": "color: #B71C1C; font-weight: bold;",
+        "busy": "color: #37474F;",
+    }
+
+    def _state(self, text, kind="busy"):
+        self.state_label.setText(text)
+        self.state_label.setStyleSheet(self.STATE_STYLE.get(kind, ""))
+
     # --- codec source ---
     def on_stock_toggled(self, on):
         self.stock_button.setEnabled(on)
@@ -492,9 +600,36 @@ class MainWindow(QMainWindow):
                                               "固件文件 (*.bin *.BIN);;所有文件 (*)")
         if not path:
             return
+        # Check the file against the chosen model here, not when the user has already put the radio in its bootloader.
+        # rfoundry refuses a file for another radio either way; doing it in the file dialog is the difference between
+        # "this is the wrong file, here is the right one" and a run that ends on a key error.
+        why = self._stock_problem(path)
+        if why:
+            QMessageBox.warning(self, "这个文件不能用在这台电台上", why)
+            self.stock_path = None
+            self.stock_label.setText("未选择")
+            self.stock_label.setStyleSheet("color: #666;")
+            return
         self.stock_path = path
         self.stock_label.setText(os.path.basename(path))
         self.stock_label.setStyleSheet("color: #222;")
+
+    def _stock_problem(self, path):
+        """Why rfoundry would refuse this stock file for the chosen model, or None. The check is rfoundry's own
+        (cli.check_stock_for_board), so the window and the CLI can never disagree about which file is usable."""
+        try:
+            from rfoundry import boards, cli
+            with open(path, "rb") as f:
+                data = f.read()
+            cli.check_stock_for_board(data, boards.get(self.build.board))
+            return None
+        except Exception as e:
+            # An unknown file is not this check's business: the flash reports it by its own path, and refusing it here
+            # would block files whose profile this release does not know yet.
+            msg = str(e)
+            if "can take neither" in msg:
+                return msg + "\n\n点「确定」重新选择，或者取消勾选这一项。"
+            return None
 
     # --- the run ---
     def start(self):
@@ -571,12 +706,12 @@ class MainWindow(QMainWindow):
         self._set_busy(False)
         if rc == 0:
             self.progress.setValue(100)
-            self.state_label.setText("电台：刷写完成")
+            self._state("电台：刷写完成", "ok")
             self._hint("已写入并校验。可以拔掉数据线，打开电台。")
             QMessageBox.information(self, "完成", "刷写完成，已校验。\n\n可以拔掉数据线，打开电台。")
         else:
             self.progress.setValue(0)
-            self.state_label.setText("电台：刷写失败（见下面的日志）")
+            self._state("电台：刷写失败（见下面的日志）", "bad")
             self._hint("失败原因在下面的日志里。常见原因：没进 bootloader、数据线只能充电、"
                        "或没有码片又没有选原厂固件。改好后点「开始烧录」重试。")
 
@@ -585,7 +720,7 @@ class MainWindow(QMainWindow):
         self.thread = None
         self._set_busy(False)
         self.append(tb)
-        self.state_label.setText("电台：出错了（见下面的日志）")
+        self._state("电台：出错了（见下面的日志）", "bad")
         QMessageBox.critical(self, "出错", "工具内部出错，详情见日志。\n\n请把日志发给发布这个工具的人。")
 
     def burn_font(self):
@@ -630,12 +765,12 @@ class MainWindow(QMainWindow):
         self._set_busy(False)
         if rc == 0:
             self.progress.setValue(100)
-            self.state_label.setText("字库：已写入")
+            self._state("字库：已写入", "ok")
             self._hint("全量汉字字库已写进电台。信道名里任何 GB2312 汉字都能显示了。")
             QMessageBox.information(self, "字库完成", "字库已写入并校验。\n\n现在可以断开数据线。")
         else:
             self.progress.setValue(0)
-            self.state_label.setText("字库：写入失败（见下面日志）")
+            self._state("字库：写入失败（见下面日志）", "bad")
             self._hint("常见原因：电台不在运行 RadioFoundry、或数据线只能充电。")
 
     def _radio_running(self):
@@ -652,7 +787,11 @@ class MainWindow(QMainWindow):
         self.stock_check.setEnabled(not busy)
         self.stock_button.setEnabled(not busy and self.stock_check.isChecked())
         self.start_button.setText("正在烧录…" if busy else "开始烧录")
-        self.font_button.setEnabled(not busy and self.build is not None)
+        # The font button needs a blob to write and a board that reads it from the data flash. Enabling it just because
+        # nothing is running offered a button whose only answer was a dialog saying there is nothing to burn.
+        from .payload import font_blob
+        self.font_button.setEnabled(not busy and self.build is not None and font_blob() is not None
+                                    and self._board_uses_flash_face())
 
     # --- the questions cmd_flash asks ---
     @Slot(str, bool)

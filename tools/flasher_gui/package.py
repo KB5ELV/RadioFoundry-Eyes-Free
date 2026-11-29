@@ -180,6 +180,14 @@ def main(argv=None):
         cmd += ["--exclude-module", e]
     for d in datas:
         cmd += ["--add-data", "%s%s." % (d, os.pathsep)]
+    # The window's release page is flasher_gui/changelog.py, inside the package, so it travels with the code. It is
+    # imported here too: a version packaged without its notes is refused now, rather than shipped as a page that ends
+    # at the previous release.
+    sys.path.insert(0, HERE)
+    from flasher_gui import changelog
+    why = changelog.check_version(a.version)
+    if why:
+        return fail(why)
     cmd.append(os.path.join(pkg, "__main__.py"))
     print("package: writing %s" % spec)
     os.makedirs(work, exist_ok=True)

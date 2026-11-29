@@ -638,6 +638,42 @@ class SingleImage(unittest.TestCase):
 
 
 class OtherRadioStock(unittest.TestCase):
+    def test_a_file_that_helps_neither_codec_nor_key_is_refused_by_name(self):
+        """An MD-9600 file given to an MD-UV380: that radio takes neither its codec nor its key, so the run stops on
+        the file, not on "the bootloader needs its 1024-byte key" (the MD-9600's codec serves the DM-1701, not this
+        one)."""
+        historic = next(h for h, p in stockfw.PROFILES.items() if p["board"] == "md9600" and not p.get("file_radio"))
+        stock, profiles, _, _ = stockfw.build_synthetic_stock(KEY, random.Random(9600), historic)
+        b = boards.get("mduv380")
+        digest = stockfw.sha256(stock)
+        img = app_image(0x080C0000 - 0x0800C000 - 0x4000)
+        with tempfile.TemporaryDirectory() as d, mock.patch.dict(stockfw.PROFILES, {digest: profiles[digest]}), \
+             mock.patch.object(cli, "get_probe", return_value=None), \
+             mock.patch.object(state, "key_path", return_value=os.path.join(d, "no.key")):
+            bp = os.path.join(d, "rfoundry_mduv380_v0.0.1.bin")
+            open(bp, "wb").write(img)
+            open(bp[:-4] + ".json", "w").write(mf.dumps(mf.generate(b, img, "v0.0.1", "e" * 40)))
+            sp = os.path.join(d, "MD9600-CSV.bin")
+            open(sp, "wb").write(stock)
+            for codec in ("merge", "keep"):
+                rc, out, err = run_cli(["flash", bp, "--board", "mduv380", "--stock", sp, "--codec", codec,
+                                        "--yes"])
+                self.assertEqual(rc, 2, out + err)
+                self.assertIn("can take neither its codec", err, codec)
+                self.assertIn(boards.get("md9600").name, err, codec)
+                self.assertIn(b.name, err, codec)
+                self.assertNotIn("1024-byte key", err, codec)
+
+    def test_a_file_for_the_codec_alone_still_passes(self):
+        """A codec source for another radio (file_radio: its codec is this radio's) is not refused: only a file whose
+        codec is another radio's too is."""
+        source = next(h for h, p in stockfw.PROFILES.items() if p.get("file_radio") and p["board"] == "dm1701")
+        stock, profiles, _, _ = stockfw.build_synthetic_stock(KEY, random.Random(7946), source)
+        with mock.patch.dict(stockfw.PROFILES, profiles):
+            self.assertIsNone(cli.check_stock_for_board(stock, DM1701))
+            with self.assertRaises(cli.UsageError):
+                cli.check_stock_for_board(stock, boards.get("mduv380"))
+
     def test_flash_refuses_another_radios_file_by_name_before_the_key(self):
         """rfoundry flash --stock with another radio's file and no --key: named as such, not "could not derive the
         bootloader key" (the key is derived before the codec is extracted)."""

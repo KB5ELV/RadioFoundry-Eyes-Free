@@ -205,6 +205,49 @@ def check_options(board, man, opts):
             raise UsageError("the image is the %s=%s build, the radio needs %s=%s: refusing" % (k, have.get(k), k, v))
 
 
+def stock_brief(board):
+    """One stock file of this radio's and how many there are: enough to point a user at the right download without
+    printing a list of forty names in an error line (stock_hint does that for a hint, not for a refusal)."""
+    hooks = [h for h in board.codec_stock if h in stockfw.PROFILES
+             and not stockfw.codec_only(stockfw.PROFILES[h])]
+    if not hooks:
+        return "its own stock firmware file"
+    name = stockfw.PROFILES[hooks[0]]["name"]
+    if len(hooks) == 1:
+        return name
+    return "%s (or one of the %d stock files for it)" % (name, len(hooks))
+
+
+def check_stock_for_board(stock, board):
+    """Refuse a stock file that can serve this radio neither its codec nor its bootloader key.
+
+    A file for another radio is still useful when its codec is this radio's: the DM-1701 takes the MD-9600's codec, so
+    an MD-9600 file is a codec source there, and the key comes from the radio or a saved copy. When the codec is
+    another radio's too, the file is simply the wrong one, and the run used to end on "the bootloader needs its
+    1024-byte key": a message about the key for a file that could not have given the codec either. Say which file it
+    is and which radios it serves instead."""
+    if not stockfw.is_container(stock) or board.codec is None:
+        return
+    try:
+        prof = stockfw.find_profile(stock, board=board.id)
+    except stockfw.StockError:
+        return						# unknown files are named by the paths that read them
+    if prof["board"] == board.id or prof["codec_profile"] == board.codec.id:
+        return
+    owner = prof.get("file_radio") or boards.get(prof["board"]).name
+    raise UsageError(
+        "the stock file is %s, %s firmware: the %s can take neither its codec (%s) nor its bootloader key. Give %s, "
+        "or save the key once with `rfoundry key --stock FILE --save` and leave --stock off: refusing"
+        % (prof["name"], owner, board.name, prof["codec_profile"], stock_brief(board)))
+
+
+def stock_radio(prof):
+    """The radio a stock file is the firmware of: the one named by "file_radio" when the file only serves this radio's
+    codec, else the profile's board. A stock_board message has to name the model the user picked in the file dialog,
+    not the model whose codec the profile happens to place."""
+    return prof.get("file_radio") or boards.get(prof["board"]).name
+
+
 def stock_board(stock, board_id):
     """The board a stock file or flash readout is for (its codec profile), checked against --board when both are
     given."""
@@ -215,8 +258,11 @@ def stock_board(stock, board_id):
         return pick_board(board_id, "an unknown stock file")
     board = boards.get(prof["board"])
     if board_id and boards.get(board_id).id != board.id:
-        raise UsageError("the stock file is %s firmware, but --board says %s: refusing"
-                         % (board.name, boards.get(board_id).name))
+        want = boards.get(board_id)
+        raise UsageError("%s is %s firmware, and the %s can take neither its codec (%s) nor its bootloader key. Give "
+                         "%s, or save its key once with `rfoundry key --save` while the radio runs RadioFoundry and "
+                         "leave --stock off: refusing"
+                         % (prof["name"], stock_radio(prof), want.name, prof["codec_profile"], stock_brief(want)))
     return board
 
 
@@ -812,6 +858,8 @@ def cmd_flash(args):
         raise UsageError("--route is for the radios flashed over a programming cable (DM-1801 Pro, DM-32UV) and "
                          "--route stub (radios running RadioFoundry with stub entry)")
     stock = load_stock(args)
+    if isinstance(stock, bytes):
+        check_stock_for_board(stock, board)
     if merged and stock is not None:
         say("stock    the image carries the codec, so the stock file only gives the bootloader key")
 
@@ -984,6 +1032,8 @@ def stub_codec_move(args, board, image, merged=None):
                          % where)
     saved = get_saved_codec(args, board, probe, move=True)
     stock = None if merged else load_stock(args)
+    if isinstance(stock, bytes):
+        check_stock_for_board(stock, board)
     have_stock = stock is not None or bool(merged)
     if former:
         d = decide_codec(board, {}, args.codec, have_stock, probe, None, None, have_saved=saved is not None)
