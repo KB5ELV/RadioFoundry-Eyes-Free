@@ -634,7 +634,10 @@ static void station_pos_draw(void)
 		ui_draw_hint(TR(APRS_BODY_STATION_GONE, "No longer in list"), false);
 		return;
 	}
-	ui_draw_station_position(s.call, s.lat, s.lon);
+	// A DMR caller's GPS Info is in this list too (aprs_dmr_heard writes "DMR" as its text): its page says DMR, as its
+	// popup does
+	bool dmr = strcmp(s.text, "DMR") == 0;
+	ui_draw_station_position(s.call, s.lat, s.lon, dmr);
 }
 
 static bool station_pos_key(const input_event_t *ev)

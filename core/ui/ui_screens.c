@@ -4191,6 +4191,7 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 		if (have_range) {
 			pos_compass(cx, cy, rose_r, deg);
 		} else {
+			// A bare circle, no needle: the way to the station is from where we are, and we don't know where that is
 			pos_circle(cx, cy, rose_r, ui_col.line);
 		}
 		tw = cx - 2 * 2;	// the text column ends where the rose begins, less a 2 px gap each side
@@ -4212,6 +4213,14 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 		const font_t *wf = dial ? L->medium : L->small;
 		gfx_text_fit(wf, buf, tw, buf, sizeof buf);
 		gfx_text(wf, 2, y, buf, ui_col.fg);
+		y += wf->h + 1;
+	} else {
+		// No fix of our own: say so where the distance and the way would be. Without it the panel showed the station's
+		// coordinates alone, which read as if the radio knew where it was and the station had no range. The small size:
+		// the medium one cut the words on a panel whose rose leaves a narrow column
+		const font_t *wf = L->small;
+		gfx_text_fit(wf, TR(POSITION_WHY_NO_FIX, "No fix: no range"), tw, buf, sizeof buf);
+		gfx_text(wf, 2, y, buf, ui_col.warn);
 		y += wf->h + 1;
 	}
 	// Where it is: a hemisphere letter after each, as an operator reads a coordinate. On the narrow class both fit
@@ -4243,9 +4252,9 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 }
 
 // A station's own page, first of its two: the popup's layout, on demand (docs/spec/aprs.md 10)
-void ui_draw_station_position(const char *call, int32_t lat, int32_t lon)
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon, bool dmr)
 {
-	station_position_draw(call, lat, lon, true, false);
+	station_position_draw(call, lat, lon, true, dmr);
 }
 
 // The popup: a full screen of its own, for POSITION_POPUP_MS (docs/spec/aprs.md 10.1). It is news, not part of the
@@ -4260,11 +4269,12 @@ __attribute__((noinline)) void ui_draw_position_popup(const ui_state_t *s)
 }
 #else
 void ui_draw_position_popup(const ui_state_t *s) { (void)s; }
-void ui_draw_station_position(const char *call, int32_t lat, int32_t lon)
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon, bool dmr)
 {
 	(void)call;
 	(void)lat;
 	(void)lon;
+	(void)dmr;
 }
 #endif
 

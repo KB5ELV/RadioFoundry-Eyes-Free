@@ -111,6 +111,8 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "caller_actions", "call:9991234,91,g wait:11000 ctx" },
 	{ "compose", "call:9991234,91,g wait:11000 ctx 3" },
 	{ "aprs_position_popup", "aprs:position" },
+	{ "aprs_position_nofix", "aprs:nopos aprs:position" },	// no fix of ours: the panel says so where the range is
+	{ "dmr_position_popup", "aprs:dmr" },	// the same panel for a DMR caller's GPS Info, titled DMR
 	{ "aprs_station", "wait:600000 aprs:heard ok" },
 	{ "aprs_station_text", "aprs:heard ok up up" },
 	{ "aprs_station_evicted", "aprs:heard ok aprs:evict down" },

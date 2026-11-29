@@ -226,7 +226,7 @@ void ui_draw_banner(const ui_state_t *s);
 // 160 px panel and up, the words alone on a narrower one
 void ui_draw_position_popup(const ui_state_t *s);
 // One station's position as a full panel (a station's own page, first of its two): the popup's layout, drawn on demand
-void ui_draw_station_position(const char *call, int32_t lat, int32_t lon);
+void ui_draw_station_position(const char *call, int32_t lat, int32_t lon, bool dmr);
 
 #if CONFIG_DSTAR
 // What UR is, for Home's talk line and D-STAR's Send to row (ui_dstar.c): longer adds "next over" / "for now"

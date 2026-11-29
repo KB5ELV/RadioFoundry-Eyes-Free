@@ -5835,6 +5835,11 @@ msgid "APRS RX"
 msgstr "APRS 接收"
 
 #: core/ui/ui_screens.c
+msgctxt "POSITION_WHY_NO_FIX"
+msgid "No fix: no range"
+msgstr "无定位：无距离"
+
+#: core/ui/ui_screens.c
 msgctxt "APRS_HINT_POSITION_SAVED"
 msgid "Saved in Stations heard"
 msgstr "已存入「收到的台站」"

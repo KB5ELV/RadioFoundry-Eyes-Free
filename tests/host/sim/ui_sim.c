@@ -528,6 +528,7 @@ static struct {
 	uint32_t sent;
 	uint32_t pos_serial;	// "aprs:position": a position just heard, so the popup comes up
 	bool rf_active;		// "aprstx": our packet is on the APRS frequency now (the TX banner)
+	bool dmr;		// "aprs:dmr": the station with a position came over DMR, so its panel says DMR
 } aprs_sim;
 static void aprs_sim_reset(void)
 {
@@ -566,6 +567,7 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 		v->last_pos_lat = 338000000;
 		v->last_pos_lon = -840000000;
 		v->last_pos_ms = 1000;
+		v->last_pos_dmr = aprs_sim.dmr;
 	}
 #endif
 	return true;
@@ -574,6 +576,9 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 bool ui_svc_aprs_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg)
 {
 	(void)lat; (void)lon;
+	if (aprs_sim.no_pos) {
+		return false;	// "aprs:nopos": no position of our own, so nothing to measure from
+	}
 	*m = 18500;
 	*deg = 0;
 	return true;
@@ -609,7 +614,7 @@ bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out)
 	out->sym_code = i == 0 ? '>' : 0;
 	out->count = 3;
 	strcpy(out->text, aprs_sim.empty_text ? "" : aprs_sim.long_text ? "12345678901234567890123" :
-	       i == 0 ? "On the road" : "At home");
+	       aprs_sim.dmr && i == 0 ? "DMR" : i == 0 ? "On the road" : "At home");
 	out->pos_ms = aprs_sim.same_age ? out->heard_ms : 0;	// the position heard at start, the packets since (heard_ms) without one
 	return true;
 }
@@ -3949,27 +3954,37 @@ static bool run_token(char *t, char *err, size_t len)
 		return true;
 	}
 	if (strcmp(t, "aprs") == 0 && arg != NULL) {	// aprs:off (not built), aprs:nocall, aprs:nopos, aprs:custom (a custom frequency set)
-		aprs_sim.off = strcmp(arg, "off") == 0;
-		aprs_sim.no_call = strcmp(arg, "nocall") == 0;
-		aprs_sim.message = strcmp(arg, "message") == 0;
-		if (aprs_sim.message)
-			aprs_sim.message_ms = now_ms;
-		aprs_sim.no_pos = strcmp(arg, "nopos") == 0;
-		aprs_sim.reordered = strcmp(arg, "reorder") == 0;
-		aprs_sim.evicted = strcmp(arg, "evict") == 0;
+		// A token that names a state sets it; the action ones (position, dmr) leave the others as they are, so
+		// "aprs:nopos aprs:position" reads as a popup with no fix of ours
+		if (strcmp(arg, "position") != 0 && strcmp(arg, "dmr") != 0) {
+			aprs_sim.off = strcmp(arg, "off") == 0;
+			aprs_sim.no_call = strcmp(arg, "nocall") == 0;
+			aprs_sim.message = strcmp(arg, "message") == 0;
+			if (aprs_sim.message)
+				aprs_sim.message_ms = now_ms;
+			aprs_sim.no_pos = strcmp(arg, "nopos") == 0;
+			aprs_sim.reordered = strcmp(arg, "reorder") == 0;
+			aprs_sim.evicted = strcmp(arg, "evict") == 0;
 		aprs_sim.no_speed = strcmp(arg, "nospeed") == 0 || strcmp(arg, "speedunknown") == 0;
 		aprs_sim.no_course = strcmp(arg, "nospeed") == 0 || strcmp(arg, "courseunknown") == 0;
 		aprs_sim.zero_motion = strcmp(arg, "zero") == 0;
 		aprs_sim.no_station_pos = strcmp(arg, "stationnopos") == 0;
 		aprs_sim.same_age = strcmp(arg, "sameage") == 0;
-		aprs_sim.empty_text = strcmp(arg, "emptytext") == 0;
-		aprs_sim.long_text = strcmp(arg, "longtext") == 0;
+			aprs_sim.empty_text = strcmp(arg, "emptytext") == 0;
+			aprs_sim.long_text = strcmp(arg, "longtext") == 0;
+		}
 		if (strcmp(arg, "heard") == 0) {
 			ui_push(SCR_APRS_HEARD, 0);
 			advance(200);
 		}
 		if (strcmp(arg, "position") == 0) {
 			// A position just heard: the popup rings on the next tick (aprs.md 10.1)
+			aprs_sim.pos_serial++;
+			advance(100);
+		}
+		if (strcmp(arg, "dmr") == 0) {
+			// The same popup for a DMR caller's GPS Info: the station says "DMR", as aprs_dmr_heard writes it
+			aprs_sim.dmr = true;
 			aprs_sim.pos_serial++;
 			advance(100);
 		}

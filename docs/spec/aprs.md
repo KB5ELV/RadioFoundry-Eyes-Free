@@ -479,21 +479,28 @@ message addressed to us is accepted (`CONFIG_APRS_RX`, guarded).
 
 **A position just heard: the popup (`CONFIG_APRS_RX`).** Every position heard — an APRS packet on RF, a station's
 position, or a DMR caller's ETSI GPS Info — bumps `aprs_view_t.pos_serial` and records the call and the coordinates
-(`last_pos_call`, `last_pos_lat`, `last_pos_lon`, `last_pos_ms`). `aprs_ax25.c` writes it in both places, and only for a
-packet that carries a position: a station heard again without one doesn't ring. `ui_app_tick` polls `pos_serial` next
-to the unread count, and on a change copies the fields into `ui_state_t` (`pos_call`, `pos_lat`, `pos_lon`,
-`pos_until_ms`) for `POSITION_POPUP_MS` (3 s).
+(`last_pos_call`, `last_pos_lat`, `last_pos_lon`, `last_pos_ms`, and `last_pos_dmr` for one heard over DMR).
+`aprs_ax25.c` writes it in both places, and only for a packet that carries a position: a station heard again without one
+doesn't ring. `ui_app_tick` polls `pos_serial` next to the unread count, and on a change copies the fields into
+`ui_state_t` (`pos_call`, `pos_lat`, `pos_lon`, `pos_dmr`, `pos_until_ms`) for `POSITION_POPUP_MS` (5 s).
 
 `ui_draw_position_popup` takes the whole panel for those seconds, clearing it over the screen beneath, and
-`ui_app_tick` clears the state when its time is up. The layout, top to bottom: a strip with "APRS" and the callsign,
-the callsign large, "APRS RX", the distance (`sb_range_short`, no compass point), the way as a translated word and its
-bearing (`sb_compass_word` + the degrees), then the two coordinates (`sb_coord`, a hemisphere letter after each). On a
-panel 160 px wide and up a compass rose sits at the right of the middle block (rim, half ring, the four cardinal ticks,
-"N", and a needle toward the bearing), its radius from the height left and capped at a third of the panel. On a 128 px
-panel there is no rose and no second callsign line (the strip has it), the distance and the way drop a size, and both
-coordinates share one line at four decimals: 64 rows leave no more. The range needs a fix of our own
-(`ui_svc_aprs_range_at`); without one the coordinates are shown alone. The popup is news, not a fault: it uses the same
-frame color for every position.
+`ui_app_tick` clears the state when its time is up. The layout, top to bottom: a strip with the source and the
+callsign, the callsign large, the source again, the distance (`sb_range_short`, no compass point), the way as a
+translated word and its bearing (`sb_compass_word` + the degrees), then the two coordinates (`sb_coord`, a hemisphere
+letter after each). On a panel 160 px wide and up a compass rose sits at the right of the middle block (rim, half ring,
+the four cardinal ticks, "N", and a needle toward the bearing), its radius from the height left and capped at a third
+of the panel. On a 128 px panel there is no rose and no second callsign line (the strip has it), the distance and the
+way drop a size, and both coordinates share one line at four decimals: 64 rows leave no more.
+
+**The source is the mode it came from**: `APRS` for a packet on RF, `DMR` for a caller's GPS Info — a position panel
+that said APRS on a DMR channel named a frequency the radio was not on. Both are the same panel otherwise, and
+`ui_draw_station_position` draws it on demand for a station's own page, which learns the source from the station's
+`text` (`"DMR"`, what `aprs_dmr_heard` writes).
+
+The range needs a fix of our own (`ui_svc_aprs_range_at`). Without one the distance and the way are replaced by
+`No fix: no range` in the warning color, and the rose is a bare circle with no needle: leaving them out read as if the
+station had no range. The popup is news, not a fault: it uses the same frame color for every position.
 
 After it goes the same facts stay in Tools > APRS > Stations heard, whose detail page already carries the range, the
 bearing and the age.
