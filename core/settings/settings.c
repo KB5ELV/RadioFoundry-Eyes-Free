@@ -28,7 +28,7 @@ _Static_assert(SETTINGS_PAGES <= SETTINGS_PAGES_MAX, "settings_t outgrew its pag
 _Static_assert(sizeof(settings_t) % 4 == 0, "settings_t has tail padding");
 _Static_assert(offsetof(settings_t, dual_b) == SETTINGS_PAGE_BYTES, "page 1 starts at its first field");
 _Static_assert(offsetof(settings_t, ref_trim_ppb) % 2 == 0, "ref_trim_ppb is aligned");
-_Static_assert(sizeof(settings_t) == 456, "settings_t changed size: update docs/spec/settings-store.md 3 and this");
+_Static_assert(sizeof(settings_t) == 464, "settings_t changed size: update docs/spec/settings-store.md 3 and this");
 
 static settings_t live;			// under the quick lock
 static settings_t saved;		// what the newest record holds (or the defaults)
@@ -68,6 +68,9 @@ void settings_defaults(settings_t *s)
 	// every Fusion channel's own, since radio_ysf.c reads any value <= 99 as set
 	s->ysf_tx_dgid = SETTINGS_UNSET8;
 	s->ysf_rx_dgid = SETTINGS_UNSET8;
+	// The destination stays the record's until one is typed here: spaces are what an older record reads, and a
+	// zeroed block would be a call to everyone overriding every Fusion channel's own
+	memset(s->ysf_dest, ' ', sizeof s->ysf_dest);
 	s->power_levels = board.power_count;
 }
 

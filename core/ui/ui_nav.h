@@ -18,6 +18,7 @@ typedef enum {
 	SCR_HOME, SCR_QUICK, SCR_HUB, SCR_FIND, SCR_ACTIONS, SCR_CONTACTS, SCR_MESSAGES, SCR_MESSAGE, SCR_COMPOSE,
 	SCR_RECENT, SCR_ZONES, SCR_ZONE, SCR_TOOLS, SCR_SETTINGS, SCR_GROUP, SCR_PICKER, SCR_INFO, SCR_CONFIRM,
 	SCR_DIAG, SCR_EMERGENCY, SCR_INCOMING_CALL, SCR_SCAN, SCR_ROAM, SCR_APRS, SCR_APRS_HEARD, SCR_FIXED_POS, SCR_ABOUT,
+	SCR_RADAR,			// the stations heard, as a north-up rose (CONFIG_APRS_RX; the GPS screen's own arc, ui_radar.c)
 	SCR_VOLUME,			// the volume editor (VOL key, radios without a knob)
 	SCR_CHANNELS, SCR_CHANNEL,	// every codeplug channel by number; one channel's settings (arg = its number)
 	SCR_CRASH,			// the crash log's record (arg 1: the prompt after the restart; CONFIG_CRASH_SCREEN)
@@ -48,6 +49,9 @@ typedef enum {
 	SCR_SIG_CHAIN,			// Settings > Signaling tones: one event's five steps (arg = sig_event_t)
 	SCR_DSTAR,			// D-STAR: UR and its shortcuts, the station (ui_dstar.c)
 	SCR_DSTAR_TEXT,			// its text editor (a reflector, MY, the suffix, the message)
+#if CONFIG_YSF
+	SCR_YSF_DEST,			// Fusion's Room tile: the destination callsign the radio calls (ui_app.c's quick tile)
+#endif
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -170,6 +174,10 @@ void item_num_set(ui_item_t *it, uint16_t n);
 // The text editor (the keypad's letters) on target, at most max characters, done called once the text is kept
 // (ui_menus.c; D-STAR's fields). A radio built without any text entry says so instead
 void ui_text_field(char *target, uint8_t max, void (*done)(void));
+#if CONFIG_YSF
+// The same for a callsign field (Fusion's Room tile): the text is upper-cased, a callsign's characters only
+void ui_text_callsign(char *target, uint8_t max, void (*done)(void));
+#endif
 
 
 #if CONFIG_DUAL_WATCH

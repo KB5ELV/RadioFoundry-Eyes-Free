@@ -204,9 +204,10 @@
 #define CONFIG_FONT_BIG			CONFIG_FONT_AA
 #endif
 // Languages the radio can show besides English (core/ui/lang/<code>.po, docs/dev/translating.md): one switch each.
-// CONFIG_LANG_ANY: at least one is built (the translation lookup, the Latin-1 glyphs); add each new switch to it
+// CONFIG_LANG_ANY: at least one is built (the translation lookup, the Latin-1 glyphs); add each new switch to it.
+// All off by default, as config/features.mk has them: a build carries English and the languages its radio's users read
 #ifndef CONFIG_LANG_ES
-#define CONFIG_LANG_ES			1
+#define CONFIG_LANG_ES			0
 #endif
 #ifndef CONFIG_LANG_IT
 #define CONFIG_LANG_IT			0
@@ -346,7 +347,7 @@
 #define CONFIG_WATCHDOG			1
 #endif
 #ifndef CONFIG_SUPPORT_INFO
-#define CONFIG_SUPPORT_INFO		1
+#define CONFIG_SUPPORT_INFO		0
 #endif
 #ifndef CONFIG_FAULT_TRACE
 #define CONFIG_FAULT_TRACE		1

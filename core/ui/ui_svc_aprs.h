@@ -19,6 +19,8 @@ uint8_t ui_svc_aprs_msg_count(void);
 bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read);
 bool ui_svc_aprs_msg_delete(uint8_t i);
 uint8_t ui_svc_aprs_station_count(void);
+// The APRS frequency whose packets are heard (0 when none): a channel there gives its # key to the station list
+uint32_t ui_svc_aprs_heard_hz(void);
 bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out);
 bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out);
 // How far and which way a heard station is from our position (position_now, as the beacons and DMR GPS Info use

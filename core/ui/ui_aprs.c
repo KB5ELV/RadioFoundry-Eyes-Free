@@ -34,17 +34,18 @@ WEAK bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
 }
 WEAK bool ui_svc_aprs_msg_delete(uint8_t i) { (void)i; return false; }
 WEAK uint8_t ui_svc_aprs_station_count(void) { return 0; }
+WEAK uint32_t ui_svc_aprs_heard_hz(void) { return 0u; }
 WEAK bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out) { (void)i; (void)out; return false; }
 WEAK bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out) { (void)call; (void)out; return false; }
 WEAK bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg) { (void)s; (void)m; (void)deg; return false; }
 
-enum { AP_SEND, AP_AUTO, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_PTT, AP_SMART, AP_VIA, AP_KISS, AP_HEARD,
-       AP_MUTE, AP_COUNT };
+enum { AP_SEND, AP_MODE, AP_FREQ, AP_POWER, AP_PATH, AP_SSID, AP_INTERVAL, AP_PTT, AP_SMART, AP_VIA, AP_KISS,
+       AP_HEARD, AP_MUTE, AP_COUNT };
 
 // The rows this build shows, in order: the packet rows (SSID too) only with the AX.25 backend (CONFIG_APRS_AFSK),
 // "Send via" only when there is a choice (both backends built)
 static const uint8_t rows[] = {
-	AP_SEND, AP_AUTO,
+	AP_SEND, AP_MODE,
 #if CONFIG_APRS_AFSK
 	AP_FREQ, AP_POWER, AP_PATH,
 #endif
@@ -71,10 +72,50 @@ static bool rf_only(const aprs_cfg_t *c)
 	return !CONFIG_APRS_DMR || c->via == APRS_VIA_RF;
 }
 
+// How our position goes out (the Send mode row). The engine has two switches, tx_on (beacons on at all) and after_ptt
+// (the PTT trigger), plus the rate rows; the three modes are what they add up to, so a settings block written before
+// this row reads as the mode it behaves like. "PTT" turns every periodic trigger off, leaving the transmission's own;
+// "Auto" needs a rate to count from, so it starts at the default interval when none is set
+enum { APRS_SEND_OFF, APRS_SEND_PTT, APRS_SEND_AUTO, APRS_SEND_COUNT };
+
+static uint8_t send_mode(const aprs_cfg_t *c)
+{
+	if (!c->tx_on) {
+		return APRS_SEND_OFF;
+	}
+	return c->after_ptt && c->interval_s == 0 && !c->smart && c->distance_m == 0 ? APRS_SEND_PTT : APRS_SEND_AUTO;
+}
+
+static void set_send_mode(aprs_cfg_t *c, uint8_t mode)
+{
+	switch (mode) {
+	case APRS_SEND_OFF:
+		c->tx_on = false;
+		c->after_ptt = false;
+		break;
+	case APRS_SEND_PTT:
+		c->tx_on = true;
+		c->after_ptt = true;
+		c->interval_s = 0;	// the PTT trigger only: no periodic beacon
+		c->smart = false;
+		c->distance_m = 0;
+		c->boot = false;
+		break;
+	default:	// APRS_SEND_AUTO
+		c->tx_on = true;
+		if (c->interval_s == 0 && !c->smart && c->distance_m == 0) {
+			c->interval_s = APRS_INTERVAL_DEFAULT;
+		}
+		break;
+	}
+}
+
 static const uint16_t intervals[] = { 0, 60, 120, 300, 600, 1800 };
 static const tr_id_t interval_names[] = { TRN(VALUE_OFF, "Off"), TRN(VALUE_1_MIN, "1 min"), TRN(VALUE_2_MIN, "2 min"),
 	TRN(VALUE_5_MIN, "5 min"), TRN(VALUE_10_MIN, "10 min"), TRN(VALUE_30_MIN, "30 min") };
 #define N_INTERVALS	(sizeof(intervals) / sizeof(intervals[0]))
+static const tr_id_t mode_names[APRS_SEND_COUNT] = { TRN(VALUE_OFF, "Off"),
+	TRN(APRS_VALUE_SEND_PTT, "PTT"), TRN(APRS_VALUE_SEND_AUTO, "Auto") };
 // aprs_path_t order; the text is aprs_path_text()'s, kept here so the page builds without APRS (the simulator)
 static const tr_id_t path_names[APRS_PATH_COUNT] = { TRN(VALUE_NONE, "None"), TRX(APRS_VALUE_WIDE1_1, "WIDE1-1"),
 	TRX(APRS_VALUE_WIDE1_1_WIDE2_1, "WIDE1-1,WIDE2-1"), TRX(APRS_VALUE_WIDE2_1, "WIDE2-1"),
@@ -165,7 +206,7 @@ static uint8_t interval_index(uint16_t s)
 static void aprs_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t names[] = { TRN(APRS_ROW_SEND_NOW, "Send position now"),
-		TRN(APRS_LABEL_BEACONS, "Automatic beacons"), TRN(APRS_LABEL_FREQUENCY, "Frequency"),
+		TRN(APRS_LABEL_SEND_MODE, "Send mode"), TRN(APRS_LABEL_FREQUENCY, "Frequency"),
 		TRN(LABEL_POWER, "Power"), TRN(APRS_LABEL_PATH, "Path"), TRX(APRS_LABEL_SSID, "SSID"),
 		TRN(APRS_LABEL_INTERVAL, "Interval"),
 		TRN(APRS_LABEL_AFTER_PTT, "Position after PTT"),
@@ -196,7 +237,7 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 			it->flags |= UI_ITEM_DIM;
 		}
 		break;
-	case AP_AUTO: sb_str(&b, c.tx_on ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
+	case AP_MODE: sb_str(&b, tr(mode_names[send_mode(&c)])); break;
 	case AP_FREQ:
 		if (board.afsk == NULL && !CONFIG_APRS_RX) {
 			it->flags |= UI_ITEM_DIM;	// no APRS on RF here
@@ -228,9 +269,22 @@ static void aprs_item(uint16_t i, ui_item_t *it)
 			sb_u32(&b, c.ssid, 1);
 		}
 		break;
-	case AP_INTERVAL: sb_str(&b, tr(interval_names[interval_index(c.interval_s)])); break;
-	case AP_PTT: sb_str(&b, c.after_ptt ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
-	case AP_SMART: sb_str(&b, c.smart ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
+	// The rate rows belong to Auto: with the mode on Off or PTT nothing periodic is sent, and a row that changes
+	// nothing would read as if it did
+	case AP_INTERVAL:
+	case AP_PTT:
+	case AP_SMART:
+		if (send_mode(&c) != APRS_SEND_AUTO) {
+			it->flags |= UI_ITEM_DIM;
+		}
+		if (i == AP_INTERVAL) {
+			sb_str(&b, tr(interval_names[interval_index(c.interval_s)]));
+		} else if (i == AP_PTT) {
+			sb_str(&b, c.after_ptt ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		} else {
+			sb_str(&b, c.smart ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+		}
+		break;
 	case AP_VIA: sb_str(&b, tr(via_names[c.via < APRS_VIA_COUNT ? c.via : 0])); break;
 	case AP_KISS: sb_str(&b, c.kiss ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
 	case AP_MUTE: sb_str(&b, c.mute ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off")); break;
@@ -264,10 +318,12 @@ static void aprs_select(uint16_t i, bool hold)
 				TR(APRS_TOAST_CANT_SEND_NOW, "Can't send now"));
 		}
 		return;
-	case AP_AUTO:
-		c.tx_on = !c.tx_on;
-		ui_toast(c.tx_on ? TR(APRS_TOAST_BEACONS_ON, "Beacons on") : TR(APRS_TOAST_BEACONS_OFF, "Beacons off"));
+	case AP_MODE: {
+		uint8_t m = (uint8_t)((send_mode(&c) + 1u) % APRS_SEND_COUNT);
+		set_send_mode(&c, m);
+		ui_toast(m == APRS_SEND_OFF ? TR(APRS_TOAST_BEACONS_OFF, "Beacons off") : tr(mode_names[m]));
 		break;
+	}
 	case AP_FREQ:
 		if (board.afsk == NULL && !CONFIG_APRS_RX) {
 			return;
@@ -295,9 +351,21 @@ static void aprs_select(uint16_t i, bool hold)
 		}
 		c.ssid = (uint8_t)((c.ssid + (hold ? 15u : 1u)) % 16u);	// 0-15, wrapping; hold steps back
 		break;
-	case AP_INTERVAL: c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS]; break;
-	case AP_PTT: c.after_ptt = !c.after_ptt; break;
-	case AP_SMART: c.smart = !c.smart; break;
+	// Auto's rows (they are dimmed in the other two modes): a change here would not send anything
+	case AP_INTERVAL:
+	case AP_PTT:
+	case AP_SMART:
+		if (send_mode(&c) != APRS_SEND_AUTO) {
+			return;
+		}
+		if (i == AP_INTERVAL) {
+			c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS];
+		} else if (i == AP_PTT) {
+			c.after_ptt = !c.after_ptt;
+		} else {
+			c.smart = !c.smart;
+		}
+		break;
 	case AP_VIA: c.via = (uint8_t)((c.via + 1u) % APRS_VIA_COUNT); break;
 	case AP_KISS: c.kiss = !c.kiss; break;
 	case AP_MUTE: c.mute = !c.mute; break;
@@ -366,9 +434,20 @@ static void heard_item(uint16_t i, ui_item_t *it)
 	}
 }
 
+// # on the heard list: the same stations as a rose, north up (ui_radar.c). A station too close to another to tell
+// apart as a dot is still a row here, so the list keeps a way back
+static bool heard_key(const input_event_t *ev)
+{
+	if (ev->action == ACT_CONTEXT && ev->gesture == GESTURE_PRESS) {
+		ui_push(SCR_RADAR, 0);
+		return true;
+	}
+	return false;
+}
+
 const ui_scr_def_t ui_aprs_heard_screen = {
 	.name = "aprs-heard", .flags = SF_LIST | SF_FIELD, .prefix = TRN(APRS_TITLE_HEARD, "Heard"),
-	.hint = TRN(HINT_BACK, "Back"),
+	.hint = TRN(APRS_HEARD_HINT, "# radar  Back"), .key = heard_key,
 	.empty = TRN(APRS_EMPTY_NOTHING_HEARD, "Nothing heard yet"),
 	.count = heard_count, .item = heard_item, .select = heard_select,
 };

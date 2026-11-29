@@ -274,7 +274,10 @@ typedef struct {
 	// station is. 0xFF (an older record reads it) = the record's; anything else 0-99 is this radio's
 	uint8_t ysf_tx_dgid;
 	uint8_t ysf_rx_dgid;
-	uint8_t ysf_reserved;		// 0; keeps settings_t a multiple of 4 with no tail padding
+	// Fusion's destination (the Room tile, the CSD's destination callsign): this radio's own over the codeplug
+	// record's, as the DG-IDs are. All spaces (an older record reads it) = the record's; else the callsign sent,
+	// spaces padded, "ALL" for a call to everyone
+	char ysf_dest[10];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size

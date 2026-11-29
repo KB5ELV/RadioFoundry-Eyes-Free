@@ -157,6 +157,24 @@ bool ui_svc_ysf_dgid(uint8_t dgid)
 	radio_req_reload();	// the mode takes the new ID at its next start
 	return true;
 }
+
+// Fusion's destination (the Room tile): the callsign this radio calls, over the codeplug record's. Empty (or all
+// spaces) clears it back to the record's. The characters are the ones a callsign field keeps; a longer one is cut
+bool ui_svc_ysf_dest(const char *dest)
+{
+	settings_t *st = settings_begin();
+	memset(st->ysf_dest, ' ', sizeof st->ysf_dest);
+	uint8_t n = 0;
+	for (const char *p = dest != NULL ? dest : ""; *p != '\0' && n < sizeof st->ysf_dest; p++) {
+		char c = *p >= 'a' && *p <= 'z' ? (char)(*p - 'a' + 'A') : *p;
+		if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == '-') {
+			st->ysf_dest[n++] = c;
+		}
+	}
+	settings_end(hal_millis());
+	radio_req_reload();	// the mode takes the new destination at its next start
+	return true;
+}
 #endif
 
 bool ui_svc_vfo_sfr(uint8_t a)

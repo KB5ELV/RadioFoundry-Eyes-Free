@@ -719,7 +719,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # the long-press rules; uiSim renders screens to PNG (make ui-gallery: docs/ux/screens/, contact sheets in
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
-UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
+UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_radar.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -1640,19 +1640,22 @@ YSFRT   := $(YSFCP) ysfRadioSeam.c $(CORE)/radio/radio_mode_ram.c $(CORE)/radio/
            $(CORE)/ysf/ysf_air.c $(CORE)/air/air_framer.c \
            $(CORE)/dmr/ambe/ambeFec.c $(CORE)/radio/radio_ysf_vw.c $(CORE)/radio/mic_gain.c $(MBE)
 
-# CONFIG_YSF_AIR: the chip's air route (ysf-modem.md 1.7), which test_air_transmit and test_air_receive run
-ysfRadioTest: ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfRadioTest.c $(YSFRT) -lm
+# CONFIG_YSF_AIR: the chip's air route (ysf-modem.md 1.7), which test_air_transmit, test_air_receive and the end tone's
+# test run. DMR's ambeVoice.c is linked, not the stand-in: the end tone on that route is a request the vocoder answers
+# (test_air_end_tone), and the tone's generator is in beep.c
+YSFTONEDEP := $(CORE)/dmr/ambe/ambeVoice.c $(CORE)/radio/sigtone.c $(CORE)/radio/beep.c
+ysfRadioTest: ysfRadioTest.c $(YSFRT) $(YSFTONEDEP) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -o $@ ysfRadioTest.c $(YSFRT) $(YSFTONEDEP) -lm
 
 # Fusion's Voice FR in the radio core (radio_ysf_vw.c): ysfRadioTest's fake board, VW received, mixed with DN, sent
 TESTS   += ysfVwRadioTest
-ysfVwRadioTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
+ysfVwRadioTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(YSFTONEDEP) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -o $@ ysfVwRadioTest.c $(YSFRT) $(YSFTONEDEP) -lm
 
 # The same on a platform whose vocoder lends nothing: VW's codec memory in the mode area (radio_ysf.h)
 TESTS   += ysfVwRadioAreaTest
-ysfVwRadioAreaTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
-	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -DRADIO_YSF_TONE_STANDIN=1 -o $@ ysfVwRadioTest.c $(YSFRT) -lm
+ysfVwRadioAreaTest: ysfVwRadioTest.c ysfRadioTest.c $(YSFRT) $(YSFTONEDEP) $(CORE)/radio/radio_ysf.c $(wildcard $(CORE)/radio/radio_ysf*.h $(CORE)/ysf/*.h $(CORE)/mbe/*.h)
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_YSF=1 -DCONFIG_YSF_AIR=1 -o $@ ysfVwRadioTest.c $(YSFRT) $(YSFTONEDEP) -lm
 
 run: run-ysfcp
 run-ysfcp: ysfCodeplugTest ysfCodeplugOffTest ysfRadioTest ysfVwRadioTest ysfVwRadioAreaTest
@@ -2073,7 +2076,7 @@ RCMODES := $(sort $(RCORE) $(CORE)/radio/radio_dstar.c $(CORE)/radio/radio_ysf.c
 radioCoreTestModes: $(RCMODES) $(wildcard $(CORE)/radio/*.h $(CORE)/dstar/*.h $(CORE)/ysf/*.h $(CORE)/dmr/call/*.h) \
                     $(CORE)/dmr/dmrDataService.h $(CORE)/ui/ui_svc.h $(ROOT)/hal/hal_audio_tap.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -Wshadow -I. -DDMR_RX_TRACE=0 -DCONFIG_DMR_IP_GATEWAY=0 -DCONFIG_SFR=1 -DCONFIG_APRS=0 \
-		-DCONFIG_DSTAR=1 -DCONFIG_YSF=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -DRADIO_YSF_TONE_STANDIN=1 -o $@ $(RCMODES) -lm
+		-DCONFIG_DSTAR=1 -DCONFIG_YSF=1 -DHAL_VOCODER_LEND_BYTES=0x1C00 -o $@ $(RCMODES) -lm
 run: run-modes
 run-modes: radioCoreTestModes
 	./radioCoreTestModes

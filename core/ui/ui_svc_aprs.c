@@ -87,6 +87,12 @@ uint8_t ui_svc_aprs_station_count(void)
 	return aprs_station_count();
 }
 
+// The frequency whose packets are heard (aprs_mute_hz): a channel on it sends the # key to the station list
+uint32_t ui_svc_aprs_heard_hz(void)
+{
+	return aprs_mute_hz();
+}
+
 bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out)
 {
 	return aprs_station(i, out);

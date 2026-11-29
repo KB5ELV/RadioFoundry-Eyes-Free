@@ -586,6 +586,8 @@ bool ui_svc_aprs_send_now(void)
 	return true;
 }
 uint8_t ui_svc_aprs_station_count(void) { return aprs_sim.off || aprs_sim.evicted ? 0 : 2; }
+// The APRS frequency the stations were heard on (aprs_mute_hz on the radio): a channel there gives # to the list
+uint32_t ui_svc_aprs_heard_hz(void) { return aprs_sim.off ? 0u : 144390000u; }
 bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out)
 {
 	static const char *const calls[] = { "Q4WABC-15", "QJ4XYZ" };	// the longest call there is, and one without a position
@@ -2127,6 +2129,22 @@ bool ui_svc_ysf_dgid(uint8_t dgid)
 	changed();
 	return true;
 }
+
+bool ui_svc_ysf_dest(const char *dest)
+{
+	// The real one keeps a callsign field's characters and pads it, then the mode reads it back: the view is what the
+	// tile shows, so the simulator does the same here
+	memset(view.ysf.tx_dest, 0, sizeof view.ysf.tx_dest);
+	uint8_t n = 0;
+	for (const char *p = dest != NULL ? dest : ""; *p != '\0' && n < YSF_CALLSIGN_LEN; p++) {
+		char c = *p >= 'a' && *p <= 'z' ? (char)(*p - 'a' + 'A') : *p;
+		if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == '-') {
+			view.ysf.tx_dest[n++] = c;
+		}
+	}
+	changed();
+	return true;
+}
 #endif
 bool ui_svc_dmr_color_code(uint8_t cc)
 {
@@ -3272,6 +3290,11 @@ static bool check(const char *kv, char *err, size_t len)
 	else if (strcmp(key, "crash_sends") == 0) snprintf(got, sizeof got, "%u", crash_sim.sends);
 	else if (strcmp(key, "crash_seen") == 0) snprintf(got, sizeof got, "%u", crash_sim.seen);
 	else if (strcmp(key, "crash_have") == 0) snprintf(got, sizeof got, "%u", crash_sim.have);
+#if CONFIG_YSF
+	// The Fusion channel's destination as the tile and the air see it (the Room tile's edit)
+	else if (strcmp(key, "ysf_dest") == 0)
+		snprintf(got, sizeof got, "%s", view.ysf.tx_dest[0] != 0 ? view.ysf.tx_dest : "");
+#endif
 	else if (strcmp(key, "aprs_auto") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.tx_on);
 	else if (strcmp(key, "aprs_region") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.region);
 	else if (strcmp(key, "aprs_interval") == 0) snprintf(got, sizeof got, "%u", aprs_sim.cfg.interval_s);
@@ -3790,7 +3813,9 @@ static bool run_token(char *t, char *err, size_t len)
 #if CONFIG_YSF
 	if (strcmp(t, "ysf") == 0 || strcmp(t, "ysfnocall") == 0) {
 		view.ch.kind = CODEPLUG_KIND_YSF;
-		view.ch.mode = RADIO_MODE_FM;
+		// A Fusion channel runs in its own mode (radio_sm.c load_channel sets it): the quick tiles and the Room tile
+		// ask for RADIO_MODE_YSF, as the radio's do
+		view.ch.mode = RADIO_MODE_YSF;
 		view.ch.bw = RADIO_BW_25K;
 		view.ch.rx_tone = view.ch.tx_tone = (subtone_t){ TONE_NONE, 0 };
 		memset(&view.ysf, 0, sizeof view.ysf);
@@ -3805,6 +3830,17 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "ysfvw") == 0) {	// the channel sends Voice FR
 		view.ysf.tx_vw = true;
+		changed();
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "ysfdest") == 0 && arg != NULL) {	// the Room tile's callsign, as the text page keeps it
+		ui_svc_ysf_dest(arg);
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "aprsfreq") == 0) {	// the channel is on the APRS frequency: its # key reaches the station list
+		view.ch.rx_hz = view.ch.tx_hz = ui_svc_aprs_heard_hz();
 		changed();
 		advance(100);
 		return true;
@@ -3935,6 +3971,10 @@ static bool run_token(char *t, char *err, size_t len)
 		}
 		if (strcmp(arg, "custom") == 0)
 			aprs_sim.cfg.freq_hz = 144930000;
+		if (strcmp(arg, "auto") == 0) {	// the periodic beacon mode, so the rate rows act on it
+			aprs_sim.cfg.tx_on = true;
+			aprs_sim.cfg.interval_s = APRS_INTERVAL_DEFAULT;
+		}
 		return true;
 	}
 	if (strcmp(t, "crash") == 0 && arg != NULL) {	// crash:on, crash:ask, crash:auto (see crash_sim)

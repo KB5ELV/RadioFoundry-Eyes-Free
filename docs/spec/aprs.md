@@ -408,7 +408,7 @@ in the radio's own APRS-IS client (`CONFIG_NET_APRSIS`, `tcp-services.md` 7), wh
 
 Tools > APRS (`ui_aprs.c`): the body shows the callsign and frequency, why nothing can be sent (no callsign, no
 frequency, not amateur, no AFSK), the position and its source, the next beacon and the count sent. Rows: Send
-position now, Automatic beacons, Frequency (region: N America 144.390, Europe 144.800, Australia 145.175, New Zealand
+position now, Send mode (Off, PTT, Auto), Frequency (region: N America 144.390, Europe 144.800, Australia 145.175, New Zealand
 144.575, Japan 144.660, China 144.640, Custom), Power (As channel, then each of the board's levels), Path (the
 digipeater path of RF packets: None, WIDE1-1, WIDE1-1,WIDE2-1, WIDE2-1, WIDE2-2; OK steps to the next and WIDE2-2
 wraps to None), Interval (Off, 1, 2, 5, 10, 30 min), SmartBeaconing, Send via (AFSK, DMR, Both), KISS on USB, Stations
@@ -419,6 +419,14 @@ position's, `pos_ms`, else the last packet's. An object's or item's position is 
 station's position is dropped at 24 h, `STATION_POS_MS`, so its age never wraps). On a radio without
 `board.afsk`, Power, Path and SSID are dimmed, and so is Frequency unless the build receives APRS. SSID (the last
 row, so the rows above keep their digits): 0-15, OK steps up and wraps 15 to 0, a long OK steps down.
+
+Two ways reach the stations heard without the Tools page: `#` on a channel tuned to the APRS frequency opens the list
+(the caller actions `#` has elsewhere are about a voice call), and a long green key there or `#` on the list opens the
+radar (`ui_radar.c`): the same stations with a position, as a north-up rose, our own position at the center, a ring
+label for the scale (a round distance at or past the farthest), and a dot per station where its bearing and distance put
+it. A station with no position, or a radio with no fix of its own, is not placed; the list keeps the rows either way.
+The radar's distances and bearings are `ui_svc_aprs_range`, so a DMR caller's ETSI GPS Info (which `aprs_dmr_heard`
+puts in the list) shows there too.
 
 The page shows the rows the build has:
 

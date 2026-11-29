@@ -177,8 +177,9 @@ CONFIG_FONT_AA ?= n
 CONFIG_FONT_BIG ?= n
 # Spanish on the radio (Settings > Display > Language; core/ui/lang/es.po, docs/dev/translating.md). About 28 KB with
 # the lookup and the accented letters of every font (7.5 KB), which the first language brings; each further one adds
-# its text only (about 17 KB)
-CONFIG_LANG_ES ?= y
+# its text only (about 17 KB). Off by default: English and the languages a radio's users read are what a build carries,
+# and the accented letters are a switch a board narrow on RAM turns off where its radio needs them (docs/build-config.md)
+CONFIG_LANG_ES ?= n
 # Italian on the radio (core/ui/lang/it.po): off by default, listed dimmed; the web flasher offers it to Italian
 # browsers. About 17 KB with Spanish on
 CONFIG_LANG_IT ?= n
@@ -327,8 +328,9 @@ CONFIG_WATCHDOG ?= y
 # the support info: About shows where the build came from and the radio's hardware identity (chips and their versions
 # where a model has several), and hashes the firmware image so a host can tell one of our images from another; the
 # debug link's SUPPORT command gives the same to the web site's support download (core/support,
-# docs/spec/support-info.md). Read only when asked, never at start-up. Needs nothing else
-CONFIG_SUPPORT_INFO ?= y
+# docs/spec/support-info.md). Read only when asked, never at start-up. Needs nothing else. Off by default: a board with
+# no RAM to spare turns it on where its support flow needs it (docs/build-config.md)
+CONFIG_SUPPORT_INFO ?= n
 # the fault trace: a CPU fault prints its registers on the host UART, three framed lines a second apart, before the
 # restart (core/crash/crash_trace.c, tools/rfoundry_fault_trace.py; docs/spec/crash-log.md 2.3). Only where the host port is
 # a UART the fault handler can drive polled: the HR_C7000 radios (the STM32 radios' config.mk turn it off: USB only).

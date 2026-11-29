@@ -60,6 +60,9 @@
 
 extern const ui_scr_def_t ui_find_screen;
 extern const ui_scr_def_t ui_aprs_screen, ui_aprs_heard_screen, ui_aprs_station_screen;	// ui_aprs.c
+#if CONFIG_APRS_RX
+extern const ui_scr_def_t ui_radar_screen;	// ui_radar.c
+#endif
 extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #if CONFIG_POSITION
 extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
@@ -2168,8 +2171,14 @@ static void text_open(char *target, uint8_t max, uint8_t screen)
 	// A D-STAR field (ui_text_field) may be longer than a name: the slow data message is 20 characters
 	uint8_t cap = screen == SCR_DSTAR_TEXT ? TEXT_FIELD_MAX : CODEPLUG_NAME_LEN;
 	text_max = screen == SCR_MESSAGE_TEXT ? max : (max < cap ? max : cap);
-	// D-STAR's fields are callsigns (a reflector, MY, the suffix) but for the message, the one longer than 8
-	text_prefix = screen == SCR_MESSAGE_TEXT ? TEXT_MESSAGE : screen == SCR_APRS_TO ? TEXT_CALLSIGN :
+	// D-STAR's fields are callsigns (a reflector, MY, the suffix) but for the message, the one longer than 8. Fusion's
+	// Room tile is a callsign too
+#if CONFIG_YSF
+	bool callsign = screen == SCR_APRS_TO || screen == SCR_YSF_DEST;
+#else
+	bool callsign = screen == SCR_APRS_TO;
+#endif
+	text_prefix = screen == SCR_MESSAGE_TEXT ? TEXT_MESSAGE : callsign ? TEXT_CALLSIGN :
 		screen == SCR_DSTAR_TEXT ? (max > 8 ? TEXT_MESSAGE : TEXT_CALLSIGN) : TEXT_NAME;
 #if CONFIG_SATELLITE_TLE
 	if (screen == SCR_SATELLITE_TEXT) {
@@ -2185,6 +2194,15 @@ static void text_open(char *target, uint8_t max, uint8_t screen)
 void ui_text_field(char *target, uint8_t max, void (*done)(void))
 {
 	text_open(target, max, SCR_DSTAR_TEXT);
+	text_done = done;
+}
+#endif
+
+#if CONFIG_YSF
+// Fusion's Room tile: a callsign typed on the text page, the caller told when it is in (ui_app.c's quick tile)
+void ui_text_callsign(char *target, uint8_t max, void (*done)(void))
+{
+	text_open(target, max, SCR_YSF_DEST);
 	text_done = done;
 }
 #endif
@@ -2599,6 +2617,12 @@ static const ui_scr_def_t satellite_text_screen = {
 #if CONFIG_APRS_AFSK
 static const ui_scr_def_t aprs_to_screen = {
 	.name = "aprs-to", .flags = 0, .key = text_key_fn, .enter = text_enter, .draw = text_draw,
+};
+#endif
+
+#if CONFIG_YSF
+static const ui_scr_def_t ysf_dest_screen = {
+	.name = "ysf-dest", .flags = 0, .key = text_key_fn, .enter = text_enter, .draw = text_draw,
 };
 #endif
 
@@ -5730,6 +5754,12 @@ static void about_support(sbuf_t *b)
 		sb_chr(b, '\n');
 	}
 }
+#else
+// Nothing to hash: About draws once and stays (ui_app.c asks every window)
+bool ui_about_busy(void)
+{
+	return false;
+}
 #endif
 
 static const char *about_text(void)
@@ -8409,6 +8439,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_DIAG] = &diag_screen, [SCR_EMERGENCY] = &emergency_screen, [SCR_SCAN] = &scan_screen,
 	[SCR_ROAM] = &roam_screen, [SCR_APRS] = &ui_aprs_screen, [SCR_APRS_HEARD] = &ui_aprs_heard_screen,
 	[SCR_APRS_STATION] = &ui_aprs_station_screen,
+#if CONFIG_APRS_RX
+	[SCR_RADAR] = &ui_radar_screen,
+#endif
 	[SCR_ABOUT] = &about_screen,
 #if CONFIG_POSITION
 	[SCR_FIXED_POS] = &ui_fixed_pos_screen,
@@ -8430,6 +8463,9 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 #endif
 #if CONFIG_APRS_AFSK
 	[SCR_APRS_TO] = &aprs_to_screen,
+#endif
+#if CONFIG_YSF
+	[SCR_YSF_DEST] = &ysf_dest_screen,
 #endif
 #if CONFIG_DMR_SMS || CONFIG_APRS_AFSK
 	[SCR_MESSAGE_TEXT] = &message_text_screen,

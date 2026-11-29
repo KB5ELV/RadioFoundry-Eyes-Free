@@ -21,6 +21,9 @@
 #include "ui_screens.h"		// ui_layout_init: a line of Chinese needs a taller font
 #include "fmt.h"
 #include "i18n.h"
+#if CONFIG_YSF
+#include "ysf/ysf_frame.h"	// YSF_CALLSIGN_LEN: the Room tile's field
+#endif
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
@@ -1201,6 +1204,15 @@ bool ui_home_key(const input_event_t *ev)
 	}
 	if (ev->gesture == GESTURE_LONG) {
 		if (ev->action == ACT_SELECT) {
+#if CONFIG_APRS_RX
+			// Long green on the APRS frequency: the stations heard as a rose (ui_radar.c). Everywhere else the long
+			// press keeps its own meaning (QUICK on a few-key board, the channel save)
+			if (ui_svc_aprs_heard_hz() != 0 && view->ch.rx_hz == ui_svc_aprs_heard_hz() &&
+			    ui_svc_aprs_station_count() != 0) {
+				ui_push(SCR_RADAR, 0);
+				return true;
+			}
+#endif
 			if (!has_quick_key)
 				ui_push(SCR_QUICK, 0);	// few-key boards: long SELECT is QUICK
 			else
@@ -1267,6 +1279,13 @@ bool ui_home_key(const input_event_t *ev)
 			entry_commit();		// # tunes the typed frequency, like OK
 		else if (ui_st.scanning)
 			ui_push(SCR_SCAN, 0);	// skip / stay / always skip (task-flows.md 11)
+#if CONFIG_APRS_RX
+		// # on the APRS frequency: what has been heard there (the station list, aprs.md 10). Every other channel keeps
+		// the caller actions
+		else if (ui_svc_aprs_heard_hz() != 0 && view->ch.rx_hz == ui_svc_aprs_heard_hz() &&
+			 ui_svc_aprs_station_count() != 0)
+			ui_push(SCR_APRS_HEARD, 0);
+#endif
 		else
 			open_caller_actions();
 		return true;
@@ -1465,6 +1484,24 @@ void ui_monitor_toggle(void)
 	quick_monitor(view->ch.mode == RADIO_MODE_DMR ? QT_HEAR_ALL : QT_MONITOR);
 }
 
+static void quick_activate(int tile);
+
+#if CONFIG_YSF
+// Fusion's Room tile: the callsign the text page typed, into the radio's settings (over the record's)
+static char room_edit[YSF_CALLSIGN_LEN + 1u];
+
+static void room_kept(void)
+{
+	if (!ui_svc_ysf_dest(room_edit)) {
+		ui_toast(TR(WHY_YSF_NOT_IN_BUILD, "Fusion: not in this build"));
+		return;
+	}
+	// The tile shows what was kept on its next draw; a blip says the page took it
+	ui_toast(room_edit[0] != '\0' ? TR(QUICK_TOAST_ROOM_SET, "Room set") : TR(VALUE_NONE, "None"));
+	ui_dirty();
+}
+#endif
+
 static void quick_activate(int tile)
 {
 	char label[20], value[12];
@@ -1579,6 +1616,11 @@ static void quick_activate(int tile)
 	case QT_DGID:
 		ui_st.dgid_edit = view->ysf.tx_dgid;
 		ui_st.quick_edit = true;
+		break;
+	case QT_ROOM:
+		// The destination is a callsign, not a number: the text page types it, and room_kept writes it to the radio
+		str_copy(room_edit, sizeof room_edit, view->ysf.tx_dest);
+		ui_text_callsign(room_edit, YSF_CALLSIGN_LEN, room_kept);
 		break;
 #endif
 	case QT_POWER: {

@@ -85,6 +85,9 @@ bool ui_svc_vfo_sfr(uint8_t a);
 #if CONFIG_YSF
 // Fusion's DG-ID sent (0-99): the radio's own, over the channel record's
 bool ui_svc_ysf_dgid(uint8_t dgid);
+// Fusion's destination (the Room tile): the callsign this radio calls, over the channel record's. Empty clears it
+// back to the record's. A callsign field's characters only (A-Z 0-9 / -), a longer one cut to the field
+bool ui_svc_ysf_dest(const char *dest);
 #endif
 bool ui_svc_mode(uint8_t mode);			// radio_mode_t: the VFO's mode (a channel's goes through Copy to VFO)
 // A channel mode's name as the screens show it (radio_mode_t). A name, never translated

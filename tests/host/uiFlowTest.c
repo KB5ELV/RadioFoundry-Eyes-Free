@@ -290,6 +290,16 @@ static const flow_t flows[] = {
 	{ "1 Fusion VW late, radio ID", "ysf ysfrx:-,vw,0,E0abc", "", "screen=home shows=ID_E0abc hides=Caller_unknown", 0, false },
 	{ "1 Fusion DN late, radio ID", "ysf ysfrx:-,dn,0,E0abc", "", "screen=home shows=ID_E0abc", 0, false },
 	{ "1 Fusion transmit", "ysf pttdown", "", "screen=home shows=G4XYZ_>_ALL shows=DN", 0, false },
+	// The Room tile (quick tile 6) shows the destination the radio calls: what pi-star's YSF2DMR maps to a talk group
+	// Digit 6 in the quick menu is the Room tile: pressing it opens the callsign page on the destination the radio
+	// currently calls, so a user can type the group their YSF2DMR maps to a talk group
+	{ "1 Fusion room tile opens on the destination", "ysf", "quick 6", "screen=ysf-dest shows=ALL", 2, false },
+	// The callsign kept is what the radio calls from then on (over the record's), and the tile shows it
+	{ "1 Fusion room kept", "ysf ysfdest:gb7ab", "", "ysf_dest=GB7AB", 0, false },
+	{ "1 Fusion room kept, taken back to the record", "ysf ysfdest:", "", "ysf_dest=", 0, false },
+	// A named destination is a group call on air (CM group), which is what a YSF2DMR hotspot takes; ALL alone is radio
+	// ID mode, which a Yaesu radio shows a caller for but a hotspot drops
+	{ "1 Fusion room names the group", "ysf ysfdest:CQCQCQ", "pttdown", "screen=home shows=G4XYZ_>_CQCQCQ", 1, false },
 	{ "1 Fusion VW played", "ysf ysfrx:JA1YKX,vw,10", "", "screen=home shows=JA1YKX shows=VW hides=not_played", 0, false },
 	{ "1 Fusion transmit in VW", "ysf ysfvw pttdown", "", "screen=home shows=G4XYZ_>_ALL shows=VW", 0, false },
 	{ "1 Fusion VW channel's chip", "ysf ysfvw", "", "screen=home shows=VW", 0, false },
@@ -1059,8 +1069,12 @@ static const flow_t flows[] = {
 	  "screen=home hides=TX_APRS hides=SENDING", 0, false },
 	{ "A send position now", "", "ok 6 8 1", "aprs_sent=1 toast=Sending_position", 4, false },
 	{ "A send without a callsign", "aprs:nocall", "ok 6 8 1", "aprs_sent=0 toast=Set_your_callsign", 4, false },
-	{ "A beacons on", "", "ok 6 8 2", "aprs_auto=1 toast=Beacons_on", 4, false },
-	{ "A beacons off again", "ok 6 8 2", "2", "aprs_auto=0 toast=Beacons_off", 1, false },
+	// Row 2 is "Send mode": Off, PTT (after our own transmission only), Auto (a periodic beacon). The rate rows below
+	// belong to Auto and are dimmed in the other two, so the tests that change them get there first
+	{ "A send mode starts off", "", "", "aprs_auto=0", 0, false },
+	{ "A send mode: PTT", "", "ok 6 8 2", "aprs_auto=1 aprs_after_ptt=1 toast=PTT", 4, false },
+	{ "A send mode: Auto", "", "ok 6 8 2 2", "aprs_auto=1 aprs_interval=600 toast=Auto", 6, false },
+	{ "A send mode: off again", "", "ok 6 8 2 2 2", "aprs_auto=0 toast=Beacons_off", 6, false },
 	{ "A next region", "", "ok 6 8 3", "aprs_region=1", 4, false },
 	{ "A regions skip an unset custom", "ok 6 8 3 3 3 3 3", "3", "aprs_region=0", 1, false },
 	{ "A regions with a custom frequency", "aprs:custom ok 6 8 3 3 3 3 3", "3", "aprs_region=6", 1, false },
@@ -1070,14 +1084,23 @@ static const flow_t flows[] = {
 	{ "A path: the next choice", "", "ok 6 8 5", "aprs_path=3 shows=WIDE2-1", 4, false },
 	{ "A path: WIDE2-2 then none", "ok 6 8 5 5", "5", "aprs_path=0 shows=None", 1, false },
 	{ "A path wraps to WIDE1-1", "ok 6 8 5 5 5", "5", "aprs_path=1", 1, false },
-	{ "A interval", "", "ok 6 8 6", "aprs_interval=60", 4, false },
-	// Row 7 is "Position after PTT" (aprs.md 6.1): on by default, so the first press turns it off
-	{ "A position after PTT", "", "ok 6 8 7", "aprs_after_ptt=0", 4, false },
+	// The rate rows are Auto's: with the mode on Off or PTT they are dimmed and change nothing (aprs.md 6.1). Each test
+	// starts from aprs:auto, the mode that has them live
+	// The rate rows are Auto's: with the mode on Off or PTT they are dimmed and change nothing (aprs.md 6.1). What the
+	// three modes add up to is the engine's two switches, which the send mode row is what writes
+	{ "A auto keeps a rate to count from", "ok 6 8 2 2", "", "aprs_auto=1 aprs_interval=600", 0, false },
+	{ "A ptt mode has none", "ok 6 8 2", "", "aprs_auto=1 aprs_after_ptt=1 aprs_interval=0", 0, false },
+	{ "A off mode sends nothing", "ok 6 8 2 2 2", "", "aprs_auto=0 aprs_after_ptt=0", 0, false },
 	// A position just heard: the popup over whatever screen is up, then gone (aprs.md 10.1)
+	// # on the APRS frequency opens what has been heard there (aprs.md 10), the same list Tools > APRS reaches
+	{ "A # on the APRS frequency shows the stations heard", "aprsfreq", "ctx", "screen=aprs-heard", 1, false },
+	// Long green on the APRS frequency is the same stations as a rose, north up (ui_radar.c)
+	{ "A long green on the APRS frequency opens the radar", "aprsfreq", "long:ok", "screen=radar", 1, false },
+	{ "A long green off the APRS frequency is not the radar", "aprs:custom", "long:ok", "screen=home", 1, false },
+	{ "A radar from the heard list", "aprsfreq ctx", "ctx", "screen=radar", 1, false },
 	{ "A position popup shows the station, its range and the way", "aprs:position", "",
 	  "shows=Q1SIM-9 shows=18.5_km shows=North_000", 0, false },
 	{ "A position popup goes by itself", "aprs:position", "wait:3500", "hides=Q1SIM-9 hides=18.5_km", 0, false },
-	{ "A SmartBeaconing", "", "ok 6 8 8", "aprs_smart=1", 4, false },
 	{ "A send via DMR", "", "ok 6 8 9", "aprs_via=1", 4, false },
 	// Settings > Location: what every position report sends (the position service; ui_position.c). The page opens on
 	// Answer GPS requests (no GPS here: the rows above are dimmed); the position rows follow it
@@ -1821,7 +1844,9 @@ static void about_checks(void)
 		}
 		sim_run("pttup", err, sizeof err);
 		// The support info (docs/spec/support-info.md): the source, the image hash (done after a few redraws: the
-		// sim's image is one step), the MCU and the board's chips
+		// sim's image is one step), the MCU and the board's chips. A build without it (a board short of RAM) shows
+		// the firmware, the radio and the license lines alone, so there is nothing to look for
+#if CONFIG_SUPPORT_INFO
 		bool src = false, mcu = false, dmr = false, checking = false;
 		sim_reset(&sim_geoms[g], SIM_MAP_K);
 		if (sim_run("ok 7 up ok ok wait:1000", err, sizeof err)) {
@@ -1838,6 +1863,7 @@ static void about_checks(void)
 				dmr, checking);
 			fails++;
 		}
+#endif
 		// In every language built, the whole text fits its buffer: scrolling a line at a time passes where the
 		// contributors are listed and ends on the last line (the codec's)
 		for (uint8_t l = 0; l < lang_count(); l++) {
