@@ -61,7 +61,7 @@
 extern const ui_scr_def_t ui_find_screen;
 extern const ui_scr_def_t ui_aprs_screen, ui_aprs_heard_screen, ui_aprs_station_screen;	// ui_aprs.c
 #if CONFIG_APRS_RX
-extern const ui_scr_def_t ui_radar_screen;	// ui_radar.c
+extern const ui_scr_def_t ui_aprs_station_pos_screen;	// ui_aprs.c
 #endif
 extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
 #if CONFIG_POSITION
@@ -7211,6 +7211,13 @@ static const set_item_t s_keys[] = {
 };
 static const set_item_t s_my_radio[] = {
 	ACTION(TRN(SET_ROW_DMR_ID_AND_NAME, "DMR ID and name"), "callsign", SA_MY_RADIO),
+#if CONFIG_YSF
+	// Fusion's own identity: the digits a Fusion over carries (the CSD's Rem4), over the codeplug station record's. A
+	// Yaesu radio has one and a hotspot wants it, so it belongs where the DMR ID is. A number row holds an int16_t,
+	// so the range stops at 32767; the codeplug record and the tools still take the last digits of a longer ID
+	NUMBER(TRN(SET_LABEL_YSF_RADIO_ID, "Fusion radio ID"), "callsign station C4FM", UI_SET_YSF_RADIO_ID, 0, 32767, 1,
+		NULL),
+#endif
 	// Also in Advanced, where users didn't look for it
 	ACTION(TRN(TITLE_ABOUT, "About"), "firmware version release build date", SA_FIRMWARE),
 };
@@ -8440,7 +8447,7 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_ROAM] = &roam_screen, [SCR_APRS] = &ui_aprs_screen, [SCR_APRS_HEARD] = &ui_aprs_heard_screen,
 	[SCR_APRS_STATION] = &ui_aprs_station_screen,
 #if CONFIG_APRS_RX
-	[SCR_RADAR] = &ui_radar_screen,
+	[SCR_APRS_STATION_POS] = &ui_aprs_station_pos_screen,
 #endif
 	[SCR_ABOUT] = &about_screen,
 #if CONFIG_POSITION

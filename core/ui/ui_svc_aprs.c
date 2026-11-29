@@ -87,10 +87,12 @@ uint8_t ui_svc_aprs_station_count(void)
 	return aprs_station_count();
 }
 
-// The frequency whose packets are heard (aprs_mute_hz): a channel on it sends the # key to the station list
+// The APRS frequency (aprs_rf_freq): a channel on it sends the # key to the station list and a long green to the
+// radar. Not aprs_mute_hz, which is the same frequency only while Mute APRS audio is on: a radio that plays APRS
+// audio has the station list all the same
 uint32_t ui_svc_aprs_heard_hz(void)
 {
-	return aprs_mute_hz();
+	return aprs_rf_freq();
 }
 
 bool ui_svc_aprs_station(uint8_t i, aprs_station_t *out)

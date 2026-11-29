@@ -565,9 +565,9 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
 
 #: core/ui/ui_app.c
-msgctxt "WHY_YSF_NOT_IN_BUILD"
-msgid "Fusion: not in this build"
-msgstr "融合：此版本不含"
+msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
+msgid "Room: pick a Fusion channel"
+msgstr "房间：请选 Fusion 信道"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_ROOM_SET"
@@ -830,6 +830,11 @@ msgid "That zone was deleted"
 msgstr "该区域已删除"
 
 #: core/ui/ui_app.c
+msgctxt "APRS_TOAST_TX"
+msgid "APRS TX"
+msgstr "APRS 发送"
+
+#: core/ui/ui_app.c
 msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "已移至 "
@@ -1089,10 +1094,10 @@ msgctxt "APRS_TITLE_HEARD"
 msgid "Heard"
 msgstr "收到"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "HINT_BACK"
-msgid "Back"
-msgstr "返回"
+#: core/ui/ui_aprs.c
+msgctxt "APRS_HEARD_HINT"
+msgid "# newest  Back"
+msgstr "# 最新  返回"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_EMPTY_NOTHING_HEARD"
@@ -1958,6 +1963,11 @@ msgstr "无匹配联系人"
 msgctxt "EMPTY_NO_CONTACTS_USE_QDMR"
 msgid "No contacts: add them in qdmr"
 msgstr "无联系人：请在 qdmr 添加"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HINT_BACK"
+msgid "Back"
+msgstr "返回"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_CONTACTS_NOT_IN_BUILD"
@@ -4365,6 +4375,11 @@ msgid "DMR ID and name"
 msgstr "DMR ID 和名称"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_RADIO_ID"
+msgid "Fusion radio ID"
+msgstr "Fusion 电台 ID"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_ROW_FACTORY_RESET"
 msgid "Factory reset"
 msgstr "恢复出厂设置"
@@ -5803,6 +5818,11 @@ msgstr "OK 确认  返回 隐藏"
 msgctxt "VOL_LABEL_SHORT"
 msgid "Vol"
 msgstr "音量"
+
+#: core/ui/ui_screens.c
+msgctxt "POSITION_TITLE_DMR"
+msgid "DMR"
+msgstr "DMR"
 
 #: core/ui/ui_screens.c
 msgctxt "APRS_TITLE_POSITION"

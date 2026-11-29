@@ -88,6 +88,8 @@ bool ui_svc_ysf_dgid(uint8_t dgid);
 // Fusion's destination (the Room tile): the callsign this radio calls, over the channel record's. Empty clears it
 // back to the record's. A callsign field's characters only (A-Z 0-9 / -), a longer one cut to the field
 bool ui_svc_ysf_dest(const char *dest);
+// Fusion's radio ID (1-99999, five digits on air), over the codeplug station record's. 0 clears it
+bool ui_svc_ysf_radio_id(uint32_t id);
 #endif
 bool ui_svc_mode(uint8_t mode);			// radio_mode_t: the VFO's mode (a channel's goes through Copy to VFO)
 // A channel mode's name as the screens show it (radio_mode_t). A name, never translated
@@ -468,6 +470,9 @@ typedef enum {
 	// One step of a chain, set whole (its frequency and length in one write of the settings area): the value is
 	// UI_SIG_STEP(event, step, Hz, ms). Write only
 	UI_SET_SIG_STEP,
+	// Fusion's radio ID (1-99999, five digits on air; 0 = the codeplug station record's). Its own row rather than
+	// with the DG-IDs: those are the channel's quick tile, this is the radio's identity, as the callsign is
+	UI_SET_YSF_RADIO_ID,
 	UI_SET_COUNT
 } ui_setting_t;
 

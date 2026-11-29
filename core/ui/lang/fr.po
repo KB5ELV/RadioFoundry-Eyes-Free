@@ -563,9 +563,9 @@ msgid "VOX: not on this radio yet"
 msgstr "VOX : non disponible"
 
 #: core/ui/ui_app.c
-msgctxt "WHY_YSF_NOT_IN_BUILD"
-msgid "Fusion: not in this build"
-msgstr "Fusion : absent de cette version"
+msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
+msgid "Room: pick a Fusion channel"
+msgstr "Salle : choisir un canal Fusion"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_ROOM_SET"
@@ -828,6 +828,11 @@ msgid "That zone was deleted"
 msgstr "Zone supprimée"
 
 #: core/ui/ui_app.c
+msgctxt "APRS_TOAST_TX"
+msgid "APRS TX"
+msgstr "TX APRS"
+
+#: core/ui/ui_app.c
 msgctxt "ROAM_TOAST_MOVED_TO"
 msgid "Moved to "
 msgstr "Déplacé vers "
@@ -1087,10 +1092,10 @@ msgctxt "APRS_TITLE_HEARD"
 msgid "Heard"
 msgstr "Entendu"
 
-#: core/ui/ui_aprs.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "HINT_BACK"
-msgid "Back"
-msgstr "Retour"
+#: core/ui/ui_aprs.c
+msgctxt "APRS_HEARD_HINT"
+msgid "# newest  Back"
+msgstr "# dernier  Retour"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_EMPTY_NOTHING_HEARD"
@@ -1956,6 +1961,11 @@ msgstr "Aucun contact trouvé"
 msgctxt "EMPTY_NO_CONTACTS_USE_QDMR"
 msgid "No contacts: add them in qdmr"
 msgstr "Pas contact: qdmr"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "HINT_BACK"
+msgid "Back"
+msgstr "Retour"
 
 #: core/ui/ui_menus.c
 msgctxt "WHY_CONTACTS_NOT_IN_BUILD"
@@ -4363,6 +4373,11 @@ msgid "DMR ID and name"
 msgstr "ID DMR et nom"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_YSF_RADIO_ID"
+msgid "Fusion radio ID"
+msgstr "ID radio Fusion"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_ROW_FACTORY_RESET"
 msgid "Factory reset"
 msgstr "Réinit. usine"
@@ -5801,6 +5816,11 @@ msgstr "OK acquit. Ret cahe"
 msgctxt "VOL_LABEL_SHORT"
 msgid "Vol"
 msgstr "Vol"
+
+#: core/ui/ui_screens.c
+msgctxt "POSITION_TITLE_DMR"
+msgid "DMR"
+msgstr "DMR"
 
 #: core/ui/ui_screens.c
 msgctxt "APRS_TITLE_POSITION"

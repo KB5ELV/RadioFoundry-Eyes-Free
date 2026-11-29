@@ -1102,6 +1102,18 @@ static void test_beacon(void)
 	CHECK(aprs_beacon_due(&b, &c, &pos, t + 131600) == APRS_WHY_PTT, "ptt");
 	aprs_beacon_sent(&b, APRS_WHY_PTT, &pos, t + 131600);
 	t += 131600;
+	// ptt_gap_s 0: a PTT channel (the Send mode row's PTT) beacons on every press, however recent the last one. It
+	// still waits out the settle time, and the interval floor does not apply: the press is the request
+	c.ptt_gap_s = 0;
+	aprs_beacon_ptt_end(&b, &c, t + 1000);
+	CHECK(b.ptt_end, "gap 0: a press right after the last one is kept");
+	CHECK(aprs_beacon_due(&b, &c, &pos, t + 1200) == APRS_WHY_NONE, "gap 0: the settle time still holds");
+	CHECK(aprs_beacon_due(&b, &c, &pos, t + 3000) == APRS_WHY_PTT, "gap 0: and then it goes, under the 30 s floor");
+	aprs_beacon_sent(&b, APRS_WHY_PTT, &pos, t + 3000);
+	aprs_beacon_ptt_end(&b, &c, t + 4000);
+	CHECK(aprs_beacon_due(&b, &c, &pos, t + 6000) == APRS_WHY_PTT, "gap 0: every press");
+	aprs_beacon_sent(&b, APRS_WHY_PTT, &pos, t + 6000);
+	t += 6000;
 	// distance
 	c.after_ptt = false;
 	c.distance_m = 500;

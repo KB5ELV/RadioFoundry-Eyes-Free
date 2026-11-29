@@ -167,6 +167,38 @@ static void test_live_rule(void)
 	CHECK(codeplug_tag_write(10, "T Ops", &(codeplug_tag_t){ .kind = TEST_KIND, .flags = CODEPLUG_TAG_BASE_OWN }, NULL, 0));
 	c = get(10);
 	CHECK(c.kind == TEST_KIND && c.mode == RADIO_MODE_FM && c.rx_only);
+
+	// Fusion and D-STAR channels transmit, so their stand-in record is theirs with transmit allowed too. Testing the
+	// receive-only bit alone lost their tags the moment a user switched RX Only off, and load_channel makes the mode
+	// from the kind: no kind left the channel plain FM, with no DG-ID and none of the mode's screens
+	fresh();
+	channel_t ysf = make("T YSF", RADIO_MODE_DMR, false);	// the stand-in a Fusion channel's record is
+	CHECK(codeplug_set_channel(10, &ysf));
+	CHECK(codeplug_tag_write(10, "T YSF", &(codeplug_tag_t){ .kind = CODEPLUG_KIND_YSF, .flags = CODEPLUG_TAG_TX },
+				 NULL, 0));
+	c = get(10);
+	CHECK(c.kind == CODEPLUG_KIND_YSF && !c.rx_only);
+	// Receive only it is live too (that was the only shape the old rule accepted). Writing the record without a kind
+	// first is what an editor that doesn't know kinds does, and that legitimately drops the tag — so the tag goes on
+	// after the record, as the tools that know the kind write it
+	channel_t ysf_rx = make("T YSF", RADIO_MODE_DMR, true);
+	CHECK(codeplug_set_channel(10, &ysf_rx));
+	CHECK(codeplug_tag_write(10, "T YSF", &(codeplug_tag_t){ .kind = CODEPLUG_KIND_YSF, .flags = 0 }, NULL, 0));
+	c = get(10);
+	CHECK(c.kind == CODEPLUG_KIND_YSF && c.rx_only);
+	// A D-STAR channel the same way
+	channel_t dv = make("T DV", RADIO_MODE_DMR, false);
+	CHECK(codeplug_set_channel(10, &dv));
+	CHECK(codeplug_tag_write(10, "T DV", &(codeplug_tag_t){ .kind = CODEPLUG_KIND_DSTAR, .flags = CODEPLUG_TAG_TX },
+				 NULL, 0));
+	c = get(10);
+	CHECK(c.kind == CODEPLUG_KIND_DSTAR && !c.rx_only);
+	// Other kinds keep the rule: a record made ordinary (FM, transmitting) is not their channel
+	channel_t other = make("T Ops", RADIO_MODE_FM, false);
+	CHECK(codeplug_set_channel(10, &other));
+	CHECK(codeplug_tag_write(10, "T Ops", &(codeplug_tag_t){ .kind = TEST_KIND, .flags = CODEPLUG_TAG_TX }, NULL, 0));
+	c = get(10);
+	CHECK(c.kind == CODEPLUG_KIND_NONE);
 }
 
 static void test_write_follows(void)
