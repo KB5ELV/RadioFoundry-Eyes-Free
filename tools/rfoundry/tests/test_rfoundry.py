@@ -17,6 +17,7 @@ import shutil
 import struct
 import sys
 import tempfile
+import types
 import unittest
 import zlib
 from unittest import mock
@@ -652,6 +653,20 @@ class PortState(unittest.TestCase):
         except RuntimeError:
             pass
 
+    def _fake_usb(self, devices, raises=None):
+        """A stand-in for pyusb in sys.modules. port_state() imports usb.core to ask whether the radio is on the cable, and
+        a CI machine without pyusb fails at that import before the question is asked: the module is injected rather than
+        patched, so the test says the same thing whether pyusb is installed or not."""
+        core = mock.MagicMock()
+        if raises is not None:
+            core.find.side_effect = raises
+        else:
+            core.find.return_value = devices
+        usb = types.ModuleType("usb")
+        usb.core = core
+        usb.backend = mock.MagicMock()
+        return mock.patch.dict(sys.modules, {"usb": usb, "usb.core": core, "usb.backend": usb.backend})
+
     def test_a_port_ends_the_question(self):
         with mock.patch.object(debuglink, "find_ports", return_value=["COM7"]):
             self.assertEqual(debuglink.port_state(), (["COM7"], True, None))
@@ -659,14 +674,11 @@ class PortState(unittest.TestCase):
     def test_on_the_cable_without_a_port(self):
         """A device with the debug link's ids that no serial driver bound: the case a Windows user hits on a fresh
         machine, and the one that looks like a healthy device in Device Manager."""
-        with mock.patch.object(debuglink, "find_ports", return_value=[]), \
-             mock.patch("usb.core.find", return_value=[object()]), \
-             mock.patch.object(debuglink, "windows_driver", return_value="winusb"):
+        with mock.patch.object(debuglink, "find_ports", return_value=[]), self._fake_usb([object()]),                 mock.patch.object(debuglink, "windows_driver", return_value="winusb"):
             self.assertEqual(debuglink.port_state(), ([], True, "winusb"))
 
     def test_no_radio_on_the_cable(self):
-        with mock.patch.object(debuglink, "find_ports", return_value=[]), \
-             mock.patch("usb.core.find", return_value=[]):
+        with mock.patch.object(debuglink, "find_ports", return_value=[]), self._fake_usb([]):
             self.assertEqual(debuglink.port_state(), ([], False, None))
 
     def _windows_driver(self, stdout):
@@ -674,8 +686,7 @@ class PortState(unittest.TestCase):
         r = mock.Mock(stdout=stdout, returncode=0)
         self._drv.stop()
         try:
-            with mock.patch.object(debuglink.sys, "platform", "win32"), \
-                 mock.patch.object(debuglink.subprocess, "run", return_value=r):
+            with mock.patch.object(debuglink.sys, "platform", "win32"),                  mock.patch.object(debuglink.subprocess, "run", return_value=r):
                 return debuglink.windows_driver()
         finally:
             self._drv.start()
@@ -683,14 +694,14 @@ class PortState(unittest.TestCase):
     def test_the_driver_comes_from_the_service_not_the_name(self):
         """A radio that Zadig bound WinUSB to is still called "MD-UV380" in Device Manager: reading the friendly name said
         "unknown" on the machine that reported it, and the hint was wrong for it."""
-        self.assertEqual(self._windows_driver("USB\\VID_1FC9&PID_0094&MI_00\\7&1|WINUSB|MD-UV380\n"), "winusb")
+        self.assertEqual(self._windows_driver(r"USB\VID_1FC9&PID_0094&MI_00\7&1|WINUSB|MD-UV380" + "\n"), "winusb")
 
     def test_a_device_with_no_service(self):
-        self.assertEqual(self._windows_driver("USB\\VID_1FC9&PID_0094\\7&1|||\n"), "none")
+        self.assertEqual(self._windows_driver(r"USB\VID_1FC9&PID_0094\7&1|||" + "\n"), "none")
 
     def test_pyusb_missing_says_nothing_rather_than_guessing(self):
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \
-             mock.patch("usb.core.find", side_effect=ImportError("no pyusb")):
+                self._fake_usb([], raises=ImportError("no pyusb")):
             self.assertEqual(debuglink.port_state(), ([], None, None))
 
 
