@@ -80,6 +80,7 @@ Past bugs, by subsystem: [gotchas.md](gotchas.md). Contributors read [docs/dev](
 | [nxdn-codeplug.md](nxdn-codeplug.md) | NXDN conventional channels in the codeplug |
 | [dstar-codeplug.md](dstar-codeplug.md) | D-STAR DV channels and the radio-wide callsign and message in the codeplug |
 | [ysf-codeplug.md](ysf-codeplug.md) | Yaesu System Fusion channels and the radio-wide callsign and radio ID in the codeplug |
+| [ysf-porting-guide.md](ysf-porting-guide.md) | Adding Fusion to a board: the two routes to the air, the profile, and what the port still has to write |
 | [settings-store.md](settings-store.md) | Settings store and safe flash writes |
 | [nand-sectors.md](nand-sectors.md) | NOR-like 4 KB sectors over NAND, for the settings store on NAND radios |
 
