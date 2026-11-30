@@ -3,9 +3,9 @@
 
 # Adding Yaesu System Fusion to a radio
 
-How Fusion got onto the MD-UV380, written so the next board can follow the same path. It is the story of one board
+How Fusion reaches a board, written so the next one can follow the same path. It reads as the story of one port
 because that is where the route was found and proven; nothing in the code below belongs to that board — it is the
-generic layer plus three board facts.
+generic layer plus three board facts. Which boards have it is in [feature-matrix.md](../feature-matrix.md).
 
 The short version: **Fusion has two routes to the air, and a board needs exactly one of them.** Which one it has
 decides almost everything else.
@@ -78,10 +78,10 @@ against a real radio:
 
 ## 4. What the board adds
 
-Three things, each already in the tree for this board and reusable as-is:
+Three things, each already in the tree for the boards that have the route and reusable as-is:
 
 ```c
-// boards/mduv380/board.c
+// the board's board.c
 .baseband = &stm32_hrc_baseband,	// its FM copy (hrc6000_air.c), the soft modem's input
 .air      = &stm32_hrc_air,		// the physical-layer provider
 ```
@@ -111,7 +111,7 @@ CONFIG_YSF_AIR ?= $(CONFIG_YSF)
 
 ## 5. What it costs
 
-Measured on the MD-UV380 with the multimode build:
+Measured on a multimode build (the exact figures are the board's, in its bring-up record):
 
 | | Flash | RAM |
 |---|---|---|
