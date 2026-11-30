@@ -36,7 +36,7 @@ def payload_dir():
 
 
 def boards_get(board_id):
-    """The board, by the name the debug link reports ("MD-UV380" as well as its id)."""
+    """The board, by the name the debug link reports (its product name as well as its id)."""
     from rfoundry import boards
     return boards.get(board_id)
 
@@ -352,7 +352,7 @@ class MainWindow(QMainWindow):
 
     def _build_flash_page(self, v):
         # The build to write. A flasher that carries more than one offers them here, because the radios that share a
-        # bootloader identity (DM-1701 and MD-UV380 answer the same USB ids) cannot be told apart from the device alone.
+        # bootloader identity (two boards can answer the same USB ids) cannot be told apart from the device alone.
         model_row = QHBoxLayout()
         model_label = QLabel("烧录哪个型号：")
         self.model_combo = QComboBox()

@@ -44,6 +44,16 @@ tools/rfoundry/rfoundry/stockfw.py per-radio flash routes, stock formats and the
 tools/rfoundry/tests/test_rfoundry.py per-radio flash routes, stock formats and their tests; to read from registry.json
 tools/rfoundry/tests/test_serialflash.py per-radio flash routes, stock formats and their tests; to read from registry.json
 
+# The desktop flasher: its release notes and issue templates name the radios they are about (which model has which
+# feature, which stock file belongs to which), and its Chinese strings are per-board translation tables. The names are
+# the content, not a branch on the model.
+tools/flasher_gui/flasher_gui/changelog.py the release notes say which model each release is for
+tools/flasher_gui/flasher_gui/zh.py per-board Chinese names for the boards the flasher carries
+tools/flasher_gui/issue_text.py the issue templates quote a run against one model, to show what the error means
+tools/flasher_gui/flasher_gui/payload.py the example payload a build carries names its board, image and manifest
+tools/flasher_gui/package.py the package step names the builds it puts in the executable
+tools/rfoundry/rfoundry/debuglink.py a comment names the model whose product name the link reads
+
 # Web flasher and editor: per-radio routes and stock formats; to read from the generated registry.
 site/i18n/en.json per-radio route or stock format data
 site/i18n/es.json per-radio route or stock format data (en.json's keys, translated)

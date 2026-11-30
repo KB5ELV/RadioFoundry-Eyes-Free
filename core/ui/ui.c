@@ -35,7 +35,8 @@
 #define UI_TASK_STACK_WORDS	580	// 2064 B was 208 short once the quick keys grew (make stack-check, a 160x120 board)
 
 // The splash's own wait, in ms: config/features.mk CONFIG_SPLASH_MS, which a board raises when its start-up needs
-// longer than the default before the first screen is right (the DM-1701 sets 2.5 s). The splash is up before the radio
+// longer than the default before the first screen is right (a board whose chip has long datasheet waits sets 2.5 s).
+// The splash is up before the radio
 // core is, so this is also the time in which keys are dropped rather than acted on
 #ifndef CONFIG_SPLASH_MS
 #define CONFIG_SPLASH_MS	1000

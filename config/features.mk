@@ -651,7 +651,7 @@ CONFIG_DMR_DATA_TX_GUARD_MS ?= 250
 # is drawn before the radio core and the UI are set up, so this is the window in which a slow board
 # finishes its start-up (the AT1846S alone wants 360 ms of datasheet waits) and in which keys pressed
 # during it are dropped. A board whose start-up leaves the first screen wrong with the default raises
-# it in its config.mk (DM-1701: see the comment there)
+# it in its config.mk (see the comment on a board that does)
 CONFIG_SPLASH_MS ?= 1000
 
 VALUES := DISPLAY_INSET_TOP DISPLAY_INSET_BOTTOM DISPLAY_INSET_LEFT DISPLAY_INSET_RIGHT DMR_AIR_QUEUE_BYTES \
