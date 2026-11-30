@@ -2618,5 +2618,54 @@ class AfterFlash(unittest.TestCase):
         self.assertNotIn("no codec to keep", out.getvalue())
 
 
+class FontPort(unittest.TestCase):
+    """rfoundry font writes through stubtool, whose port is its one positional argument. Without it stubtool stops with
+    "give PORT", which is what the window's 烧字库 button hit: it never passed --port."""
+
+    def font_argv(self, probe_result, extra=()):
+        """The argv stubtool would get for a font run, with the probe and stubtool stubbed out."""
+        seen = {}
+
+        class FakeStub:
+            @staticmethod
+            def main(argv):
+                seen["argv"] = list(argv)
+                return 0
+
+        blob = os.path.join(tempfile.mkdtemp(), "cjk.bin")
+        with open(blob, "wb") as f:
+            f.write(b"\xFF" * 0x1000)
+        args = ["font", blob, "--board", "dm1701"] + list(extra)
+        with mock.patch.object(cli.serialflash, "tool", return_value=FakeStub), \
+             mock.patch.object(cli.debuglink, "probe", return_value=probe_result), \
+             contextlib.redirect_stdout(io.StringIO()):
+            rc = cli.main(args)
+        return rc, seen.get("argv")
+
+    def test_the_port_is_found_when_none_is_given(self):
+        """The window never passed --port; the radio was there and answering."""
+        rc, argv = self.font_argv({"port": "COM7"})
+        self.assertEqual(rc, 0)
+        self.assertEqual(argv[0], "COM7", argv)
+        self.assertIn("--font-row", argv)
+
+    def test_a_probe_answer_needs_no_port_argument(self):
+        rc, argv = self.font_argv({"port": "COM7"}, extra=["--port", "COM9"])
+        self.assertEqual(argv[0], "COM9", "--port given wins over the probe")
+
+    def test_no_radio_is_named_as_such(self):
+        """Not stubtool's bare "give PORT": the radio has to be running, and that is what the message says."""
+        blob = os.path.join(tempfile.mkdtemp(), "cjk.bin")
+        with open(blob, "wb") as f:
+            f.write(b"\xFF" * 0x1000)
+        err = io.StringIO()
+        with mock.patch.object(cli.serialflash, "tool", return_value=mock.Mock(main=lambda argv: 0)), \
+             mock.patch.object(cli.debuglink, "probe", return_value=None), \
+             contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            rc = cli.main(["font", blob, "--board", "dm1701"])
+        self.assertEqual(rc, 2)
+        self.assertIn("switch the radio on", err.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

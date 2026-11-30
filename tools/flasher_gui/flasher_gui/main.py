@@ -839,8 +839,11 @@ class MainWindow(QMainWindow):
                                 "等电台开机之后再回来点「烧字库」。")
             return
         # rfoundry font takes no --yes: it writes the row and verifies it without asking, and argparse rejects an
-        # argument the subcommand does not declare (a run against the radio failed on exactly that)
-        argv = ["font", blob, "--board", self.build.board]
+        # argument the subcommand does not declare (a run against the radio failed on exactly that).
+        # The port is passed: rfoundry font's own fallback finds the radio, but here the check above already knows one
+        # answered, and passing it keeps the two from disagreeing about which port that was.
+        port = self._running_port()
+        argv = ["font", blob, "--board", self.build.board] + (["--port", port] if port else [])
         self.log.clear()
         self.progress.setValue(0)
         self._set_busy(True)
@@ -867,11 +870,17 @@ class MainWindow(QMainWindow):
 
     def _radio_running(self):
         """True when a radio answered on the debug link just now (a radio in its bootloader answers nothing)."""
+        return self._running_port() is not None
+
+    def _running_port(self):
+        """The port of a radio that answered just now, or None. One read serves both the question and the command that
+        follows it, so the port the window checked is the port it passes on."""
         try:
             from rfoundry import debuglink
-            return debuglink.probe() is not None
+            p = debuglink.probe()
+            return (p or {}).get("port")
         except Exception:
-            return False
+            return None
 
     def _set_busy(self, busy):
         self.start_button.setEnabled(not busy)

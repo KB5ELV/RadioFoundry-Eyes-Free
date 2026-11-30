@@ -1423,8 +1423,18 @@ def cmd_font(args):
         argv += ["--check-font", what, "--write-font", args.image]
     else:
         argv += ["--font-row", what, "--write-font", args.image]
-    if args.port:
-        argv.insert(0, args.port)
+    # stubtool's port is its one positional argument, and without it it stops with "give PORT". --port is optional, so
+    # the port is looked for here the way every other command finds a running radio: a radio in network mode has no COM
+    # port at all, and the window calls this with no --port, which used to leave stubtool with no port to open.
+    port = args.port
+    if not port and not args.dry_run:
+        found = debuglink.probe(log=None)
+        if found is None:
+            raise UsageError("no radio running RadioFoundry answered, and the glyph row is written through it: switch "
+                             "the radio on (not in its bootloader), connect the cable, and try again")
+        port = found["port"]
+    if port:
+        argv.insert(0, port)
     if args.dry_run:
         say("dry run  would run: stubtool.py %s" % " ".join(argv))
         return 0
