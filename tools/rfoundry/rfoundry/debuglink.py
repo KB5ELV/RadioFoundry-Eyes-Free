@@ -83,20 +83,24 @@ def find_ports():
 
 
 def windows_driver():
-    """The driver Windows bound to the debug link device, by name ("usbser", "WinUSB", ...), or None when it cannot be
-    asked (not Windows, no PowerShell, no device).
+    """The driver Windows bound to the debug link device: its driver's service name ("WINUSB", "usbser", ...), or None
+    when it cannot be asked (not Windows, no PowerShell, no device).
 
     This is what tells the two no-COM-port cases apart. A device with no driver at all shows a warning mark in Device
     Manager and is easy to spot. One bound to WinUSB looks perfectly healthy and has no COM port either: the radio is
     then answering USB through a driver that carries no serial stream, and the fix is to put the serial driver back, not
-    to install one that "is missing"."""
+    to install one that "is missing".
+
+    The service name is the one that answers this. The device's name does not: a radio that Windows bound WinUSB to is
+    still called "MD-UV380" in Device Manager, which is why reading FriendlyName said "unknown" on the machine that
+    reported it."""
     if not sys.platform.startswith("win"):
         return None
     ps = ("Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like '*VID_%04X&PID_%04X*' } | "
-          "ForEach-Object { $_.InstanceId + '|' + $_.FriendlyName }" % (VID, PID))
+          "ForEach-Object { $_.InstanceId + '|' + $_.Service + '|' + $_.FriendlyName }" % (VID, PID))
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
-                           capture_output=True, text=True, timeout=10,
+                           capture_output=True, text=True, timeout=15,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         return None
@@ -104,11 +108,12 @@ def windows_driver():
         line = line.strip()
         if not line or "|" not in line:
             continue
-        name = line.split("|", 1)[1].lower()
-        for drv in ("winusb", "usbser", "cdc", "usb serial"):
-            if drv in name:
-                return drv
-        return "unknown"			# a device is there; its friendly name does not say which driver
+        parts = line.split("|", 2)
+        service = (parts[1] if len(parts) > 1 else "").strip().lower()
+        if service:
+            return service			# winusb, usbser, or whatever else is bound
+        # No service on the node: a composite parent, or a device whose driver comes from the child node below
+        return "none"
     return None
 
 

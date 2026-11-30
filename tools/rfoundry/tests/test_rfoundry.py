@@ -642,9 +642,15 @@ class PortState(unittest.TestCase):
     radio to find_ports(), and the two need different things from the user."""
 
     def setUp(self):
-        p = mock.patch.object(debuglink, "windows_driver", return_value=None)
-        p.start()
-        self.addCleanup(p.stop)
+        self._drv = mock.patch.object(debuglink, "windows_driver", return_value=None)
+        self._drv.start()
+        self.addCleanup(self._stop_drv)
+
+    def _stop_drv(self):
+        try:
+            self._drv.stop()
+        except RuntimeError:
+            pass
 
     def test_a_port_ends_the_question(self):
         with mock.patch.object(debuglink, "find_ports", return_value=["COM7"]):
@@ -662,6 +668,25 @@ class PortState(unittest.TestCase):
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \
              mock.patch("usb.core.find", return_value=[]):
             self.assertEqual(debuglink.port_state(), ([], False, None))
+
+    def _windows_driver(self, stdout):
+        """windows_driver() itself, with setUp's patch of it lifted: these two test the reading, not the callers."""
+        r = mock.Mock(stdout=stdout, returncode=0)
+        self._drv.stop()
+        try:
+            with mock.patch.object(debuglink.sys, "platform", "win32"), \
+                 mock.patch.object(debuglink.subprocess, "run", return_value=r):
+                return debuglink.windows_driver()
+        finally:
+            self._drv.start()
+
+    def test_the_driver_comes_from_the_service_not_the_name(self):
+        """A radio that Zadig bound WinUSB to is still called "MD-UV380" in Device Manager: reading the friendly name said
+        "unknown" on the machine that reported it, and the hint was wrong for it."""
+        self.assertEqual(self._windows_driver("USB\\VID_1FC9&PID_0094&MI_00\\7&1|WINUSB|MD-UV380\n"), "winusb")
+
+    def test_a_device_with_no_service(self):
+        self.assertEqual(self._windows_driver("USB\\VID_1FC9&PID_0094\\7&1|||\n"), "none")
 
     def test_pyusb_missing_says_nothing_rather_than_guessing(self):
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \

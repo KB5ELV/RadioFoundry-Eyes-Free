@@ -623,7 +623,7 @@ class MainWindow(QMainWindow):
                        "Windows 会把它装回成 <b>USB 串行设备</b>，这时才出现 COM 号。"
                        "<br><br>如果拔插后还是这样：设备管理器 → 那个设备 → 更新驱动程序 → 浏览我的电脑 → "
                        "让我从列表里选 → <b>端口 (COM 和 LPT)</b> → <b>USB 串行设备</b>。")
-                if drv == "winusb":
+                if drv == "winusb":  # the service name Windows reports for Zadig's binding
                     # The one that looks healthy: Zadig bound WinUSB to the debug link device instead of, or as well as,
                     # the bootloader's 0483:DF11. Nothing warns about it and no COM port appears.
                     why_not = ("设备管理器里不会有黄色感叹号，因为驱动<b>装上了，只是装错了</b>："
