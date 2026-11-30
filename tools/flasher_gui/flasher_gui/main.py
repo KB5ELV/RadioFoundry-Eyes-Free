@@ -320,7 +320,8 @@ class MainWindow(QMainWindow):
         title.setFont(f)
         head.addWidget(title)
         head.addStretch(1)
-        who = QLabel('维护：<a href="%s">%s</a>（非官方 fork 构建）' % (MAINTAINER_URL, MAINTAINER))
+        who = QLabel('维护 / maintained by <a href="%s">%s</a>（非官方 fork 构建 / unofficial fork build）'
+                     % (MAINTAINER_URL, MAINTAINER))
         who.setOpenExternalLinks(True)
         who.setTextFormat(Qt.RichText)
         who.setStyleSheet("color: #666;")

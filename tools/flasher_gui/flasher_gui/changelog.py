@@ -12,7 +12,9 @@ whose notes were forgotten is caught at packaging time rather than shipped as a 
 import os
 
 REPO = "https://github.com/xunyuw/RadioFoundry"
-MAINTAINER = "BI4AOQ"
+# Two callsigns, one build: BI4AOQ answers in Chinese and VR2WZI in English. The window's header and its title carry
+# both, so a radio owner writing in either language knows who to ask.
+MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
 VERSION_LATEST = "v26.12-bi4aoq"
