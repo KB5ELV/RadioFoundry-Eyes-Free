@@ -544,15 +544,20 @@ class Command(unittest.TestCase):
 class Verify(unittest.TestCase):
     def check(self, answer, expect_codec=True, git=GIT[:8]):
         man = {"git": git}
-        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
             rc = cli.verify_serial("/dev/fake", B, man, expect_codec, wait_s=0, probe_fn=lambda dev: answer,
                                    sleep=lambda s: None)
-        return rc, out.getvalue()
+        return rc, out.getvalue() + err.getvalue()
 
     def test_after_the_restart(self):
         self.assertEqual(self.check(rfoundry())[0], 0)
         self.assertIn("DMR voice is ready", self.check(rfoundry())[1])
         self.assertEqual(self.check(rfoundry(git="00000000"))[0], 1)		# another build answers
+        # an image built outside a git checkout records "unknown": the write and the read-back were fine, so this is a
+        # warning, not a failed flash (a v26.11.6 build reported exactly this against a manifest naming its commit)
+        rc, out = self.check(rfoundry(git="unknown"))
+        self.assertEqual(rc, 0)
+        self.assertIn("built outside a git checkout", out)
         self.assertEqual(self.check(rfoundry("absent"))[0], 1)
         self.assertEqual(self.check(rfoundry("absent"), expect_codec=False)[0], 0)
         # the slot of another stock build (DM-32UV: 048 from the L01 file, 050 from NRFB) is a working codec too

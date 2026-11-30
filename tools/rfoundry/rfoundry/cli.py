@@ -1226,9 +1226,21 @@ def verify_serial(dev, board, man, expect_codec, wait_s=25, probe_fn=None, sleep
             "flash again through update mode (--route bootloader).")
         return 0
     want_git = man.get("git")
-    if want_git and want_git != "unknown" and not (p.get("git") or "").startswith(want_git):
-        warn("the radio reports git %s, the image is %s" % (p.get("git"), want_git))
-        return 1
+    got_git = p.get("git") or ""
+    if want_git and want_git != "unknown" and not got_git.startswith(want_git):
+        if got_git in ("", "unknown"):
+            # A warning, not a failure. The image was built in a tree without .git, so its own git string is "unknown"
+            # while the manifest names the commit: the sectors were erased, written and read back, and the radio came up
+            # and answered, which is a good flash. Reporting it failed told a user with a working radio that it had
+            # failed.
+            warn("the radio reports git %s because the image was built outside a git checkout; the manifest says %s. "
+                 "The flash itself succeeded" % (got_git or "unknown", want_git))
+        else:
+            # Two real build labels that differ: another build is on the radio, not the one just written. That is what
+            # this check is for.
+            warn("the radio reports git %s, the image is %s: the radio is not running the build that was just written"
+                 % (got_git, want_git))
+            return 1
     say("radio    running RadioFoundry git %s, codec %s" % (p.get("git"), p.get("codec")))
     if board.codec_present(p.get("codec")):
         say("ok       DMR voice is ready")
@@ -1294,9 +1306,21 @@ def verify_after(args, board, man, d, wait_s=25, learned=None):
     store_learned(p["port"], board, learned)
     hwopt_prompt(p["port"], board)
     want_git = man.get("git")
-    if want_git and want_git != "unknown" and not (p.get("git") or "").startswith(want_git):
-        warn("the radio reports git %s, the image is %s" % (p.get("git"), want_git))
-        return 1
+    got_git = p.get("git") or ""
+    if want_git and want_git != "unknown" and not got_git.startswith(want_git):
+        if got_git in ("", "unknown"):
+            # A warning, not a failure. The image was built in a tree without .git, so its own git string is "unknown"
+            # while the manifest names the commit: the sectors were erased, written and read back, and the radio came up
+            # and answered, which is a good flash. Reporting it failed told a user with a working radio that it had
+            # failed.
+            warn("the radio reports git %s because the image was built outside a git checkout; the manifest says %s. "
+                 "The flash itself succeeded" % (got_git or "unknown", want_git))
+        else:
+            # Two real build labels that differ: another build is on the radio, not the one just written. That is what
+            # this check is for.
+            warn("the radio reports git %s, the image is %s: the radio is not running the build that was just written"
+                 % (got_git, want_git))
+            return 1
     say("radio    running RadioFoundry git %s, codec %s" % (p.get("git"), p.get("codec")))
     if board.codec_present(p.get("codec")):
         say("ok       DMR voice is ready")
