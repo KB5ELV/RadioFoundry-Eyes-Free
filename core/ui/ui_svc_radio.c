@@ -231,6 +231,36 @@ bool ui_svc_ysf_radio_id(uint32_t id)
 	radio_req_reload();
 	return true;
 }
+
+#if CONFIG_YSF_WX
+// A room command for the node heard (docs/spec/ysf-modem.md 6): the radio core keys the short data transmission and
+// the answer arrives in the view's wx. False off a Fusion channel, or while one command waits
+//
+// radio_task.c has the real one; the host tests that link this file without it (the radio core's) say a command goes
+// nowhere, as ui_svc_aprs's stubs do
+__attribute__((weak)) void radio_req_ysf_wx(uint8_t cmd, uint32_t arg, const char *text)
+{
+	(void)cmd;
+	(void)arg;
+	(void)text;
+}
+
+const ysf_wx_t *ui_svc_ysf_wx_reply(void)
+{
+	return radio_ysf_wx();
+}
+
+bool ui_svc_ysf_wx(uint8_t cmd, uint32_t arg, const char *text)
+{
+	radio_view_t v;
+	radio_get_view(&v);
+	if (!v.ysf.on || v.ysf.wx_pending || v.ysf.wx_asked != YSF_WX_NONE) {
+		return false;
+	}
+	radio_req_ysf_wx(cmd, arg, text);
+	return true;
+}
+#endif
 #endif
 
 bool ui_svc_vfo_sfr(uint8_t a)

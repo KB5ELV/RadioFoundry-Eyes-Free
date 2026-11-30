@@ -62,6 +62,8 @@ static const struct { const char *name, *script; } gallery[] = {
 	{ "home_ysf_rx_vw_late", "ysf ysfrx:-,vw" },			// VW joined after its header: no callsign yet
 	{ "home_ysf_tx", "ysf pttdown" },			// transmitting DN
 	{ "home_ysf_nocall", "ysfnocall" },			// no callsign: what to set
+	{ "ysf_rooms", "ysf wxrooms:status" },			// Tools > Rooms: the node and the room it is in (ysf-modem.md 6.4)
+	{ "ysf_rooms_list", "ysf wxrooms:list" },		// ... and a page of its rooms
 	{ "tx_aprs", "aprstx" },
 	{ "tx_private", "5 6 3 ok wait:5000 pttdown" },
 	{ "tx_dtmf", "down pttdown dtmf:5551234#" },	// DTMF sent on FM (radio-features.md 3.7)

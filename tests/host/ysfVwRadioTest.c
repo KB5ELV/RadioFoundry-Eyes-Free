@@ -419,7 +419,11 @@ static void test_transmit_vw(void)
 	static ysf_engine_t rx;
 	far_vw = far_vw_match = far_vw_silence = far_dn = 0;
 	far_rem = false;
-	static const ysf_rx_cb_t cb = { fv_frame, fv_call, fv_voice, NULL, NULL, NULL };
+	static const ysf_rx_cb_t cb = { fv_frame, fv_call, fv_voice, NULL,
+#if CONFIG_YSF_GPS
+				NULL,
+#endif
+				NULL, NULL };
 	ysf_path_t p = { .rate = 8000 };
 	ysf_engine_rx_start(&rx, &p, &cb);
 	ysf_engine_rx_voice_fr(&rx, fv_voice_fr);

@@ -16,7 +16,14 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include "config.h"
 #include "ysf/ysf_fec.h"
+#if CONFIG_YSF_WX
+#include "ysf/ysf_wx.h"
+#endif
+#if CONFIG_YSF_GPS
+#include "ysf/ysf_gps.h"
+#endif
 
 #define YSF_FRAME_DIBITS	480u
 #define YSF_SYNC_DIBITS		20u
@@ -81,6 +88,14 @@ static inline uint32_t ysf_sub_bit(uint32_t sub, uint32_t off)
 	return sub * YSF_SUB_BITS + off;
 }
 
+// Data at full rate (DT 1, docs/spec/ysf-modem.md 6.1): the header, FN 0 and terminator carry the callsigns as a DN
+// header does; FN 1 the remarks (spaces, the radio ID last) in its first channel and data bytes 0-19 in its second;
+// each later FN 40 bytes, 20 in each channel. Both channels are long (20-byte) units. A command is 40 bytes at most
+#define YSF_DATA_FN1	20u	// data bytes FN 1 carries
+#define YSF_DATA_FN		40u	// ... and each later one
+#define YSF_DATA_FT_MAX	7u
+#define YSF_DATA_MAX	40u	// a command's bytes at most (YSF_WX_CMD_MAX where the rooms are built)
+
 // --- transmitter ---
 
 // The next voice frame: true with 49 bits (one per byte) in bits; false when the codec has none ready, and the
@@ -104,6 +119,17 @@ typedef struct {
 	bool vw;
 	uint8_t silence_fr[YSF_VW_IMBE_BYTES];
 	ysf_vw_pull_t pull_fr;
+	// A data transmission instead of voice (docs/spec/ysf-modem.md 6.1): the bytes in payload, their count, and the
+	// transmission ends by itself after its last frame (no voice pulled, no stop needed)
+	bool data;
+	uint8_t payload_len;
+	uint8_t payload[YSF_DATA_MAX];
+#if CONFIG_YSF_GPS
+	// The over carries our position (ysf_gps.h): FN 6's FT becomes 7 and FN 6 and FN 7 carry the short GPS frame. The
+	// fix is taken when the transmission starts, so an over's coordinates don't move between its frames
+	bool gps;
+	ysf_gps_t fix;
+#endif
 } ysf_tx_config_t;
 
 typedef enum { YSF_TX_PREAMBLE, YSF_TX_HEADER, YSF_TX_VOICE, YSF_TX_TERM, YSF_TX_DONE } ysf_tx_state_t;
@@ -114,7 +140,8 @@ typedef struct {
 	uint8_t frame[YSF_FRAME_DIBITS / 4u];	// the frame being sent, built a subframe at a time
 	uint16_t pos;		// dibits of it sent (of the preamble, before the first header)
 	uint8_t headers_sent;
-	uint8_t fn;		// the voice frame number, 0..5 rolling (VW: communication frames sent, held at 2)
+	uint8_t fn;		// the voice frame number, 0..5 rolling (VW: communication frames sent, held at 2; data: the FN)
+	uint8_t data_ft;	// a data transmission's last FN
 	bool stop;
 	uint32_t frames, voice_frames, silences;
 } ysf_tx_t;
@@ -161,6 +188,11 @@ typedef struct {
 	// V/D mode 1 voice: the 72-bit AMBE+2 frame as sent (with the codec's own FEC), nine bytes most significant
 	// first. NULL: V/D mode 1 voice is dropped
 	void (*voice72)(void *ctx, const uint8_t frame[9]);
+#if CONFIG_YSF_GPS
+	// The GPS the over carries (ysf_gps.h): the fix, decoded from its FN 6 and FN 7, once per over. A radio that sends
+	// none never calls it. NULL: the frame is checked and dropped
+	void (*gps)(void *ctx, const ysf_gps_t *fix);
+#endif
 	void (*end)(void *ctx, ysf_end_t why);
 	void *ctx;
 } ysf_rx_cb_t;
@@ -168,6 +200,10 @@ typedef struct {
 // Voice FR (VW): a full-rate frame's 88 bits and what its codes corrected (YSF_VW_ERRS), with ysf_rx_cb_t's ctx. Set
 // apart from the callbacks above (ysf_rx_voice_fr), so callers without VW keep their initializers
 typedef void (*ysf_voice_fr_t)(void *ctx, const uint8_t imbe[YSF_VW_IMBE_BYTES], uint8_t errs);
+// Data at full rate (docs/spec/ysf-modem.md 6.1): a data frame's FN, BN and FT, its two 20-byte channels (ok bit 0: the
+// first decoded, bit 1 the second). Set apart as VW's is (ysf_rx_data), for the room replies' parser
+typedef void (*ysf_data_t)(void *ctx, uint8_t fn, uint8_t bn, uint8_t ft, const uint8_t c1[20], const uint8_t c2[20],
+			   uint8_t ok);
 
 typedef enum { YSF_RX_SEARCH, YSF_RX_SYNC, YSF_RX_FICH, YSF_RX_PAYLOAD } ysf_rx_state_t;
 
@@ -186,12 +222,20 @@ typedef struct {
 	bool fich_ok;		// this frame's FICH decoded
 	uint8_t soft[2u * YSF_DCH_BITS_LONG / 2u];	// soft bits of the part being collected, packed (ysf_soft_put)
 	ysf_call_t call;
+#if CONFIG_YSF_GPS
+	// The over's GPS: FN 6 arrives a frame before FN 7, so the first half is kept until the second is there
+	uint8_t gps_fn6[YSF_GPS_CHUNK];
+	bool gps_have_fn6;
+	bool gps_sent;		// this over's fix was handed on, so a repeat of the pair doesn't ring twice
+#endif
 	// Counters for the debug link and the tests. late_syncs: transmissions joined after their header
 	uint32_t syncs, late_syncs, fich_good, fich_bad, frames, voices, voice72s, ends, losts;
 	uint32_t csd_good, csd_bad, order_all;	// order_all: DCH units whose CRC matched YSF_WHITEN_ALL
 	uint32_t sync_bits, sync_errors;	// hard bit errors in the syncs of locked frames: a raw BER estimate
 	uint32_t voice_frs, voice_fr_errors;	// VW voice frames, and the bits their codes corrected
 	ysf_voice_fr_t voice_fr;	// NULL: VW voice is dropped
+	uint32_t data_frames;		// data at full rate: frames handed on
+	ysf_data_t data;		// NULL: data frames are counted and dropped
 } ysf_rx_t;
 
 void ysf_rx_init(ysf_rx_t *r, const ysf_rx_cb_t *cb);
@@ -199,6 +243,11 @@ void ysf_rx_init(ysf_rx_t *r, const ysf_rx_cb_t *cb);
 static inline void ysf_rx_voice_fr(ysf_rx_t *r, ysf_voice_fr_t fn)
 {
 	r->voice_fr = fn;
+}
+// Where data at full rate goes (after ysf_rx_init)
+static inline void ysf_rx_data(ysf_rx_t *r, ysf_data_t fn)
+{
+	r->data = fn;
 }
 // One soft symbol from the demodulator: the matched filter value and the value of a +1 level (ysf_sym_push_t fits)
 void ysf_rx_symbol(void *rx, int16_t soft, int16_t unit);

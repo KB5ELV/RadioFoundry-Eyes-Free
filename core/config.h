@@ -160,6 +160,16 @@
 #ifndef CONFIG_YSF_AIR
 #define CONFIG_YSF_AIR			0
 #endif
+// The GPS a Fusion over carries (core/ysf/ysf_gps.c): the short GPS frame in a DN transmission's FN 6 and FN 7. With
+// Fusion, and nothing on the boards that leave it out
+#ifndef CONFIG_YSF_GPS
+#define CONFIG_YSF_GPS			CONFIG_YSF
+#endif
+// Wires-X rooms (core/ysf/ysf_wx.c, ui_rooms.c): the commands a Fusion channel sends the node it hears and its replies.
+// With Fusion; the maximal configuration leaves it off where its RAM has no room (config/features.mk)
+#ifndef CONFIG_YSF_WX
+#define CONFIG_YSF_WX			CONFIG_YSF
+#endif
 // The flat FM paths' board glue (hal_audio_tap.h), shared by the data modems with a waveform of their own
 #ifndef CONFIG_FM_FLAT
 #define CONFIG_FM_FLAT			(CONFIG_DSTAR || CONFIG_YSF)

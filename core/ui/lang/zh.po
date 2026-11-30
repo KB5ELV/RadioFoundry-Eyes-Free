@@ -1154,7 +1154,7 @@ msgctxt "APRS_LABEL_PACKETS"
 msgid "Packets"
 msgstr "数据包"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_rooms.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK 选  返回"
@@ -3764,6 +3764,11 @@ msgctxt "TOOLS_ROW_SHARES_RECEIVED"
 msgid "Zones/Chs Received"
 msgstr "收到的区域/信道"
 
+#: core/ui/ui_menus.c core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_TITLE"
+msgid "Rooms"
+msgstr "房间"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -4788,6 +4793,106 @@ msgstr "经度"
 msgctxt "POS_TOAST_RANGE"
 msgid "Up to 90 N/S, 180 E/W"
 msgstr "北南 90，东西 180"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_BUSY"
+msgid "Rooms: waiting for the node"
+msgstr "房间：正在等待节点"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NOT_FUSION"
+msgid "Rooms: on a Fusion channel"
+msgstr "房间：需在 C4FM 信道上"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_STATUS"
+msgid "Refresh"
+msgstr "刷新"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE_ID"
+msgid "Node ID"
+msgstr "节点 ID"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE"
+msgid "Node"
+msgstr "节点"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE_NAME"
+msgid "Node name"
+msgstr "节点名称"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_ROOM_ID"
+msgid "Room ID"
+msgstr "房间 ID"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_ROOM"
+msgid "Room"
+msgstr "房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_CONNECT"
+msgid "Connect"
+msgstr "连接"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_DISCONNECT"
+msgid "Disconnect"
+msgstr "断开"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_LIST"
+msgid "Room list"
+msgstr "房间列表"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SEARCH"
+msgid "Search"
+msgstr "搜索"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_WAITING"
+msgid "Waiting..."
+msgstr "等待中..."
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_NO_ROOM"
+msgid "No room"
+msgstr "未加入房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_UNKNOWN"
+msgid "Unknown"
+msgstr "未知"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_TYPE_ID"
+msgid "Type an ID"
+msgstr "请输入 ID"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_ROOMS"
+msgid "rooms"
+msgstr "个房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_TYPE_TEXT"
+msgid "Type text"
+msgstr "请输入文字"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_TYPE_ROOM"
+msgid "Type the room's ID first"
+msgstr "请先输入房间 ID"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_EMPTY"
+msgid "No rooms: ask the node for its list"
+msgstr "无房间：请向节点请求列表"
 
 #: core/ui/ui_satellite.c
 msgctxt "SATELLITE_TLE_STALE"

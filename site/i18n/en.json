@@ -321,6 +321,8 @@
  "screen.home_ysf_rx_vw_late": "Home, Fusion, VW joined late",
  "screen.home_ysf_tx": "Home, Fusion, transmitting",
  "screen.home_ysf_nocall": "Home, Fusion, no callsign",
+ "screen.ysf_rooms": "Fusion rooms: the node heard, the room it is in, and the commands a radio sends it",
+ "screen.ysf_rooms_list": "Fusion rooms: a page of the node's room list",
  "screen.home_dstar": "Home, D-STAR channel",
  "screen.home_dstar_repeater": "Home, D-STAR, via a repeater",
  "screen.home_dstar_lastheard": "Home, D-STAR, last heard",

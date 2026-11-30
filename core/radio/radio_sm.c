@@ -7296,6 +7296,75 @@ static void ysf_ptt_down(radio_sm_t *sm, uint32_t now_ms)
 	changed(sm);
 }
 
+#if CONFIG_YSF_WX
+// A room command asked for from a screen (RREQ_YSF_WX, docs/spec/ysf-modem.md 6): the module makes its bytes and the
+// poll's ysf_wx_key keys the transmission once the radio is free. The command's text (a search) travels in the
+// request's arg2 as four characters, so the request stays 12 bytes
+static void ysf_wx_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
+{
+	(void)sm;
+	uint8_t cmd = (uint8_t)(req->arg & 0xFF);
+	uint32_t arg = (uint32_t)req->arg >> 8;
+	char text[5] = { 0 };
+
+	for (uint32_t i = 0; i < 4u && i < YSF_WX_TEXT_LEN; i++) {
+		text[i] = (char)((req->arg2 >> (8u * i)) & 0xFFu);
+	}
+	if (!radio_ysf_running() || !radio_ysf_wx_send(cmd, arg, text, now_ms)) {
+		return;		// no Fusion channel, or a command already waits
+	}
+}
+
+// A room command (docs/spec/ysf-modem.md 6.2): the core keys a short data transmission by itself, as APRS's beacon
+// keys one. The module has the bytes by now (radio_ysf_wx_send); tx_start turns them into the transmission, and the
+// release (no PTT held) lets it end after its last frame
+static void ysf_wx_key(radio_sm_t *sm, uint32_t now_ms)
+{
+	radio_view_t cv;
+	radio_get_view(&cv);
+	if (radio_ysf_tx_check() != TXDENY_NONE) {
+		radio_ysf_wx_give_up();
+		return;
+	}
+	sm->view.state = RS_TX;
+	sm->view.tx_auto = true;
+	sm->view.last_tx_ms = now_ms != 0 ? now_ms : 1;
+	sm->view.tx_deny = TXDENY_NONE;
+	sm->view.tx_elapsed_ms = 0;
+	sm->tx_start_ms = now_ms;
+	outputs(sm);
+	if (!radio_ysf_tx_start(now_ms)) {
+		radio_ysf_wx_give_up();
+		radio_ysf_rx_again(now_ms);
+		sm->view.state = RS_IDLE;
+		changed(sm);
+		return;
+	}
+	const channel_t *ch = &sm->view.ch;
+	if (!key_tx(sm, ch->tx_hz, RADIO_BW_25K, sm->view.power, &ch->tx_tone)) {
+		radio_ysf_tx_abort();
+		radio_ysf_wx_give_up();
+		sm->view.state = RS_IDLE;
+		changed(sm);
+		return;
+	}
+#if CONFIG_YSF_AIR
+	if (radio_ysf_tx_air() && (board.air == NULL || !board.air->tx_begin())) {
+		radio_ysf_tx_abort();
+		board.radio->tx_off();
+		radio_ysf_wx_give_up();
+		sm->view.state = RS_IDLE;
+		changed(sm);
+		return;
+	}
+#endif
+	// No PTT is held: the release is taken at once, so the transmitter stops after the command's last frame
+	radio_ysf_tx_release();
+	radio_ysf_view(&sm->view.ysf);
+	changed(sm);
+}
+#endif
+
 // Every poll on a Fusion channel: the engine fed, the transmission followed to its end, the receive state from the
 // receiver (a good FICH opens it, the terminator or four missed syncs close it) in place of the noise squelch
 static void ysf_service(radio_sm_t *sm, uint32_t now_ms)
@@ -7313,6 +7382,7 @@ static void ysf_service(radio_sm_t *sm, uint32_t now_ms)
 			deny(sm, TXDENY_TIMEOUT);	// until PTT is released
 			return;
 		}
+		// A room command's transmission: it ends like PTT's, but nothing is held to unkey it
 		if (!sm->ptt && radio_ysf_tx_done(now_ms)) {
 			fm_tx_end(sm, false, now_ms);	// unkeys
 			radio_ysf_rx_again(now_ms);
@@ -7322,6 +7392,13 @@ static void ysf_service(radio_sm_t *sm, uint32_t now_ms)
 	if (sm->view.state == RS_TX_DENIED) {
 		return;
 	}
+#if CONFIG_YSF_WX
+	// A room command waiting (a screen asked for one): key it now that the radio is free
+	if (sm->view.ysf.wx_pending) {
+		ysf_wx_key(sm, now_ms);
+		return;
+	}
+#endif
 	bool rx = radio_ysf_receiving();
 	if (sm->view.state == RS_IDLE && rx) {
 		sm->view.state = RS_RX;
@@ -8993,6 +9070,9 @@ static const uint8_t req_flags[RREQ_COUNT] = {
 	// A PTT press may start the beacon a voice over sends first (aprs_pre_ptt_start), so it can't be the request that
 	// aborts it. ptt_up and ptt_release end the press' beacon themselves where they should
 	[RREQ_PTT] = RQ_KEEP_APRS,
+#if CONFIG_YSF_WX
+	[RREQ_YSF_WX] = RQ_KEEP_APRS,	// a room command keys the radio itself, as APRS's beacon does
+#endif
 	[RREQ_ROAM] = RQ_KEEP_ROAM,
 	[RREQ_CH_STEP] = RQ_RETUNES,
 	[RREQ_ZONE_POS] = RQ_RETUNES,
@@ -9809,6 +9889,9 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 #endif
 #if CONFIG_NXDN
 	case RREQ_NXDN_SET: nxdn_set_request(sm); break;
+#endif
+#if CONFIG_YSF_WX
+	case RREQ_YSF_WX: ysf_wx_request(sm, req, now_ms); break;
 #endif
 #if CONFIG_AIR_RAW
 	case RREQ_AIR_BENCH:

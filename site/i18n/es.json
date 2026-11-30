@@ -321,6 +321,8 @@
  "screen.home_ysf_rx_vw_late": "Inicio, Fusion, VW a mitad",
  "screen.home_ysf_tx": "Inicio, Fusion, transmitiendo",
  "screen.home_ysf_nocall": "Inicio, Fusion, sin indicativo",
+ "screen.ysf_rooms": "Salas de Fusion: el nodo oido, la sala en la que esta y los comandos que una radio le envia",
+ "screen.ysf_rooms_list": "Salas de Fusion: una pagina de la lista de salas del nodo",
  "screen.home_dstar": "Inicio, canal D-STAR",
  "screen.home_dstar_repeater": "Inicio, D-STAR, a través de un repetidor",
  "screen.home_dstar_lastheard": "Inicio, D-STAR, último escuchado",

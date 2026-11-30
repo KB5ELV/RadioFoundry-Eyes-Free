@@ -329,7 +329,11 @@ static void s_end(void *ctx, ysf_end_t why)
 static void rx_init(ysf_rx_t *r, sink_t *s)
 {
 	memset(s, 0, sizeof(*s));
-	ysf_rx_cb_t cb = { s_frame, s_call, s_voice, NULL, s_end, s };
+	ysf_rx_cb_t cb = { s_frame, s_call, s_voice, NULL,
+#if CONFIG_YSF_GPS
+			 NULL,
+#endif
+			 s_end, s };
 	ysf_rx_init(r, &cb);
 	ysf_rx_voice_fr(r, s_voice_fr);
 }
@@ -472,7 +476,11 @@ static void test_back_to_back(void)
 	static ysf_rx_t r;
 	sink_t s;
 	memset(&s, 0, sizeof s);
-	ysf_rx_cb_t cb = { s_frame, s_call, dn_voice, NULL, s_end, &s };
+	ysf_rx_cb_t cb = { s_frame, s_call, dn_voice, NULL,
+#if CONFIG_YSF_GPS
+			 NULL,
+#endif
+			 s_end, &s };
 	ysf_rx_init(&r, &cb);
 	ysf_rx_voice_fr(&r, s_voice_fr);
 	dn_voices = 0;
@@ -574,7 +582,11 @@ static void test_codec(void)
 	static ysf_rx_t r;
 	sink_t s;
 	memset(&s, 0, sizeof s);
-	ysf_rx_cb_t cb = { s_frame, NULL, NULL, NULL, s_end, &s };
+	ysf_rx_cb_t cb = { s_frame, NULL, NULL, NULL,
+#if CONFIG_YSF_GPS
+			 NULL,
+#endif
+			 s_end, &s };
 	ysf_rx_init(&r, &cb);
 	ysf_rx_voice_fr(&r, got_fr);
 	ysf_tx_config_t cfg;

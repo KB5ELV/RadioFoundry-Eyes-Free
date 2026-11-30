@@ -3,6 +3,9 @@
 // Yaesu System Fusion in the radio core (radio_ysf.h)
 #include <string.h>
 #include "radio/radio_ysf.h"
+#if CONFIG_YSF_WX
+#include "ysf/ysf_wx.h"		// the room commands and the node's replies (docs/spec/ysf-modem.md 6)
+#endif
 #if CONFIG_SIG_TONES
 #include "dmr/ambe/ambeVoice.h"	// ambeVoiceFusionToneBlock: the start and end tones as the over's frames
 #endif
@@ -17,6 +20,25 @@
 #include "radio/radio_flat.h"
 #include "settings/settings.h"
 #include "codeplug/codeplug_modes.h"
+#if CONFIG_YSF_GPS && CONFIG_APRS
+#include "aprs/aprs.h"		// aprs_ysf_heard: the over's GPS into the station list
+#endif
+#if CONFIG_YSF_GPS
+#if CONFIG_POSITION
+#include "position/position.h"	// position_now: our own fix in the overs we send
+#else
+// A build with no position service sends no position
+static inline bool position_now(int32_t *lat, int32_t *lon, uint32_t *err_m, bool *dmr_gps, uint32_t now_ms)
+{
+	(void)lat;
+	(void)lon;
+	(void)err_m;
+	(void)dmr_gps;
+	(void)now_ms;
+	return false;
+}
+#endif
+#endif
 #include "ysf/ysf_engine.h"
 #include "ysf/ysf_codeplug.h"
 #if CONFIG_YSF_AIR
@@ -72,6 +94,9 @@ static ysf_engine_t *eng;
 static ysf_path_t path;
 static bool running, streaming, rx_on;
 static radio_ysf_view_t view;
+#if CONFIG_YSF_GPS
+static uint8_t tx_gps_seq;	// the GPS frame's sequence number, one per over that carries a position
+#endif
 static bool view_dirty;
 static radio_ysf_stats_t stats;
 // How much of the live receiver's counting stats already holds. The radio task adds the receiver's progress into
@@ -87,6 +112,17 @@ static ysf_chan_t chan;
 static ysf_csd_t csd_tx;	// what PTT sends
 static uint8_t cm_tx;		// and its call mode (YSF_CM_*)
 static uint8_t heard_sc;	// the latest FICH's squelch code (the DG-ID), for the voice filter
+// The room command waiting to go (ysf_wx.h, docs/spec/ysf-modem.md 6): its bytes, taken at the request and sent by the
+// radio core's next keying. The reply being received is parsed in place, so a room list of over a kilobyte needs no
+// buffer; what the node last said goes out through radio_ysf_wx()
+#if CONFIG_YSF_WX
+static ysf_wx_rx_t wx_rx;
+static bool wx_rx_active;	// a data transmission is being received into wx_rx
+static uint8_t wx_cmd[YSF_WX_CMD_MAX], wx_cmd_len;
+static uint8_t wx_asked;	// YSF_WX_* the command in flight asks, YSF_WX_NONE when none
+static uint32_t wx_asked_ms;
+static uint32_t wx_serial;	// moves at every reply taken
+#endif
 
 // Voice frames. RX: producer the radio task (the receiver's callback), consumer the audio callback. TX: producer the
 // audio callback (the encoder), consumer the board's interrupt (the transmitter's voice pull)
@@ -259,6 +295,15 @@ static void on_frame(void *ctx, const ysf_call_t *call, bool first)
 		stats.rx_overs++;
 		STORE(rx_seq, (uint8_t)(LOAD(rx_seq) + 1u));
 		view.src[0] = view.dest[0] = view.down[0] = view.up[0] = view.src_id[0] = '\0';
+		// A data transmission heard from its header on is a node's reply: its bytes are parsed as they come. Joined
+		// later, its first bytes are lost and the reply is not whole
+#if CONFIG_YSF_WX
+		wx_rx_active = false;
+		if (call->fich.dt == YSF_DT_DATA_FR && call->fich.fi == YSF_FI_HEADER) {
+			ysf_wx_rx_begin(&wx_rx);
+			wx_rx_active = true;
+		}
+#endif
 	}
 	heard_sc = call->fich.sc;
 	uint8_t m = mode_of(call->fich.dt);
@@ -297,6 +342,41 @@ static void on_call(void *ctx, const ysf_call_t *call)
 	}
 	view_dirty = true;
 }
+
+#if CONFIG_YSF_GPS
+#if CONFIG_APRS
+// The host tests that link this file without the APRS engine say the position goes nowhere (weak, as ui_svc_aprs's
+// own stubs are): the radio build has the real one
+__attribute__((weak)) void aprs_ysf_heard(const char *call, int32_t lat, int32_t lon, uint16_t speed_kn,
+					   uint16_t course, uint32_t now_ms)
+{
+	(void)call;
+	(void)lat;
+	(void)lon;
+	(void)speed_kn;
+	(void)course;
+	(void)now_ms;
+}
+#endif
+
+// The over carried the caller's GPS (ysf_gps.h): into the position layer's station list and popup, as a DMR caller's
+// GPS Info goes (radio_sm.c aprs_dmr_heard). Fusion sends it once per over, in FN 6 and FN 7, so this is a position
+// per transmission
+static void on_gps(void *ctx, const ysf_gps_t *fix)
+{
+	(void)ctx;
+#if CONFIG_APRS
+	// The frame's own time rather than hal_millis(): the frame layer stamps every frame it decodes (view.heard_ms),
+	// and the host tests that link this file have no clock of their own
+	aprs_ysf_heard(view.src, fix->lat, fix->lon, fix->speed_kt, fix->course, view.heard_ms);
+#endif
+	view.rx_gps++;
+	view.last_gps_speed_kt = fix->speed_kt;
+	view.last_gps_course = fix->course;
+	view.last_gps_radio_id = fix->radio_id;
+	view_dirty = true;
+}
+#endif
 
 // The next free receive slot, or NULL when the frame isn't played (another DG-ID, the queue full); the caller fills it
 // and calls rx_commit
@@ -364,23 +444,72 @@ static void on_voice_fr(void *ctx, const uint8_t imbe[YSF_VW_IMBE_BYTES], uint8_
 }
 #endif
 
+#if CONFIG_YSF_WX
+static void on_data_end(void);
+#endif
+
 static void on_end(void *ctx, ysf_end_t why)
 {
 	(void)ctx;
 	(void)why;
+#if CONFIG_YSF_WX
+	on_data_end();		// a reply whose terminator ends the transmission
+#endif
 	view.rx = RYSF_RX_IDLE;
 	STORE(rx_end_seq, LOAD(rx_seq));
 	view_dirty = true;
 }
 
+#if CONFIG_YSF_WX
+// A data frame of a transmission heard (docs/spec/ysf-modem.md 6.1): a node's reply, parsed as its bytes come. The
+// reply is taken at its last frame or at the terminator; a transmission joined after its header has lost its first
+// bytes, so it is dropped
+static void on_data(void *ctx, uint8_t fn, uint8_t bn, uint8_t ft, const uint8_t c1[20], const uint8_t c2[20],
+		    uint8_t ok)
+{
+	(void)ctx;
+	if (!wx_rx_active) {
+		return;
+	}
+	if (ysf_wx_rx_frame(&wx_rx, fn, bn, ft, c1, c2, ok)) {
+		on_data_end();
+	}
+}
+
+// The reply's last frame, or the terminator after it: a whole reply becomes the view's
+static void on_data_end(void)
+{
+	if (!wx_rx_active) {
+		return;
+	}
+	wx_rx_active = false;
+	if (ysf_wx_rx_end(&wx_rx)) {
+		wx_serial++;
+		wx_rx.out.serial = wx_serial;
+		wx_asked = YSF_WX_NONE;
+		view_dirty = true;
+	}
+}
+#endif
+
 static void rx_count(void);
 static void rx_fold(void);
+#if CONFIG_YSF_WX
+static void wx_service(uint32_t now_ms);
+#endif
 
 static void engine_rx(void)
 {
 	rx_fold();
-	static const ysf_rx_cb_t cb = { on_frame, on_call, on_voice, on_voice72, on_end, NULL };
+	static const ysf_rx_cb_t cb = { on_frame, on_call, on_voice, on_voice72,
+#if CONFIG_YSF_GPS
+					on_gps,
+#endif
+					on_end, NULL };
 	ysf_engine_rx_start(eng, &path, &cb);
+#if CONFIG_YSF_WX
+	ysf_rx_data(&eng->u.rx.fr, on_data);
+#endif
 #if CONFIG_YSF_VW
 	ysf_engine_rx_voice_fr(eng, on_voice_fr);
 #endif
@@ -1045,6 +1174,8 @@ bool radio_ysf_start(uint16_t number, const channel_t *ch, uint32_t now_ms)
 	if (!path_ok() && !use_air) {
 		view.fault = RYSF_NO_PATH;
 		view_dirty = true;
+		radio_ysf_stop();	// running is already true, so the stop runs: without it the mode stayed "running" with
+					// no area, and the next start took the area with a stale owner
 		return false;
 	}
 	area = radio_mode_ram_take(RADIO_MODE_RAM_YSF, sizeof *area);
@@ -1072,6 +1203,12 @@ bool radio_ysf_start(uint16_t number, const channel_t *ch, uint32_t now_ms)
 			air_stop();
 			stream_stop();
 			rx_fold();
+			// The mode area was taken above: give it back, or the next start finds it owned by this mode with the
+			// previous attempt's engine in it (radio_mode_ram_take only zeroes an area it takes from FREE). That is
+			// how a channel switched away from and back to left Fusion dead until a power cycle.
+			radio_mode_ram_give(RADIO_MODE_RAM_YSF);
+			eng = NULL;
+			area = NULL;
 			running = false;
 			view.on = false;
 			view_dirty = true;
@@ -1179,6 +1316,9 @@ bool radio_ysf_poll(uint32_t now_ms)
 			view.heard_ms = now_ms != 0 ? now_ms : 1;
 		}
 	}
+#if CONFIG_YSF_WX
+	wx_service(now_ms);
+#endif
 	bool was = view_dirty;
 	view_dirty = false;
 	return was;
@@ -1248,6 +1388,36 @@ bool radio_ysf_tx_start(uint32_t now_ms)
 		memcpy(cfg.silence, silence, sizeof cfg.silence);	// else zeros (the memset), as the pull sends
 	}
 	cfg.pull = voice_pull;
+#if CONFIG_YSF_WX
+	if (wx_cmd_len != 0) {
+		// A room command (6.1): the transmission is the command's bytes, and it ends by itself
+		cfg.data = true;
+		cfg.payload_len = wx_cmd_len;
+		memcpy(cfg.payload, wx_cmd, wx_cmd_len);
+		cfg.pull = NULL;
+		wx_cmd_len = 0;
+		view.wx_pending = false;
+		view_dirty = true;
+	}
+#endif
+#if CONFIG_YSF_GPS
+	// Our own position in the over (ysf_gps.h): the channel's position setting, if there is a fix. Taken here, once,
+	// so an over's coordinates are the ones it started with
+	{
+		int32_t lat, lon;
+		uint32_t err_m;
+		bool dmr_gps;
+		if (position_now(&lat, &lon, &err_m, &dmr_gps, now_ms)) {
+			cfg.gps = true;
+			cfg.fix.lat = lat;
+			cfg.fix.lon = lon;
+			cfg.fix.speed_kt = YSF_GPS_NONE;
+			cfg.fix.course = YSF_GPS_NONE;
+			cfg.fix.radio_id = YSF_GPS_RADIO_ID_DEFAULT;
+			cfg.fix.seq = (uint8_t)(tx_gps_seq++ & 0xFFu);
+		}
+	}
+#endif
 #if CONFIG_YSF_VW
 	if (tx_vw()) {
 		cfg.vw = true;
@@ -1422,6 +1592,63 @@ bool radio_ysf_streaming(void)
 {
 	return streaming;
 }
+
+#if CONFIG_YSF_WX
+// --- rooms (docs/spec/ysf-modem.md 6): the command the radio core keys, and the reply the receiver parses ---
+
+bool radio_ysf_wx_send(uint8_t cmd, uint32_t arg, const char *text, uint32_t now_ms)
+{
+	// One command at a time: a reply is awaited until one comes or the screen gives up (radio_ysf_wx_asked_ms)
+	if (view.wx_asked != YSF_WX_NONE || wx_cmd_len != 0) {
+		return false;
+	}
+	uint8_t n = ysf_wx_command(cmd, arg, text, wx_cmd);
+	if (n == 0) {
+		return false;
+	}
+	wx_cmd_len = n;
+	wx_asked = cmd;
+	view.wx_asked = cmd;
+	view.wx_pending = true;
+	view_dirty = true;
+	wx_asked_ms = now_ms != 0 ? now_ms : 1;
+	return true;
+}
+
+uint8_t radio_ysf_wx_take(uint8_t out[YSF_WX_CMD_MAX])
+{
+	uint8_t n = wx_cmd_len;
+
+	memcpy(out, wx_cmd, n);
+	wx_cmd_len = 0;
+	view.wx_pending = false;
+	return n;
+}
+
+const ysf_wx_t *radio_ysf_wx(void)
+{
+	return wx_rx.out.serial != 0 ? &wx_rx.out : NULL;
+}
+
+void radio_ysf_wx_give_up(void)
+{
+	wx_cmd_len = 0;
+	wx_asked = YSF_WX_NONE;
+	view.wx_asked = YSF_WX_NONE;
+	view.wx_pending = false;
+	view_dirty = true;
+}
+
+// Every poll: a command whose answer never came is dropped, so the screen can say "No answer" and ask another
+static void wx_service(uint32_t now_ms)
+{
+	if (view.wx_asked != YSF_WX_NONE && (uint32_t)(now_ms - wx_asked_ms) >= RADIO_YSF_WX_WAIT_MS) {
+		wx_asked = YSF_WX_NONE;
+		view.wx_asked = YSF_WX_NONE;
+		view_dirty = true;
+	}
+}
+#endif
 
 void radio_ysf_view(radio_ysf_view_t *out)
 {

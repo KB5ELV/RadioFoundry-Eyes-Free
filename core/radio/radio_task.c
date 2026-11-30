@@ -783,6 +783,19 @@ void radio_req_dstar_ur(uint8_t mode, const char *ref)
 }
 void radio_req_dstar_reload(void) { post(RREQ_DSTAR_RELOAD, 0, pdMS_TO_TICKS(20)); }
 #endif
+#if CONFIG_YSF_WX
+void radio_req_ysf_wx(uint8_t cmd, uint32_t arg, const char *text)
+{
+	// The command and its argument in one int, a search's text (four characters: YSF_WX_TEXT_LEN is longer than the
+	// request holds) in the other
+	uint32_t t = 0;
+
+	for (unsigned i = 0; i < 4u && text != NULL && text[i] != '\0'; i++) {
+		t |= (uint32_t)(uint8_t)text[i] << (8u * i);
+	}
+	post_pair(RREQ_YSF_WX, (int32_t)(cmd | (arg << 8)), t, pdMS_TO_TICKS(20));
+}
+#endif
 
 void radio_req_scan(uint8_t cmd) { post(RREQ_SCAN, cmd, 0); }
 void radio_req_scan_vfo(uint32_t lo_hz, uint32_t hi_hz) { post_pair(RREQ_SCAN_VFO, (int32_t)lo_hz, hi_hz, 0); }

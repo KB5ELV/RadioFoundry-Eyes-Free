@@ -719,7 +719,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # the long-press rules; uiSim renders screens to PNG (make ui-gallery: docs/ux/screens/, contact sheets in
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
-UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
+UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -1636,9 +1636,11 @@ ysfCodeplugOffTest: ysfCodeplugTest.c $(YSFCP) $(wildcard $(CORE)/codeplug/*.h $
 # is built through ysfRadioSeam.c, which lets the test run the radio task in the middle of a debug link read
 TESTS   += ysfRadioTest
 YSFRT   := $(YSFCP) ysfRadioSeam.c $(CORE)/radio/radio_mode_ram.c $(CORE)/radio/radio_flat.c $(CORE)/ysf/ysf_fec.c \
-           $(CORE)/ysf/ysf_frame.c $(CORE)/ysf/ysf_vw.c $(CORE)/ysf/ysf_c4fm.c $(CORE)/ysf/ysf_engine.c \
+           $(CORE)/ysf/ysf_frame.c $(CORE)/ysf/ysf_vw.c $(CORE)/ysf/ysf_gps.c $(CORE)/ysf/ysf_wx.c \
+           $(CORE)/ysf/ysf_c4fm.c \
+           $(CORE)/ysf/ysf_engine.c \
            $(CORE)/ysf/ysf_air.c $(CORE)/air/air_framer.c \
-           $(CORE)/dmr/ambe/ambeFec.c $(CORE)/radio/radio_ysf_vw.c $(CORE)/radio/mic_gain.c $(MBE)
+           $(CORE)/dmr/ambe/ambeFec.c $(CORE)/radio/radio_ysf_vw.c $(CORE)/radio/mic_gain.c $(MBE) $(POSLIB)
 
 # CONFIG_YSF_AIR: the chip's air route (ysf-modem.md 1.7), which test_air_transmit, test_air_receive and the end tone's
 # test run. DMR's ambeVoice.c is linked, not the stand-in: the end tone on that route is a request the vocoder answers
@@ -2016,7 +2018,8 @@ endif
 # Yaesu System Fusion (core/ysf, docs/spec/ysf-modem.md): the coding against tools/ysf_ref.py's vectors, the
 # decoders against errors, whole transmissions through the receiver
 TESTS   += ysfTest
-YSFFR   := $(CORE)/ysf/ysf_fec.c $(CORE)/ysf/ysf_frame.c $(CORE)/ysf/ysf_vw.c
+YSFFR   := $(CORE)/ysf/ysf_fec.c $(CORE)/ysf/ysf_frame.c $(CORE)/ysf/ysf_vw.c $(CORE)/ysf/ysf_gps.c \
+           $(CORE)/ysf/ysf_wx.c
 
 ysfTest: ysfTest.c $(YSFFR) $(wildcard $(CORE)/ysf/*.h) ../vectors/ysf.txt
 	$(CC) $(CFLAGS) -I. -Wshadow -o $@ ysfTest.c $(YSFFR)

@@ -106,6 +106,18 @@
     "YSF"
    ]
   },
+  "ysf_rooms": {
+   "group": "tools",
+   "needs": [
+    "YSF"
+   ]
+  },
+  "ysf_rooms_list": {
+   "group": "tools",
+   "needs": [
+    "YSF"
+   ]
+  },
   "home_dstar": {
    "group": "home",
    "needs": [

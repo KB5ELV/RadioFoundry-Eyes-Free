@@ -223,6 +223,9 @@ void aprs_rx_frame(const uint8_t *frame, size_t n, uint32_t now_ms);
 // A DMR caller's position (ETSI GPS Info) for the station list: named by its alias's callsign, else its DMR ID.
 // Any task. Not gated or sent anywhere: the list only
 void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, uint32_t now_ms);
+// A Fusion caller's position (ysf_gps.h) for the station list, under the callsign Fusion carries. Speed and course in
+// knots and degrees, 0xFFFF when the over named none. Any task, as aprs_dmr_heard
+void aprs_ysf_heard(const char *call, int32_t lat, int32_t lon, uint16_t speed_kn, uint16_t course, uint32_t now_ms);
 #endif
 
 // --- Any task ---

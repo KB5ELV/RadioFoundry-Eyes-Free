@@ -64,6 +64,9 @@ extern const ui_scr_def_t ui_aprs_screen, ui_aprs_heard_screen, ui_aprs_station_
 extern const ui_scr_def_t ui_aprs_station_pos_screen;	// ui_aprs.c
 #endif
 extern const ui_scr_def_t ui_dstar_screen;	// ui_dstar.c
+#if CONFIG_YSF_WX
+extern const ui_scr_def_t ui_rooms_screen;	// ui_rooms.c
+#endif
 #if CONFIG_POSITION
 extern const ui_scr_def_t ui_fixed_pos_screen;	// ui_position.c
 #endif
@@ -2169,7 +2172,7 @@ static void text_open(char *target, uint8_t max, uint8_t screen)
 	text_done = NULL;
 	text_buf = screen == SCR_MESSAGE_TEXT ? message_buffer : text_name_buf;
 	// A D-STAR field (ui_text_field) may be longer than a name: the slow data message is 20 characters
-	uint8_t cap = screen == SCR_DSTAR_TEXT ? TEXT_FIELD_MAX : CODEPLUG_NAME_LEN;
+	uint8_t cap = screen == SCR_DSTAR_TEXT || screen == SCR_TEXT ? TEXT_FIELD_MAX : CODEPLUG_NAME_LEN;
 	text_max = screen == SCR_MESSAGE_TEXT ? max : (max < cap ? max : cap);
 	// D-STAR's fields are callsigns (a reflector, MY, the suffix) but for the message, the one longer than 8. Fusion's
 	// Room tile is a callsign too
@@ -2205,6 +2208,16 @@ void ui_text_callsign(char *target, uint8_t max, void (*done)(void))
 	text_open(target, max, SCR_YSF_DEST);
 	text_done = done;
 }
+
+#if CONFIG_YSF_WX
+// The rooms page's search text (ui_rooms.c): the callsign page reads any printable text, so the search shares it
+// (SCR_TEXT is the channel editor's, which a build without the editor hasn't)
+void ui_text_search(char *target, uint8_t max, void (*done)(void))
+{
+	text_open(target, max, SCR_YSF_DEST);
+	text_done = done;
+}
+#endif
 #endif
 
 #if CONFIG_DMR_SMS || CONFIG_APRS_AFSK
@@ -6617,7 +6630,8 @@ void ui_crash_tick(uint32_t now_ms)
 
 // Every tool keeps its number on every radio and build, so a key path (OK 6 7: Diagnostics; tests/hil/test_ui.py and the
 // user guide) is the same everywhere. A build without diagnostics skips 7, and one without satellite skips 9.
-enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_COUNT };
+enum { T_SCAN, T_POSITION, T_HOTSPOT, T_USB_NET, T_SFR, T_ROAM, T_DIAG, T_APRS, T_SATELLITE, T_ZONE_OFFER, T_ROOMS,
+       T_COUNT };
 
 // A tool this build doesn't have is left out of the list
 static bool tool_shown(uint16_t i)
@@ -6626,7 +6640,8 @@ static bool tool_shown(uint16_t i)
 	if (i == T_ZONE_OFFER)
 		return offer_waiting();	// 0 on the keypad: only while another radio's zone waits
 #endif
-	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE);
+	return (i != T_DIAG || CONFIG_DIAG) && i != T_ZONE_OFFER && (i != T_SATELLITE || CONFIG_SATELLITE_TLE) &&
+		(i != T_ROOMS || CONFIG_YSF_WX);
 }
 
 static uint16_t tools_last;	// the highest tool's number, found on each count (the list counts before the hint)
@@ -6672,12 +6687,15 @@ static void tools_item(uint16_t row, ui_item_t *it)
 	static const tr_id_t names[] = { TRN(WORD_SCAN, "Scan"), TRN(TITLE_POSITION, "Position"), TRN(TITLE_HOTSPOT, "Hotspot"),
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
-					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received") };
+					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
+					 TRN(YSF_ROOMS_TITLE, "Rooms") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
 	str_copy(it->label, sizeof it->label, tr(names[i]));
-	item_num(it, (uint16_t)(i + 1u));	// the tool's own number, not its row (see the enum)
+	// A tool's own number, not its row (see the enum). The zone offer keeps 0, the number its key is: it comes and
+	// goes with other radios' offers, so it must not shift the tools after it
+	item_num(it, i == T_ZONE_OFFER ? 10u : (uint16_t)(i + 1u));
 	sbuf_t b;
 	sb_init(&b, it->value, sizeof it->value);
 	switch (i) {
@@ -6763,6 +6781,9 @@ static void tools_select(uint16_t row, bool hold)
 	case T_APRS: ui_push(SCR_APRS, 0); break;
 	case T_ZONE_OFFER: ui_push(SCR_OFFER, 0); break;
 	case T_SATELLITE: ui_push(SCR_SATELLITE_PASSES, 0); break;
+#if CONFIG_YSF_WX
+	case T_ROOMS: ui_push(SCR_YSF_ROOMS, 0); break;
+#endif
 	default: break;
 	}
 }
@@ -8438,7 +8459,11 @@ const ui_scr_def_t *const ui_scr[SCR_COUNT] = {
 	[SCR_MESSAGES] = &messages_screen, [SCR_MESSAGE] = &message_screen, [SCR_COMPOSE] = &compose_screen,
 	[SCR_MESSAGE_READ] = &message_read_screen,
 	[SCR_RECENT] = &recent_screen, [SCR_ZONES] = &channels_screen, [SCR_ZONE] = &zone_screen,
-	[SCR_TOOLS] = &tools_screen, [SCR_SETTINGS] = &settings_screen, [SCR_GROUP] = &group_screen,
+	[SCR_TOOLS] = &tools_screen,
+#if CONFIG_YSF_WX
+	[SCR_YSF_ROOMS] = &ui_rooms_screen,
+#endif
+	[SCR_SETTINGS] = &settings_screen, [SCR_GROUP] = &group_screen,
 	[SCR_PICKER] = &picker_screen, [SCR_INFO] = &info_screen, [SCR_CONFIRM] = &confirm_screen,
 #if CONFIG_DMR_TRUNK
 	[SCR_INCOMING_CALL] = &incoming_call_screen,

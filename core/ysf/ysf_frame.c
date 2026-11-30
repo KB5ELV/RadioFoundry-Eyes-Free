@@ -120,7 +120,19 @@ static void tx_fich(ysf_tx_t *t, uint8_t fi, uint8_t fn)
 	f.bt = 0;
 	f.fn = fn;
 	f.ft = VD2_FT;		// the header's FT isn't defined; the rolling pattern's is the useful one
-	f.dt = YSF_DT_VD2;
+	f.dt = YSF_DT_VD2;	// a voice over; a data transmission and VW below say otherwise
+	// A data transmission (7.1): DT 1, and its FT (the last FN) in every frame
+	if (t->cfg.data) {
+		f.dt = YSF_DT_DATA_FR;
+		f.ft = t->data_ft;
+	}
+#if CONFIG_YSF_GPS
+	// A transmission that carries our position: the rolling pattern runs to FN 7, where the GPS frame's second half
+	// goes (ysf_gps.h). The terminator keeps 5: it has no payload of its own
+	if (t->cfg.gps && fi == YSF_FI_COMM) {
+		f.ft = VD2_FT + 2u;
+	}
+#endif
 #if CONFIG_YSF_VW
 	if (t->cfg.vw) {
 		// Voice FR: DT 3 in every frame; the header and terminator FN 0 FT 0, the voice frames ysf_vw_tx_fn's
@@ -180,6 +192,29 @@ static void tx_comm(ysf_tx_t *t)
 	case 2: memcpy(d, c->down, sizeof(d)); break;
 	case 3: memcpy(d, c->up, sizeof(d)); break;
 	case 4: memcpy(d, c->rem[0], 5); memcpy(d + 5, c->rem[1], 5); break;
+#if CONFIG_YSF_GPS
+	case 6: {
+		// The GPS frame's first half (ysf_gps.h): its ten bytes go where a callsign pair would
+		uint8_t f6[YSF_GPS_CHUNK], f7[YSF_GPS_CHUNK];
+		if (t->cfg.gps && ysf_gps_encode(&t->cfg.fix, f6, f7)) {
+			memcpy(d, f6, sizeof(d));
+			break;
+		}
+		memcpy(d, c->rem[2], 5);
+		memcpy(d + 5, c->rem[3], 5);
+		break;
+	}
+	case 7: {
+		uint8_t f6[YSF_GPS_CHUNK], f7[YSF_GPS_CHUNK];
+		if (t->cfg.gps && ysf_gps_encode(&t->cfg.fix, f6, f7)) {
+			memcpy(d, f7, sizeof(d));
+			break;
+		}
+		memcpy(d, c->rem[2], 5);
+		memcpy(d + 5, c->rem[3], 5);
+		break;
+	}
+#endif
 	default: memcpy(d, c->rem[2], 5); memcpy(d + 5, c->rem[3], 5); break;
 	}
 	ysf_dch_encode(d, YSF_DCH_BYTES_SHORT, t->cfg.order, u);
@@ -200,6 +235,50 @@ static void tx_voice(ysf_tx_t *t, uint32_t sub)
 	put_bits(t->frame, PAYLOAD_AT + ysf_sub_bit(sub, 40u), air, 0, YSF_VD2_VOICE_BITS);
 }
 
+// A data frame (7.1): the callsigns again at FN 0, then the command's bytes. FN 1 carries 20 of them in the second
+// channel behind the remarks (spaces, the radio's ID last) in the first; each later FN 40, 20 in each channel
+static void tx_data(ysf_tx_t *t)
+{
+	uint8_t u1[YSF_DCH_BITS_LONG / 8u], u2[YSF_DCH_BITS_LONG / 8u];
+	uint8_t d1[YSF_DCH_BYTES_LONG], d2[YSF_DCH_BYTES_LONG];
+	const ysf_csd_t *c = &t->cfg.csd;
+
+	memset(t->frame, 0, sizeof(t->frame));
+	put_sync(t->frame);
+	tx_fich(t, YSF_FI_COMM, t->fn);
+	if (t->fn == 0) {
+		// The callsigns, as a DN header's: CSD1 (destination, source) and CSD2 (downlink, uplink)
+		memcpy(d1, c->dest, YSF_CALLSIGN_LEN);
+		memcpy(d1 + YSF_CALLSIGN_LEN, c->src, YSF_CALLSIGN_LEN);
+		memcpy(d2, c->down, YSF_CALLSIGN_LEN);
+		memcpy(d2 + YSF_CALLSIGN_LEN, c->up, YSF_CALLSIGN_LEN);
+	} else {
+		memset(d1, ' ', sizeof d1);
+		memset(d2, ' ', sizeof d2);
+		if (t->fn == 1) {
+			// The remarks' second half is the radio's ID, as a DN frame's FN 5 has it
+			memcpy(d1 + YSF_CALLSIGN_LEN, c->rem[3], YSF_RADIO_ID_LEN);
+			for (uint32_t i = 0; i < YSF_DATA_FN1; i++) {
+				d2[i] = i < t->cfg.payload_len ? t->cfg.payload[i] : (uint8_t)' ';
+			}
+		} else {
+			for (uint32_t i = 0; i < YSF_DCH_BYTES_LONG; i++) {
+				uint32_t at = YSF_DATA_FN1 + (t->fn - 2u) * YSF_DATA_FN + i;
+				uint32_t bt = YSF_DATA_FN1 + (t->fn - 2u) * YSF_DATA_FN + YSF_DCH_BYTES_LONG + i;
+
+				d1[i] = at < t->cfg.payload_len ? t->cfg.payload[at] : (uint8_t)' ';
+				d2[i] = bt < t->cfg.payload_len ? t->cfg.payload[bt] : (uint8_t)' ';
+			}
+		}
+	}
+	ysf_dch_encode(d1, YSF_DCH_BYTES_LONG, t->cfg.order, u1);
+	ysf_dch_encode(d2, YSF_DCH_BYTES_LONG, t->cfg.order, u2);
+	for (uint32_t s = 0; s < YSF_SUBFRAMES; s++) {
+		put_bits(t->frame, PAYLOAD_AT + ysf_sub_bit(s, 0), u1, 72u * s, 72u);
+		put_bits(t->frame, PAYLOAD_AT + ysf_sub_bit(s, 72u), u2, 72u * s, 72u);
+	}
+}
+
 static void tx_build(ysf_tx_t *t)
 {
 	t->pos = 0;
@@ -209,7 +288,11 @@ static void tx_build(ysf_tx_t *t)
 		tx_header(t, YSF_FI_HEADER);
 		break;
 	case YSF_TX_VOICE:
-		tx_comm(t);
+		if (t->cfg.data) {
+			tx_data(t);
+		} else {
+			tx_comm(t);
+		}
 		break;
 	case YSF_TX_TERM:
 		tx_header(t, YSF_FI_TERM);
@@ -225,6 +308,16 @@ void ysf_tx_start(ysf_tx_t *t, const ysf_tx_config_t *cfg)
 	t->cfg = *cfg;
 	if (t->cfg.headers == 0) {
 		t->cfg.headers = 1;	// N0 (4.6 (1)): at least one
+	}
+	if (t->cfg.data) {
+		// FN 1 carries 20 bytes, each later one 40: the last FN holds the command's last byte
+		uint8_t len = t->cfg.payload_len > YSF_DATA_MAX ? YSF_DATA_MAX : t->cfg.payload_len;
+		t->data_ft = 1;
+		while (YSF_DATA_FN1 + (t->data_ft - 1u) * YSF_DATA_FN < len && t->data_ft < YSF_DATA_FT_MAX) {
+			t->data_ft++;
+		}
+		t->cfg.pull = NULL;	// no voice: the transmission ends after its last frame
+		t->cfg.pull_fr = NULL;
 	}
 	t->cfg.preamble = (uint16_t)((t->cfg.preamble + 1u) & ~1u);
 	if (t->cfg.preamble != 0) {
@@ -262,8 +355,23 @@ int ysf_tx_dibit(void *tx)
 				t->state = t->stop ? YSF_TX_TERM : YSF_TX_VOICE;
 			}
 			break;
-		case YSF_TX_VOICE:
-			t->fn = (uint8_t)(t->fn >= VD2_FT ? 0u : t->fn + 1u);
+		case YSF_TX_VOICE: {
+			uint8_t last = VD2_FT;
+			if (t->cfg.data) {
+				// A data transmission's frames are FN 0 to its last, then the terminator (no release needed)
+				if (t->fn >= t->data_ft) {
+					t->state = YSF_TX_TERM;
+				} else {
+					t->fn++;
+				}
+				break;
+			}
+#if CONFIG_YSF_GPS
+			if (t->cfg.gps) {
+				last = (uint8_t)(VD2_FT + 2u);	// FN 6 and FN 7 carry the GPS frame
+			}
+#endif
+			t->fn = (uint8_t)(t->fn >= last ? 0u : t->fn + 1u);
 #if CONFIG_YSF_VW
 			if (t->cfg.vw) {
 				t->fn = (uint8_t)(t->fn > 2u ? 2u : t->fn);	// frames sent, held at 2 (ysf_vw_tx_fn)
@@ -273,14 +381,15 @@ int ysf_tx_dibit(void *tx)
 				t->state = YSF_TX_TERM;
 			}
 			break;
+		}
 		default:
 			t->state = YSF_TX_DONE;
 			return -1;
 		}
 		tx_build(t);
 	}
-	// A subframe's voice is pulled as its first voice dibit is due (payload bit 144 s + 40)
-	if (t->state == YSF_TX_VOICE && t->pos >= PAYLOAD_AT / 2u) {
+	// A subframe's voice is pulled as its first voice dibit is due (payload bit 144 s + 40); a data frame has none
+	if (t->state == YSF_TX_VOICE && !t->cfg.data && t->pos >= PAYLOAD_AT / 2u) {
 		uint32_t pb = 2u * t->pos - PAYLOAD_AT;
 #if CONFIG_YSF_VW
 		if (t->cfg.vw) {
@@ -351,6 +460,24 @@ static void rx_unit_count(ysf_rx_t *r, const ysf_unit_result_t *u)
 	}
 }
 
+// A data frame's two long units to the room replies' parser (7.1): ok bit 0 for the first channel's CRC, bit 1 for
+// the second's. A frame whose first channel is lost is handed on anyway: the parser drops the reply, which is what a
+// lost frame means
+static void rx_data(ysf_rx_t *r)
+{
+	uint8_t c1[YSF_DCH_BYTES_LONG], c2[YSF_DCH_BYTES_LONG];
+	ysf_unit_result_t u1 = ysf_dch_decode(r->soft, YSF_DCH_BYTES_LONG, c1);
+	ysf_unit_result_t u2 = ysf_dch_decode(r->soft + YSF_DCH_BITS_LONG / 2u, YSF_DCH_BYTES_LONG, c2);
+	uint8_t ok = (uint8_t)((u1.crc_ok ? 1u : 0u) | (u2.crc_ok ? 2u : 0u));
+
+	rx_unit_count(r, &u1);
+	rx_unit_count(r, &u2);
+	r->data_frames++;
+	if (r->data != NULL) {
+		r->data(r->cb.ctx, r->call.fich.fn, r->call.fich.bn, r->call.fich.ft, c1, c2, ok);
+	}
+}
+
 // The end of a frame's payload: the data units it carried
 static void rx_payload_done(ysf_rx_t *r)
 {
@@ -384,6 +511,25 @@ static void rx_payload_done(ysf_rx_t *r)
 			case 3: rx_csd(r, YSF_HAVE_UP, c->up, d, 10); break;
 			case 4: rx_csd(r, YSF_HAVE_REM12, c->rem[0], d, 10); break;
 			case 5: rx_csd(r, YSF_HAVE_REM34, c->rem[2], d, 10); break;
+#if CONFIG_YSF_GPS
+			// The over's GPS (ysf_gps.h): FN 6 and FN 7 carry the short GPS frame's two halves, the first kept until
+			// the second is in
+			case 6:
+				memcpy(r->gps_fn6, d, YSF_GPS_CHUNK);
+				r->gps_have_fn6 = true;
+				break;
+			case 7: {
+				ysf_gps_t fix;
+				if (r->gps_have_fn6 && !r->gps_sent && ysf_gps_decode(r->gps_fn6, d, &fix)) {
+					r->gps_sent = true;
+					if (r->cb.gps != NULL) {
+						r->cb.gps(r->cb.ctx, &fix);
+					}
+				}
+				r->gps_have_fn6 = false;
+				break;
+			}
+#endif
 			default: break;	// DT1, DT2: data, not decoded
 			}
 		}
@@ -407,6 +553,8 @@ static void rx_payload_done(ysf_rx_t *r)
 				break;
 			}
 		}
+	} else if (f->dt == YSF_DT_DATA_FR) {
+		rx_data(r);		// a room command or reply (ysf_wx.h): a voice call of its own, no voice to play
 #if CONFIG_YSF_VW
 	} else if (f->dt == YSF_DT_VOICE_FR) {
 		ysf_vw_rx_done(r);
@@ -440,6 +588,11 @@ static void rx_payload_bit(ysf_rx_t *r, uint32_t b, int8_t s)
 				}
 			}
 		}
+	} else if (f->dt == YSF_DT_DATA_FR) {
+		// Data at full rate's two long channels in their subframe parts: each subframe's first 72 bits are the first
+		// channel's, the next 72 the second's (a header's layout, 7.1)
+		uint32_t at = off < 72u ? 72u * sub + off : YSF_DCH_BITS_LONG + 72u * sub + (off - 72u);
+		ysf_soft_put(r->soft, at, s);
 	} else if (f->dt == YSF_DT_VD1) {
 		if (off < 72u) {
 			ysf_soft_put(r->soft, 72u * sub + off, s);
@@ -474,6 +627,10 @@ static void rx_fich_done(ysf_rx_t *r)
 		if (first) {
 			memset(&r->call, 0, sizeof(r->call));
 			memset(&r->call.csd, ' ', sizeof(r->call.csd));
+#if CONFIG_YSF_GPS
+			r->gps_have_fn6 = false;	// this over's GPS starts here
+			r->gps_sent = false;
+#endif
 		}
 		ysf_fich_unpack(v, &r->call.fich);
 		if (first && r->call.fich.fi != YSF_FI_HEADER) {

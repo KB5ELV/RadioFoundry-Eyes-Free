@@ -537,7 +537,11 @@ static void far_start(void)
 {
 	memset(&far, 0, sizeof far);
 	far_next = 1;
-	static const ysf_rx_cb_t cb = { f_frame, f_call, f_voice, NULL, f_end, NULL };
+	static const ysf_rx_cb_t cb = { f_frame, f_call, f_voice, NULL,
+#if CONFIG_YSF_GPS
+					NULL,
+#endif
+					f_end, NULL };
 	ysf_path_t p = { .rate = 8000 };
 	ysf_engine_rx_start(&far_rx, &p, &cb);
 }
@@ -593,7 +597,11 @@ static void test_transmit(void)
 	static ysf_engine_t rx;
 	memset(&far, 0, sizeof far);
 	far_next = 1;
-	static const ysf_rx_cb_t cb = { f_frame, f_call, f_voice, NULL, f_end, NULL };
+	static const ysf_rx_cb_t cb = { f_frame, f_call, f_voice, NULL,
+#if CONFIG_YSF_GPS
+					NULL,
+#endif
+					f_end, NULL };
 	ysf_path_t p = { .rate = 8000 };
 	ysf_engine_rx_start(&rx, &p, &cb);
 
@@ -1213,6 +1221,22 @@ static void test_air_receive(void)
 	tap.caps = AUDIO_TAP_FM_RX_RAW | AUDIO_TAP_FM_TX_FLAT;	// the flat routes back for the rest
 }
 
+// A channel left and come back: the start gives the engine area back when it stops, and a failed start does too, so a
+// ring of them leaves nothing owned. Read off the radio: a Fusion channel in a zone of four, rotated past 4 and back to
+// 1 (and the other way), restarted Fusion each time and left the radio dead where the area was still the previous
+// start's (the channel it was tuned to before never came back).
+static void test_repeat_start_stop(void)
+{
+	channel(0, 0, "G4XYZ");
+	radio_ysf_init(&audio);
+	for (int i = 0; i < 4; i++) {
+		radio_ysf_start(5, &ch, 0);
+		CHECK(radio_mode_ram_owner() == RADIO_MODE_RAM_YSF, "the running mode owns the area");
+		radio_ysf_stop();
+		CHECK(radio_mode_ram_owner() == RADIO_MODE_RAM_FREE, "and gives it back when it stops");
+	}
+}
+
 int main(void)
 {
 	settings_reset();	// like the radio's own defaults: each channel's DG-IDs are its record's
@@ -1233,6 +1257,7 @@ int main(void)
 	test_save_keeps_kind();
 	test_air_receive();
 	test_dn_mic_gain();
+	test_repeat_start_stop();
 	sim_flash_free();
 	printf("%s ysfRadioTest: %d failure(s)\n", failures ? "FAIL" : "ok", failures);
 	return failures ? 1 : 0;

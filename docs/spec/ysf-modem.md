@@ -561,7 +561,64 @@ the speaker or both replaces it with its chain.
 `tests/host/radioCoreTest.c` (`test_ysf_tones`, in `radioCoreTestModes`) records what the vocoder is given: the start
 tone's blocks after PTT and the end tone's after the release, and neither on a no-beep channel.
 
-## 6. Tests
+## 6. Rooms (Wires-X node commands)
+
+A radio controls the room node it hears (a repeater, or a gateway linked to the Wires-X network) with short data
+transmissions, and the node answers with one. `core/ysf/ysf_wx.c` makes the commands and parses the replies; the radio
+core keys the transmission and the receiver hands the reply's frames in.
+
+### 6.1 The transmission
+
+Data at full rate (FICH DT 1), the same both ways: a header (FI 0) and FN 0 carry CSD1 and CSD2 as a DN header does
+(destination with the radio ID, source, downlink, uplink); FN 1 carries the remarks in its first channel (spaces, our
+radio ID last) and data bytes 0-19 in its second; each later FN carries 40 bytes, 20 in each channel, space padded.
+The two channels of a frame are coded as CSD1 and CSD2 (3.2). FT is the last FN, at most 7; then the terminator (FI 2).
+A reply longer than a block (FN 1 to 7: 260 bytes) goes on in further blocks, each counted by BN (two bits, wrapping),
+each block's FN 1 starting with a 0x00 before its 19 bytes (259 a block).
+
+A command is a transmission the radio core keys like a short PTT (preamble, header, FN 0, FN 1, terminator: about
+500 ms) and the frame layer ends by itself; it is refused as PTT would be. The core keys it from its own poll when a
+command waits (`RREQ_YSF_WX`), so no key is held.
+
+### 6.2 Commands
+
+A sequence byte (a commercial portable counts it; this code sends 0x00), three bytes of command, 0x27, the parameters
+in ASCII, space padded as a commercial portable sends them, 0x03, then the byte sum of everything before the sum:
+
+| Command | Bytes 1-3 | Parameters |
+|---|---|---|
+| Status (DX) | `5D 71 5F` | 10 spaces |
+| Connect | `5D 23 5F` | the room's 5 digits and 5 spaces |
+| Disconnect | `5D 2A 5F` | 10 spaces |
+| Room list | `5D 66 5F` | `01` and the first entry in 3 digits |
+| Search | `5D 66 5F` | `11`, the first entry in 3 digits (3 spaces for the first page), and the text in 16 characters, upper case, space padded |
+
+### 6.3 Replies
+
+A node's reply has 0x26 where a command has 0x27. The end is the last 0x03 followed by the byte sum of everything
+before that sum (the sum may itself be 0x03, and frames are padded past it). A reply with a frame lost is dropped
+whole. Parsed as its bytes come (`ysf_wx_rx_t`), with no buffer for a whole list; the first 80 bytes are kept for the
+status fields. A node may first send a short transmission without data (a header and a terminator), then its reply up
+to a few seconds later:
+
+| Reply | Bytes 1-4 | Fields |
+|---|---|---|
+| Status, connect, disconnect | `5D 52 5F 26` (status), `5D 42 5F 26` (connect and disconnect): a commercial repeater's node | [5..22] not read (the node's position); from [23]: the node's ID (5), its callsign (10), its name (14), the link state (2), the room's ID (5), its name (16). The state is `12` with no room, `15` in a room on a commercial node, `13` on a hotspot gateway linked to a reflector, and `10` on a gateway when a connect failed: `13` and `15` count as in a room |
+| The same, shorter | `5D 51 5F 26`, `5D 41 5F 26` | the same fields from [5] |
+| Room list, search | `5D 46 5F 26` | [7..11] the node's ID, [12..21] its callsign, [22] `1` for a search's result, [23..24] rooms on the page, [25..27] in all (a search: the matches); from [29], 50 bytes a room: [1..5] its ID, [6..21] its name, [22..24] its users. A node may pad the page to 20 with blank entries: the page ends at the first entry without an ID, and at the count |
+
+### 6.4 On the radio
+
+| Item | Rule |
+|---|---|
+| Where | Tools > Rooms (`ui_rooms.c`; tool 9, `CONFIG_YSF_WX`). Off a Fusion channel the commands are refused and the screen says so |
+| The page | Refresh (asks the status), Node ID, Node, Node name, Room ID, Room (the room the node is in), Connect (the room ID typed with the digits while this row is focused; OK connects), Disconnect, Room list, Search |
+| The list | OK on a room joins it. Its rows are the node's page of rooms: name, ID and users, the first 8 of a page (no panel shows more at once; `YSF_WX_ROOMS`). BACK goes back to the node's page |
+| Waiting | Until the node answers what was asked: "Waiting..."; a command unanswered after `RADIO_YSF_WX_WAIT_MS` (8 s) is dropped and the rows show the last reply |
+| State | The parser (`ysf_wx_rx_t`) holds the node's last reply, the room list included, and `radio_ysf_wx()` hands out that one copy: the screens read it rather than copy it, since `radio_view_t` is copied four times in the image (the radio task's, the UI's, the storage service's and dual watch's). The view keeps only `wx_asked` / `wx_pending` |
+| Memory | 776 B of RAM (`ysf_wx_rx_t`: the parser, the first 80 bytes of a reply, the entry being filled and the reply itself) and about 3.3 KB of flash, so `CONFIG_YSF_WX` is a switch: on where a board has the room, off by default on a board whose build has none (`BOARD_DEFAULT_OFF`) |
+
+## 7. Tests
 
 | Test | Checks |
 |---|---|

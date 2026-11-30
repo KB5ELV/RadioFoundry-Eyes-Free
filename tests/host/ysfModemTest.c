@@ -238,7 +238,11 @@ static result_t run_link(const link_t *L)
 	static rx_side_t r;
 	memset(&r, 0, sizeof(r));
 	r.seed = L->seed;
-	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL, on_end, &r };
+	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL,
+#if CONFIG_YSF_GPS
+			     NULL,
+#endif
+			     on_end, &r };
 	ysf_path_t path = { .rate = RX_RATE, .rx_hpf_hz = L->rx_lfr_hz };
 	ysf_engine_rx_start(&r.eng, &path, &cb);
 
@@ -526,7 +530,11 @@ static void test_phy_blocks(void)
 	r.seed = 3;
 	ysf_path_t path = { 0 };
 	CHECK(ysf_engine_tx_start(&tx, &path, &cfg), "phy tx start");
-	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL, on_end, &r };
+	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL,
+#if CONFIG_YSF_GPS
+			     NULL,
+#endif
+			     on_end, &r };
 	CHECK(ysf_engine_rx_start(&r.eng, &path, &cb), "phy rx start");
 	uint8_t raw[YSF_PHY_BLOCK_BYTES];
 	uint32_t blocks = 0;
@@ -560,7 +568,11 @@ static void test_engine_audio(void)
 	r.seed = 4;
 	ysf_path_t path = { .rate = 8000, .tx_amp = 3000 };
 	CHECK(ysf_engine_tx_start(&tx, &path, &cfg), "audio tx start");
-	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL, on_end, &r };
+	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, NULL,
+#if CONFIG_YSF_GPS
+			     NULL,
+#endif
+			     on_end, &r };
 	CHECK(ysf_engine_rx_start(&r.eng, &path, &cb), "audio rx start");
 	int16_t pcm[256];
 	uint32_t blocks = 0;

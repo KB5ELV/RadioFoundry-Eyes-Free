@@ -669,6 +669,47 @@ static void station_update(const ax25_frame_t *f, const aprs_parsed_t *p)
 	}
 }
 
+// A position a digital voice call carried, for the station list: the caller's name, where it is, and the mode it came
+// over. Sources keep their own entry points (aprs_dmr_heard, aprs_ysf_heard) because the name and the extra fields
+// differ; the list's rules are here once
+static void voice_position(const char *call, int32_t lat, int32_t lon, uint16_t speed_kn, uint16_t course,
+			   bool dmr, uint32_t now_ms)
+{
+	LOCK();
+	aprs_s.now = now_ms;
+	aprs_station_t *s = station_find(call);
+	bool same = s != NULL && s->has_pos && s->lat == lat && s->lon == lon && now_ms - s->heard_ms < 30000u;
+	if (!same) {
+		s = station_touch(call);
+		s->heard_ms = now_ms;
+		s->direct = true;
+		s->type = APRS_T_POSITION;
+		s->count++;
+		s->has_pos = true;
+		s->lat = lat;
+		s->lon = lon;
+		s->pos_ms = now_ms;
+		s->sym_table = '/';
+		s->sym_code = '[';
+		s->course = course;
+		s->speed_kn = speed_kn;
+		memcpy(s->text, dmr ? "DMR" : "YSF", 4);
+		aprs_s.v.stations = aprs_s.nst;
+#if CONFIG_APRS_RX
+		// A position heard in a voice call is a position heard: the same popup, so a call rings with where its talker
+		// is. dmr chooses the panel's title
+		aprs_s.v.pos_serial++;
+		memcpy(aprs_s.v.last_pos_call, call, sizeof(aprs_s.v.last_pos_call));
+		aprs_s.v.last_pos_lat = lat;
+		aprs_s.v.last_pos_lon = lon;
+		aprs_s.v.last_pos_dmr = dmr;
+		aprs_s.v.last_pos_ms = now_ms;
+#endif
+		aprs_changed();
+	}
+	UNLOCK();
+}
+
 void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, uint32_t now_ms)
 {
 	// The alias's first word when it is a callsign, else the DMR ID (AX.25 calls are 6 characters plus the SSID)
@@ -692,37 +733,17 @@ void aprs_dmr_heard(uint32_t id, const char *alias, int32_t lat, int32_t lon, ui
 		}
 		call[n] = '\0';
 	}
-	LOCK();
-	aprs_s.now = now_ms;
-	aprs_station_t *s = station_find(call);
-	bool same = s != NULL && s->has_pos && s->lat == lat && s->lon == lon && now_ms - s->heard_ms < 30000u;
-	if (!same) {
-		s = station_touch(call);
-		s->heard_ms = now_ms;
-		s->direct = true;
-		s->type = APRS_T_POSITION;
-		s->count++;
-		s->has_pos = true;
-		s->lat = lat;
-		s->lon = lon;
-		s->pos_ms = now_ms;
-		s->sym_table = '/';
-		s->sym_code = '[';
-		s->course = s->speed_kn = 0xFFFFu;
-		memcpy(s->text, "DMR", 4);
-		aprs_s.v.stations = aprs_s.nst;
-#if CONFIG_APRS_RX
-		// A DMR caller's GPS Info is a position heard too: the same popup, so a call rings with where its talker is
-		aprs_s.v.pos_serial++;
-		memcpy(aprs_s.v.last_pos_call, call, sizeof(aprs_s.v.last_pos_call));
-		aprs_s.v.last_pos_lat = lat;
-		aprs_s.v.last_pos_lon = lon;
-		aprs_s.v.last_pos_dmr = true;	// the popup's title says DMR
-		aprs_s.v.last_pos_ms = now_ms;
-#endif
-		aprs_changed();
+	voice_position(call, lat, lon, 0xFFFFu, 0xFFFFu, true, now_ms);
+}
+
+// A Fusion caller's GPS (ysf_gps.h): the caller's own callsign, which Fusion carries in every over, so no id to fall
+// back on. Speed and course come with it, in knots and degrees. The list takes it like a DMR caller's position
+void aprs_ysf_heard(const char *call, int32_t lat, int32_t lon, uint16_t speed_kn, uint16_t course, uint32_t now_ms)
+{
+	if (call == NULL || call[0] == '\0') {
+		return;
 	}
-	UNLOCK();
+	voice_position(call, lat, lon, speed_kn, course, false, now_ms);
 }
 
 static void message_in(const ax25_frame_t *f, const aprs_parsed_t *p)

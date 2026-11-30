@@ -321,6 +321,8 @@
  "screen.home_ysf_rx_vw_late": "主页，Fusion，中途加入 VW",
  "screen.home_ysf_tx": "主页，Fusion，发射中",
  "screen.home_ysf_nocall": "主页，Fusion，无呼号",
+ "screen.ysf_rooms": "Fusion 房间：收到的节点、它所在的房间，以及电台向它发送的命令",
+ "screen.ysf_rooms_list": "Fusion 房间：节点房间列表的一页",
  "screen.home_dstar": "主页，D-STAR 信道",
  "screen.home_dstar_repeater": "主页，D-STAR，经中继台",
  "screen.home_dstar_lastheard": "主页，D-STAR，最近通话记录",

@@ -15,6 +15,7 @@
 #include <string.h>
 #include "ysf/ysf_fec.h"
 #include "ysf/ysf_frame.h"
+#include "ysf/ysf_wx.h"
 #include "ysf/ysf_c4fm.h"
 #include "fuzz.h"
 
@@ -387,6 +388,13 @@ typedef struct {
 	ysf_call_t last;
 	uint8_t dt;
 	uint8_t v72[9];
+#if CONFIG_YSF_GPS
+	uint32_t gpss;		// overs that carried a fix
+	ysf_gps_t last_gps;
+#endif
+	uint32_t data_frames;	// data at full rate (a room command)
+	uint8_t last_data_ok, last_data_fn;
+	uint8_t data[64], data_len;
 } rx_result_t;
 
 static void on_frame(void *ctx, const ysf_call_t *call, bool first)
@@ -427,6 +435,33 @@ static void on_voice72(void *ctx, const uint8_t f[9])
 	memcpy(r->v72, f, 9);
 }
 
+#if CONFIG_YSF_GPS
+static void on_gps(void *ctx, const ysf_gps_t *fix)
+{
+	rx_result_t *r = ctx;
+	r->gpss++;
+	r->last_gps = *fix;
+}
+#endif
+
+static void on_data(void *ctx, uint8_t fn, uint8_t bn, uint8_t ft, const uint8_t c1[20], const uint8_t c2[20], uint8_t ok)
+{
+	rx_result_t *r = ctx;
+	r->data_frames++;
+	r->last_data_ok = ok;
+	r->last_data_fn = fn;
+	if (fn == 1 && (ok & 2u) != 0) {
+		for (uint32_t i = 0; i < 20u; i++) {
+			if (r->data_len < sizeof r->data) {
+				r->data[r->data_len++] = c2[i];
+			}
+		}
+	}
+	(void)bn;
+	(void)ft;
+	(void)c1;
+}
+
 static void on_end(void *ctx, ysf_end_t why)
 {
 	rx_result_t *r = ctx;
@@ -441,8 +476,13 @@ static void on_end(void *ctx, ysf_end_t why)
 static void rx_setup(ysf_rx_t *rx, rx_result_t *res)
 {
 	memset(res, 0, sizeof(*res));
-	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, on_voice72, on_end, res };
+	ysf_rx_cb_t cb = { on_frame, on_call, on_voice, on_voice72,
+#if CONFIG_YSF_GPS
+			   on_gps,
+#endif
+			   on_end, res };
 	ysf_rx_init(rx, &cb);
+	ysf_rx_data(rx, on_data);
 }
 
 // Feed dibits as soft symbols of the levels (unit 1000), optionally inverted
@@ -716,6 +756,309 @@ static void test_fuzz(void)
 	      "fuzz: %u started, %u ended, %u lost", res.firsts, res.ends, res.losts);
 }
 
+// --- the GPS a DN over carries (ysf_gps.h) ---
+
+#if CONFIG_YSF_GPS
+static void test_gps(void)
+{
+	ysf_gps_t g = { .lat = 222800000, .lon = 1141700000, .speed_kt = 12, .course = 275,
+			.radio_id = YSF_GPS_RADIO_ID_FT70D, .seq = 1 };
+	uint8_t f6[YSF_GPS_CHUNK], f7[YSF_GPS_CHUNK];
+	CHECK(ysf_gps_encode(&g, f6, f7), "gps encode");
+
+	// The frame the codec builds, byte for byte: header, seq, fix, model, degrees/minutes/hundredths
+	CHECK(f6[0] == 0x22 && f6[1] == 0x62 && f6[2] == 1 && f6[3] == 0x01, "gps header");
+	CHECK(f6[4] == YSF_GPS_RADIO_ID_FT70D, "gps model");
+	CHECK(f6[5] == 22 && f6[6] == 16 && f6[7] == 80, "gps lat 22 deg 16.80: %u %u %u", f6[5], f6[6], f6[7]);
+	// 114.17 east: degrees 114 > 99, so the hundreds go in bit 7 of the degrees byte
+	CHECK(f6[8] == (0x80 | 14) && f6[9] == 10 && f7[0] == 20, "gps lon 114 deg 10.20: %02x %u %u", f6[8], f6[9],
+	      f7[0]);
+	CHECK(f7[1] == 12, "gps speed");
+	CHECK(f7[2] == 1 && f7[3] == 19, "gps course 275: %u %u", f7[2], f7[3]);	// 275 = 0x0113
+	CHECK(f7[7] == 0x03, "gps ETX");
+	CHECK(f7[9] == 0x00, "gps tail");
+
+	ysf_gps_t back;
+	CHECK(ysf_gps_decode(f6, f7, &back), "gps decode");
+	// 16.8 minutes of a degree is 16.8 / 60 * 1e7 = 2,800,000 exactly; the codec's 1667 per hundredth of a minute
+	// gives the same to within a metre
+	CHECK(back.lat > 222799000 && back.lat < 222801000, "gps lat back: %d", back.lat);
+	CHECK(back.lon > 1141699000 && back.lon < 1141701000, "gps lon back: %d", back.lon);
+	CHECK(back.speed_kt == 12 && back.course == 275, "gps speed and course back");
+	CHECK(back.radio_id == YSF_GPS_RADIO_ID_FT70D && back.seq == 1, "gps model and seq back");
+
+	// South and west: the hemisphere is the top bit of the hundredths byte
+	ysf_gps_t s = { .lat = -229068000, .lon = -431729000, .speed_kt = YSF_GPS_NONE, .course = YSF_GPS_NONE,
+			.radio_id = YSF_GPS_RADIO_ID_FT5D, .seq = 2 };
+	CHECK(ysf_gps_encode(&s, f6, f7), "gps encode south-west");
+	CHECK((f6[7] & 0x80) != 0 && (f7[0] & 0x80) != 0, "gps hemispheres set");
+	CHECK(f7[1] == 0xFF && f7[2] == 0xFF && f7[3] == 0xFF, "gps no speed or course");
+	ysf_gps_t sback;
+	CHECK(ysf_gps_decode(f6, f7, &sback), "gps decode south-west");
+	CHECK(sback.lat < 0 && sback.lon < 0, "gps hemispheres back");
+	CHECK(sback.speed_kt == YSF_GPS_NONE && sback.course == YSF_GPS_NONE, "gps none back");
+
+	// A frame that is not one: a bad checksum, a missing ETX, the "no fix" flag, a field out of range
+	uint8_t b6[YSF_GPS_CHUNK], b7[YSF_GPS_CHUNK];
+	CHECK(ysf_gps_encode(&g, b6, b7), "gps encode for the refusals");
+	b7[8] ^= 0x01;					// somewhere in the checksum's span
+	CHECK(!ysf_gps_decode(b6, b7, &back), "gps bad checksum refused");
+	CHECK(ysf_gps_encode(&g, b6, b7), "gps encode again");
+	b7[7] = 0x00;
+	CHECK(!ysf_gps_decode(b6, b7, &back), "gps missing ETX refused");
+	CHECK(ysf_gps_encode(&g, b6, b7), "gps encode again");
+	b6[3] = 0x00;
+	{	// the fix flag is outside the checksum? no: re-sign the frame so only the flag is wrong
+		uint8_t t[YSF_GPS_LEN];
+		memcpy(t, b6, YSF_GPS_CHUNK);
+		memcpy(t + YSF_GPS_CHUNK, b7, YSF_GPS_CHUNK);
+		uint32_t sum = 0;
+		for (unsigned i = 0; i < 18; i++) {
+			sum += t[i];
+		}
+		t[18] = (uint8_t)sum;
+		memcpy(b6, t, YSF_GPS_CHUNK);
+		memcpy(b7, t + YSF_GPS_CHUNK, YSF_GPS_CHUNK);
+	}
+	CHECK(!ysf_gps_decode(b6, b7, &back), "gps no-fix flag refused");
+
+	// Longitude past the field's 180 and minutes at 60 are refused rather than read as somewhere else
+	CHECK(ysf_gps_encode(&g, b6, b7), "gps encode again");
+	{
+		uint8_t t[YSF_GPS_LEN];
+		memcpy(t, b6, YSF_GPS_CHUNK);
+		memcpy(t + YSF_GPS_CHUNK, b7, YSF_GPS_CHUNK);
+		t[6] = 60;	// latitude minutes
+		uint32_t sum = 0;
+		for (unsigned i = 0; i < 18; i++) {
+			sum += t[i];
+		}
+		t[18] = (uint8_t)sum;
+		memcpy(b6, t, YSF_GPS_CHUNK);
+		memcpy(b7, t + YSF_GPS_CHUNK, YSF_GPS_CHUNK);
+	}
+	CHECK(!ysf_gps_decode(b6, b7, &back), "gps 60 minutes refused");
+}
+
+// A whole over that carries our position, through the transmitter and the receiver: the fix comes back where it went,
+// and an over without one sends the callsign pairs it always did
+static void test_gps_over(void)
+{
+	static uint8_t dib[YSF_FRAME_DIBITS * 20];
+	ysf_tx_t tx;
+	ysf_tx_config_t c;
+	src_t s = { 0, 0 };
+	tx_config(&c, "G4XYZ", "ALL", &s);
+	c.gps = true;
+	c.fix = (ysf_gps_t){ .lat = 222800000, .lon = 1141700000, .speed_kt = 12, .course = 275,
+			     .radio_id = YSF_GPS_RADIO_ID_FT70D, .seq = 7 };
+	ysf_tx_start(&tx, &c);
+	uint32_t n = 0;
+	int d;
+	while ((d = ysf_tx_dibit(&tx)) >= 0 && n < sizeof dib) {
+		dib[n++] = (uint8_t)d;
+		if (tx.state == YSF_TX_VOICE && tx.frames >= 1u + 10u && !tx.stop) {
+			ysf_tx_stop(&tx);
+		}
+	}
+	// The over runs to FN 7 (FT 7) rather than the five frames of one without a position
+	CHECK(n >= YSF_FRAME_DIBITS * 12u, "gps over: %u dibits", n);
+
+	ysf_rx_t rx;
+	rx_result_t res;
+	rx_setup(&rx, &res);
+	feed(&rx, dib, n, false);
+	CHECK(res.firsts == 1 && res.ends == 1, "gps over: %u transmissions, %u ends", res.firsts, res.ends);
+	CHECK(res.gpss == 1, "gps over: %u fixes", res.gpss);
+	CHECK(res.last_gps.lat > 222799000 && res.last_gps.lat < 222801000, "gps over: lat %d", res.last_gps.lat);
+	CHECK(res.last_gps.lon > 1141699000 && res.last_gps.lon < 1141701000, "gps over: lon %d", res.last_gps.lon);
+	CHECK(res.last_gps.speed_kt == 12 && res.last_gps.course == 275, "gps over: speed and course");
+	CHECK(res.last_gps.seq == 7, "gps over: seq");
+	CHECK(call_is(&res.last, "G4XYZ", "ALL"), "gps over: callsigns still there");
+
+	// The same over without one: no fix, and the five-frame pattern back
+	ysf_tx_config_t c0;
+	tx_config(&c0, "G4XYZ", "ALL", &s);
+	ysf_tx_start(&tx, &c0);
+	n = 0;
+	while ((d = ysf_tx_dibit(&tx)) >= 0 && n < sizeof dib) {
+		dib[n++] = (uint8_t)d;
+		if (tx.state == YSF_TX_VOICE && tx.frames >= 1u + 10u && !tx.stop) {
+			ysf_tx_stop(&tx);
+		}
+	}
+	rx_setup(&rx, &res);
+	feed(&rx, dib, n, false);
+	CHECK(res.firsts == 1 && res.gpss == 0, "no gps: %u fixes", res.gpss);
+}
+#endif
+
+static void test_wx_command(void)
+{
+	uint8_t c[YSF_WX_CMD_MAX];
+
+	// Status (7.2): 00, 5D 71 5F, 27, ten spaces, 03, the byte sum: 17 bytes
+	uint8_t n = ysf_wx_command(YSF_WX_DX, 0, NULL, c);
+	CHECK(n == 17, "dx: %u bytes", n);
+	const uint8_t dx[] = { 0x00, 0x5D, 0x71, 0x5F, 0x27, ' ', ' ', ' ', ' ', ' ', ' ',
+			       ' ', ' ', ' ', ' ', 0x03 };
+	uint8_t sum = 0;
+	for (uint8_t i = 0; i < 16; i++) {
+		sum = (uint8_t)(sum + dx[i]);
+	}
+	CHECK(memcmp(c, dx, 16) == 0, "dx: bytes");
+	CHECK(c[16] == sum, "dx: sum %02x, want %02x", c[16], sum);
+
+	// Connect 12345: the ID in five digits and five spaces
+	n = ysf_wx_command(YSF_WX_CONNECT, 12345, NULL, c);
+	CHECK(n == 17 && memcmp(c + 5, "12345     ", 10) == 0, "connect: '%.10s'", c + 5);
+
+	// The room list's first entry in three digits after "01"
+	n = ysf_wx_command(YSF_WX_ALL, 7, NULL, c);
+	CHECK(n == 12 && memcmp(c + 5, "01007", 5) == 0, "list: '%.5s'", c + 5);
+
+	// A search: "11", three spaces for the first page, the text in 16 upper case
+	n = ysf_wx_command(YSF_WX_SEARCH, 1, "abcd", c);
+	CHECK(n == 28 && memcmp(c + 5, "11   ABCD", 9) == 0, "search: '%.9s'", c + 5);
+
+	// Disconnect: ten spaces
+	n = ysf_wx_command(YSF_WX_DISCONNECT, 0, NULL, c);
+	CHECK(n == 17 && memcmp(c + 5, "          ", 10) == 0, "disconnect");
+
+	CHECK(ysf_wx_command(YSF_WX_NONE, 0, NULL, c) == 0, "no such command");
+}
+
+// A node's status reply (7.3): 18 bytes of its position, then its ID, its callsign, its name, its link state, the
+// room's ID and name, CR, 03 and the sum
+static void status_reply(uint8_t out[100], const char *state, const char *room_id, const char *room_name)
+{
+	memset(out, ' ', 100);
+	out[0] = 0x00;
+	out[1] = 0x5D;
+	out[2] = 0x52;
+	out[3] = 0x5F;
+	out[4] = 0x26;
+	memcpy(out + 23, "12345", 5);
+	memcpy(out + 28, "GB3XX    ", 9);
+	memcpy(out + 38, "My Node    ", 11);
+	memcpy(out + 52, state, 2);
+	memset(out + 54, ' ', 5);
+	memcpy(out + 54, room_id, strlen(room_id));
+	memset(out + 59, ' ', 16);
+	memcpy(out + 59, room_name, strlen(room_name));
+	out[75] = '\r';
+	out[76] = 0x03;
+	uint8_t sum = 0;
+	for (uint32_t i = 0; i < 77; i++) {
+		sum = (uint8_t)(sum + out[i]);
+	}
+	out[77] = sum;
+}
+
+static void test_wx_reply(void)
+{
+	ysf_wx_rx_t r;
+	uint8_t rep[100];
+	uint8_t c1[20], c2[20];
+
+	// A status reply from a commercial node: 0x52 has 18 bytes of position before the fields
+	status_reply(rep, "15", "12345", "Room One");
+	memset(c1, ' ', 20);
+	memset(c2, ' ', 20);
+	for (uint32_t i = 0; i < 20; i++) {
+		c2[i] = rep[i];
+	}
+	r.on = false;
+	ysf_wx_rx_begin(&r);
+	ysf_wx_rx_frame(&r, 1, 0, 3, c1, c2, 3);
+	memcpy(c1, rep + 20, 20);
+	memcpy(c2, rep + 40, 20);
+	ysf_wx_rx_frame(&r, 2, 0, 3, c1, c2, 3);
+	memcpy(c1, rep + 60, 20);
+	memcpy(c2, rep + 80, 20);
+	ysf_wx_rx_frame(&r, 3, 0, 3, c1, c2, 3);
+	CHECK(ysf_wx_rx_end(&r), "status: parsed");
+	CHECK(r.out.kind == YSF_WX_DX, "status: kind %u", r.out.kind);
+	CHECK(r.out.connected, "status: in a room");
+	CHECK(strcmp(r.out.node_id, "12345") == 0, "status: node id '%s'", r.out.node_id);
+	CHECK(strcmp(r.out.node_call, "GB3XX") == 0, "status: node call '%s'", r.out.node_call);
+	CHECK(strcmp(r.out.room_id, "12345") == 0, "status: room id '%s'", r.out.room_id);
+	CHECK(strcmp(r.out.room_name, "Room One") == 0, "status: room name '%s'", r.out.room_name);
+
+	// No room: "12"
+	status_reply(rep, "12", "", "");
+	ysf_wx_rx_begin(&r);
+	memset(c1, ' ', 20);
+	memset(c2, ' ', 20);
+	for (uint32_t i = 0; i < 20; i++) {
+		c2[i] = rep[i];
+	}
+	ysf_wx_rx_frame(&r, 1, 0, 3, c1, c2, 3);
+	memcpy(c1, rep + 20, 20);
+	memcpy(c2, rep + 40, 20);
+	ysf_wx_rx_frame(&r, 2, 0, 3, c1, c2, 3);
+	memcpy(c1, rep + 60, 20);
+	memcpy(c2, rep + 80, 20);
+	ysf_wx_rx_frame(&r, 3, 0, 3, c1, c2, 3);
+	CHECK(ysf_wx_rx_end(&r), "no room: parsed");
+	CHECK(!r.out.connected, "no room: not connected");
+	CHECK(r.out.room_id[0] == '\0', "no room: no room id");
+
+	// A frame lost: the reply is dropped whole
+	status_reply(rep, "15", "12345", "Room One");
+	ysf_wx_rx_begin(&r);
+	memset(c1, ' ', 20);
+	memset(c2, ' ', 20);
+	for (uint32_t i = 0; i < 20; i++) {
+		c2[i] = rep[i];
+	}
+	ysf_wx_rx_frame(&r, 1, 0, 3, c1, c2, 3);
+	ysf_wx_rx_frame(&r, 2, 0, 3, c1, c2, 0);	// both CRCs failed
+	CHECK(!ysf_wx_rx_end(&r), "lost frame: dropped");
+}
+
+// A room command through the transmitter and the receiver and into the replies' parser (7.1): our DT 1 transmission,
+// its FN 0 callsigns, the command's bytes in FN 1 and the terminator
+static void test_wx_over(void)
+{
+	static uint8_t dib[YSF_FRAME_DIBITS * 8];
+	uint8_t cmd[YSF_WX_CMD_MAX];
+	ysf_tx_t tx;
+	ysf_tx_config_t c;
+	src_t s = { 0, 0 };
+
+	tx_config(&c, "G4XYZ", "ALL", &s);
+	uint8_t n = ysf_wx_command(YSF_WX_CONNECT, 12345, NULL, cmd);
+	c.data = true;
+	c.payload_len = n;
+	memcpy(c.payload, cmd, n);
+	ysf_tx_start(&tx, &c);
+	uint32_t d_count = 0;
+	int d;
+	while ((d = ysf_tx_dibit(&tx)) >= 0 && d_count < sizeof dib) {
+		dib[d_count++] = (uint8_t)d;
+	}
+	// The header, FN 0 and FN 1 (17 bytes fit in one) and the terminator: four frames, no stop needed
+	CHECK(d_count == YSF_FRAME_DIBITS * 4u, "wx over: %u dibits, %u frames", d_count, tx.frames);
+	CHECK(tx.state == YSF_TX_DONE, "wx over: done");
+
+	ysf_rx_t rx;
+	rx_result_t res;
+	rx_setup(&rx, &res);
+	feed(&rx, dib, d_count, false);
+	CHECK(res.firsts == 1 && res.ends == 1, "wx over: %u transmissions, %u ends", res.firsts, res.ends);
+	CHECK(res.dt == YSF_DT_DATA_FR, "wx over: DT %u", res.dt);
+	CHECK(res.data_frames == 2, "wx over: %u data frames", res.data_frames);	// FN 0 and FN 1: the terminator's
+	// are the callsigns'
+	CHECK(call_is(&res.last, "G4XYZ", "ALL"), "wx over: callsigns");
+
+	// The command's bytes came out of FN 1's second channel
+	uint8_t cmd2[YSF_WX_CMD_MAX];
+	uint8_t m = ysf_wx_command(YSF_WX_CONNECT, 12345, NULL, cmd2);
+	CHECK(m == n, "wx over: command length");
+	CHECK(memcmp(res.data, cmd2, n) == 0, "wx over: the command's bytes");
+}
+
 int main(void)
 {
 	test_vectors();
@@ -727,6 +1070,13 @@ int main(void)
 	test_stream();
 	test_yaesu();
 	test_preamble_radio_id();
+	test_wx_command();
+	test_wx_reply();
+	test_wx_over();
+#if CONFIG_YSF_GPS
+	test_gps();
+	test_gps_over();
+#endif
 	test_noise();
 	test_vd1();
 	test_fuzz();

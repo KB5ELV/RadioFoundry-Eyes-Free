@@ -725,6 +725,12 @@ void radio_req_dstar_ur(uint8_t mode, const char *ref);
 // The station (MY, suffix, message) or the bench's calibration changed in the settings: load them again
 void radio_req_dstar_reload(void);
 #endif
+#if CONFIG_YSF_WX
+// A room command for the node heard (docs/spec/ysf-modem.md 6.2): cmd is YSF_WX_* (ysf/ysf_wx.h), arg its argument
+// (a room ID, a list's first entry, a search's first entry), text a search's text (its first four characters: the
+// request is a fixed size). The core keys a short data transmission by itself; the answer arrives in the YSF view's wx
+void radio_req_ysf_wx(uint8_t cmd, uint32_t arg, const char *text);
+#endif
 // A beep (radio/beep.h beep_t) at the settings' level: key beeps only when key_beep is set (CONFIG_BEEP)
 void radio_req_beep(uint8_t beep);
 // The same delay_ms later (0 = now): a speaker test can start on a radio whose cable mutes the speaker, after the

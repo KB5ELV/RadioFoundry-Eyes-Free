@@ -52,6 +52,9 @@ typedef enum {
 #if CONFIG_YSF
 	SCR_YSF_DEST,			// Fusion's Room tile: the destination callsign the radio calls (ui_app.c's quick tile)
 #endif
+#if CONFIG_YSF_WX
+	SCR_YSF_ROOMS,			// Fusion rooms (docs/spec/ysf-modem.md 6): the node heard and its commands (ui_rooms.c)
+#endif
 #if CONFIG_BACKLIGHT_TEST
 	SCR_BL_TEST,			// Settings > Advanced > Backlight tests
 #endif
@@ -153,6 +156,12 @@ void ui_focus_changed(void);
 // Open the actions for a target (SCR_ACTIONS)
 void ui_open_actions(const ui_target_t *t);
 void ui_aprs_compose(const char *call);
+#if CONFIG_YSF_WX
+// The rooms page's list of rooms (ui_rooms.c): the caller has the node's page in the view's wx
+void ui_rooms_list(void);
+// The rooms page's search text, on the shared editor (ui_menus.c)
+void ui_text_search(char *target, uint8_t max, void (*done)(void));
+#endif
 #if CONFIG_APRS_RX
 // The newest heard station that carried a position, on its own page (long green on the APRS frequency); false when
 // none has

@@ -321,6 +321,8 @@
  "screen.home_ysf_rx_vw_late": "Home, Fusion, VW a metà",
  "screen.home_ysf_tx": "Home, Fusion, trasmissione",
  "screen.home_ysf_nocall": "Home, Fusion, nessun nominativo",
+ "screen.ysf_rooms": "Stanze Fusion: il nodo ascoltato, la stanza in cui si trova e i comandi che una radio gli invia",
+ "screen.ysf_rooms_list": "Stanze Fusion: una pagina dell'elenco stanze del nodo",
  "screen.home_dstar": "Home, canale D-STAR",
  "screen.home_dstar_repeater": "Home, D-STAR, tramite un ripetitore",
  "screen.home_dstar_lastheard": "Home, D-STAR, ultimi sentiti",

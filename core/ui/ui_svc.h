@@ -90,6 +90,15 @@ bool ui_svc_ysf_dgid(uint8_t dgid);
 bool ui_svc_ysf_dest(const char *dest);
 // Fusion's radio ID (1-99999, five digits on air), over the codeplug station record's. 0 clears it
 bool ui_svc_ysf_radio_id(uint32_t id);
+#if CONFIG_YSF_WX
+// A room command for the node heard (docs/spec/ysf-modem.md 6): cmd is YSF_WX_* (ysf/ysf_wx.h), text a search's
+// text. The radio core keys a short data transmission by itself; the answer arrives in the view's wx. False off a
+// Fusion channel, or while one command waits for its answer
+bool ui_svc_ysf_wx(uint8_t cmd, uint32_t arg, const char *text);
+// The room node's last reply (docs/spec/ysf-modem.md 6.3): NULL when there is none, else the radio module's copy. Its
+// serial says which reply it is
+const ysf_wx_t *ui_svc_ysf_wx_reply(void);
+#endif
 #endif
 bool ui_svc_mode(uint8_t mode);			// radio_mode_t: the VFO's mode (a channel's goes through Copy to VFO)
 // A channel mode's name as the screens show it (radio_mode_t). A name, never translated

@@ -1280,6 +1280,9 @@ static const char *contact_name(uint32_t id, bool group)
 
 static radio_view_t view;
 static uint32_t serial;
+#if CONFIG_YSF
+static ysf_wx_t sim_wx;		// the rooms page's reply (docs/spec/ysf-modem.md 6.3)
+#endif
 #if CONFIG_SATELLITE_TLE
 static radio_satellite_view_t satellite_view;
 #endif
@@ -1488,6 +1491,11 @@ static void set_temp(uint8_t bit)
 
 static void retune(void);
 static void to_selected(void);
+const ysf_wx_t *ui_svc_ysf_wx_reply(void)
+{
+	return &sim_wx;
+}
+
 void radio_req_channel_step(int8_t dir)
 {
 	retune();
@@ -3846,6 +3854,38 @@ static bool run_token(char *t, char *err, size_t len)
 	if (strcmp(t, "ysfdest") == 0 && arg != NULL) {	// the Room tile's callsign, as the text page keeps it
 		ui_svc_ysf_dest(arg);
 		advance(100);
+		return true;
+	}
+	if (strcmp(t, "wxrooms") == 0) {
+		// A node's reply, as a data transmission's parser fills it (docs/spec/ysf-modem.md 6.3), and its page open:
+		// "wxrooms:list" is a page of rooms, anything else a status reply
+		ysf_wx_t *w = &sim_wx;
+		memset(w, 0, sizeof *w);
+		w->serial = 1;
+		strcpy(w->node_id, "12345");
+		strcpy(w->node_call, "GB3XX");
+		strcpy(w->node_name, "My Node");
+		if (arg != NULL && strcmp(arg, "list") == 0) {
+			w->kind = YSF_WX_ALL;
+			w->rooms = 2;
+			w->rooms_total = 42;
+			strcpy(w->room[0].id, "11111");
+			strcpy(w->room[0].name, "room one");
+			w->room[0].users = 7;
+			strcpy(w->room[1].id, "22222");
+			strcpy(w->room[1].name, "room two");
+			w->room[1].users = 3;
+		} else {
+			w->kind = YSF_WX_DX;
+			w->connected = true;
+			strcpy(w->room_id, "11111");
+			strcpy(w->room_name, "room one");
+		}
+		changed();
+		ui_push(SCR_YSF_ROOMS, 0);
+		if (arg != NULL && strcmp(arg, "list") == 0)
+			ui_rooms_list();
+		advance(200);
 		return true;
 	}
 	if (strcmp(t, "aprsfreq") == 0) {	// the channel is on the APRS frequency: its # key reaches the station list

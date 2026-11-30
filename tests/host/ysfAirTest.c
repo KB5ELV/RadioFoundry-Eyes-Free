@@ -174,7 +174,11 @@ static void test_a_transmission_through_the_air_path(void)
 
 	memset(&e2e, 0, sizeof e2e);
 	memset(&rx, 0, sizeof rx);
-	static const ysf_rx_cb_t cb = { e2e_frame, e2e_call, e2e_voice, e2e_voice72, e2e_end, NULL };
+	static const ysf_rx_cb_t cb = { e2e_frame, e2e_call, e2e_voice, e2e_voice72,
+#if CONFIG_YSF_GPS
+				NULL,
+#endif
+				e2e_end, NULL };
 	ysf_rx_init(&rx, &cb);
 	e2e.rx = &rx;
 	e2e.arx.dibits = e2e_dibits;

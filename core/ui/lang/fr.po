@@ -1152,7 +1152,7 @@ msgctxt "APRS_LABEL_PACKETS"
 msgid "Packets"
 msgstr "Paquets"
 
-#: core/ui/ui_aprs.c
+#: core/ui/ui_aprs.c core/ui/ui_rooms.c
 msgctxt "HINT_OK_CHOOSE_BACK"
 msgid "OK choose  Back"
 msgstr "OK choisir  Retour"
@@ -3762,6 +3762,11 @@ msgctxt "TOOLS_ROW_SHARES_RECEIVED"
 msgid "Zones/Chs Received"
 msgstr "Zones/Canaux reçus"
 
+#: core/ui/ui_menus.c core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_TITLE"
+msgid "Rooms"
+msgstr "Salles"
+
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
 msgid "Dual watch"
@@ -4786,6 +4791,106 @@ msgstr "Longitude"
 msgctxt "POS_TOAST_RANGE"
 msgid "Up to 90 N/S, 180 E/W"
 msgstr "Max 90 N/S, 180 E/O"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_BUSY"
+msgid "Rooms: waiting for the node"
+msgstr "Salles : attente du noeud"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NOT_FUSION"
+msgid "Rooms: on a Fusion channel"
+msgstr "Salles : sur un canal Fusion"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_STATUS"
+msgid "Refresh"
+msgstr "Actualiser"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE_ID"
+msgid "Node ID"
+msgstr "ID du noeud"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE"
+msgid "Node"
+msgstr "Noeud"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_NODE_NAME"
+msgid "Node name"
+msgstr "Nom du noeud"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_ROOM_ID"
+msgid "Room ID"
+msgstr "ID de la salle"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_ROOM"
+msgid "Room"
+msgstr "Salle"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_CONNECT"
+msgid "Connect"
+msgstr "Connecter"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_DISCONNECT"
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_LIST"
+msgid "Room list"
+msgstr "Liste des salles"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SEARCH"
+msgid "Search"
+msgstr "Rechercher"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_WAITING"
+msgid "Waiting..."
+msgstr "Attente..."
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_NO_ROOM"
+msgid "No room"
+msgstr "Aucune salle"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_UNKNOWN"
+msgid "Unknown"
+msgstr "Inconnu"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_TYPE_ID"
+msgid "Type an ID"
+msgstr "Saisir un ID"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_ROOMS"
+msgid "rooms"
+msgstr "salles"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_VALUE_TYPE_TEXT"
+msgid "Type text"
+msgstr "Saisir le texte"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_TYPE_ROOM"
+msgid "Type the room's ID first"
+msgstr "Saisir d'abord l'ID de la salle"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_EMPTY"
+msgid "No rooms: ask the node for its list"
+msgstr "Aucune salle : demander la liste au noeud"
 
 #: core/ui/ui_satellite.c
 msgctxt "SATELLITE_TLE_STALE"

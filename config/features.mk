@@ -299,6 +299,15 @@ CONFIG_YSF_VW ?= $(CONFIG_YSF)
 # core's soft modem, and transmits its 144-symbol blocks. For a board with neither flat path (an HR_C6000), where
 # radio_ysf.c picks this route when the flat one is missing. Needs YSF and the board's air provider; about 1 KB
 CONFIG_YSF_AIR ?= n
+# The GPS a Fusion over carries (core/ysf/ysf_gps.c, docs/spec/ysf-modem.md 5): a DN transmission's FN 6 and FN 7 as
+# the short GPS frame Yaesu radios send, decoded into the position layer (the station list, the popup, the radar) the
+# way a DMR caller's GPS Info is, and sent when the radio has a fix. Needs YSF; about 600 B of flash and no RAM
+CONFIG_YSF_GPS ?= $(CONFIG_YSF)
+# Wires-X rooms (core/ysf/ysf_wx.c, ui_rooms.c, docs/spec/ysf-modem.md 6): the status, connect, disconnect, list and
+# search commands a Fusion channel sends the node it hears, and the node's replies. Needs YSF; about 3.3 KB of flash and
+# 776 B of RAM. On with Fusion here; a board whose build has no room leaves it off by default (BOARD_DEFAULT_OFF), and a
+# board's maximal configuration turns it off too (MAXIMAL_VARS, as the hotspot and VW do)
+CONFIG_YSF_WX ?= $(CONFIG_YSF)
 # audio path probe: debug link command 0x10 to read / write the audio chip's registers and watch the PCM stream's
 # levels, for the USB audio feasibility tests on the bench (docs/spec/hardware-dm1701.md 21.3; needs DEBUGLINK and DMR, whose
 # PCM stream it borrows). A diagnostic, never for a release
@@ -392,7 +401,7 @@ CONFIG_SATELLITE_TLE ?= $(if $(filter y,$(CONFIG_DEBUGLINK)),y,n)
 
 FEATURES := USB_SERIAL_REQUEST FM SUBTONE DMR DMR_PRIVACY DMR_AES DMR_TALKER_ALIAS DMR_GPS DMR_SMS DMR_TMS DMR_ARS DMR_LRRP DMR_SIGNALING DMR_EMERGENCY DMR_ROAMING DMR_TRUNK DMR_TRUNK_TX DMR_TRUNK_SUPL DMR_TRUNK_GW VOICE_CAPTURE DMR_IP_GATEWAY ZONE_SHARE DMR_UDP_COMPRESS NET_TCP NET_KISS NET_HTTP NET_HTTP_GZIP NET_WEBCTL NET_RADIO_UDP NET_RIGCTL NET_APRSIS NET_USRP MDNS TFTP TFTP_IDDB IDDB_COMPACT DMR_CONTROL_STATION SNMP SFR SFR_DUALPATH_RX SFR_CWID TASK_STACKS \
 	USB HOSTLINK USB_NETWORK NET_PPP HOTSPOT HOTSPOT_SPLIT DEBUGLINK CPS_OPENFW CPS_FAST VFO VFO_FM VFO_DMR DIAG BACKLIGHT_TEST FONT_XL FONT_AA FONT_BIG LANG_ES LANG_IT LANG_FR LANG_ZH CJK_GLYPHS CJK_FONT_IN_FLASH PINYIN PINYIN_IN_FLASH LANG_DEFAULT_ES LANG_DEFAULT_IT LANG_DEFAULT_FR LANG_DEFAULT_ZH UI_COLOR UI_SETTINGS SCAN DUAL_WATCH BEEP SIG_TONES FM_TX_TONES DTMF \
-	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM DSTAR YSF YSF_VW YSF_AIR APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK NXDN NXDN_SCRAMBLER AIR_RAW
+	RX_EXT VOX REF_TRIM BATTERY_SAVE VIBRATE GPS AUDIO_PROBE STUB_ENTRY NAND_STORAGE CRASH_LOG CRASH_SCREEN CRASH_REPORT WATCHDOG SUPPORT_INFO FAULT_TRACE AM_RX BCAST_FM DSTAR YSF YSF_VW YSF_AIR YSF_WX APRS APRS_AFSK APRS_DMR APRS_RX APRS_IGATE GPS_SKY SATELLITE_TLE KEY_ASSIGN CHANNEL_LIST CHANNEL_EDIT ZONE_EDIT CONTACT_EDIT VOLUME_BAR P25 P25_TRUNK NXDN NXDN_SCRAMBLER AIR_RAW
 
 # The panel's width in pixels: the display class the board's board.toml names (hardware.gallery = "160x128", the width
 # first). Empty when it names none, which counts as a narrow panel
@@ -465,6 +474,8 @@ ifneq ($(call feature_on,YSF),)
   endif
 endif
 $(if $(and $(call feature_on,YSF_AIR),$(if $(call feature_on,YSF),,x)),$(error CONFIG_YSF_AIR=y needs CONFIG_YSF=y))
+$(if $(and $(call feature_on,YSF_GPS),$(if $(call feature_on,YSF),,x)),$(error CONFIG_YSF_GPS=y needs CONFIG_YSF=y))
+$(if $(and $(call feature_on,YSF_WX),$(if $(call feature_on,YSF),,x)),$(error CONFIG_YSF_WX=y needs CONFIG_YSF=y))
 ifneq ($(call feature_on,YSF_VW),)
   ifeq ($(call feature_on,YSF),)
     $(error CONFIG_YSF_VW=y needs CONFIG_YSF=y)

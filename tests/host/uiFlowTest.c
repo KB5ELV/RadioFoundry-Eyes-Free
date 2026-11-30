@@ -308,6 +308,11 @@ static const flow_t flows[] = {
 	{ "1 Fusion room names the group", "ysf ysfdest:CQCQCQ", "pttdown", "screen=home shows=G4XYZ_>_CQCQCQ", 1, false },
 	{ "1 Fusion VW played", "ysf ysfrx:JA1YKX,vw,10", "", "screen=home shows=JA1YKX shows=VW hides=not_played", 0, false },
 	{ "1 Fusion transmit in VW", "ysf ysfvw pttdown", "", "screen=home shows=G4XYZ_>_ALL shows=VW", 0, false },
+	// The rooms page (docs/spec/ysf-modem.md 6.4): the node's fields and the room it is in, as a status reply filled
+	// them; a list reply is a page of rooms
+	{ "1 Fusion rooms: the node's page opens", "ysf wxrooms:status", "", "screen=ysf-rooms shows=GB3XX shows=Refresh shows=Node_ID", 0, false },
+	{ "1 Fusion rooms: a list of rooms", "ysf wxrooms:list", "", "screen=ysf-rooms shows=room_one shows=room_two",
+	  0, false },
 	{ "1 Fusion VW channel's chip", "ysf ysfvw", "", "screen=home shows=VW", 0, false },
 #endif
 	{ "1 USB network brought up by the PC: the link arrows", "usbnet:up", "", "shows=IP markafter=IP", 0, false },

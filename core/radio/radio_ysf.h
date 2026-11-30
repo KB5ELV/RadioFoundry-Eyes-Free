@@ -19,6 +19,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "config.h"
+#if CONFIG_YSF_WX
+#include "ysf/ysf_wx.h"
+#endif
 #if CONFIG_YSF
 #include "ysf/ysf_engine.h"
 #include "ysf/ysf_frame.h"
@@ -48,6 +51,7 @@
 					// radio sends between its key-up and its header (ysf-modem.md 3.5)
 #define RADIO_YSF_HEADERS	2u	// header frames before the voice: the standard recommends one and a Yaesu radio
 					// sends one; the second covers a flat route's unmeasured key-up (ysf-modem.md 3.5)
+#define RADIO_YSF_WX_WAIT_MS	8000u	// a room command's answer: no reply by then and the screen says "No answer" (7.4)
 
 // The receive side's state (radio_ysf_view_t.rx)
 typedef enum {
@@ -100,6 +104,20 @@ typedef struct {
 	bool tx_narrow;
 	bool tx_vw;		// PTT sends Voice FR (VW), not DN: the channel's flag (ysf-codeplug.md 2.1)
 	bool no_call;		// no callsign anywhere: PTT is refused
+#if CONFIG_YSF_GPS
+	// The GPS the last over carried (ysf_gps.h), for the debug link: how many overs brought one, and what the last one
+	// said beyond the coordinates (which go to the station list)
+	uint32_t rx_gps;
+	uint16_t last_gps_speed_kt, last_gps_course;
+	uint8_t last_gps_radio_id;
+#endif
+#if CONFIG_YSF_WX
+	// The room node's state (ysf_wx.h, docs/spec/ysf-modem.md 6): what it last said and the command in flight. Read
+	// with radio_ysf_wx() rather than copied here: the reply is over a kilobyte and this view is copied four times in
+	// the image (the radio task's, the UI's, the storage service's and dual watch's)
+	uint8_t wx_asked;	// YSF_WX_* the command in flight asks, YSF_WX_NONE when none
+	bool wx_pending;	// a command waiting for the radio core to key
+#endif
 } radio_ysf_view_t;
 
 // Counters for the debug link (ysf.* keys) and the bench (docs/testing/ysf-bench.md)
@@ -213,6 +231,19 @@ bool radio_ysf_tx_done(uint32_t now_ms);
 void radio_ysf_tx_abort(void);
 // Back to receive after the caller's tx_off()
 void radio_ysf_rx_again(uint32_t now_ms);
+#if CONFIG_YSF_WX
+// A room command to send the node heard (docs/spec/ysf-modem.md 6.2): its bytes are taken now, and the radio core
+// keys a short data transmission with them (radio_ysf_wx_take gets them). False when one is in flight or the bytes
+// are no command
+bool radio_ysf_wx_send(uint8_t cmd, uint32_t arg, const char *text, uint32_t now_ms);
+// The radio core's keying takes the waiting command: its bytes, or 0 when none waits
+uint8_t radio_ysf_wx_take(uint8_t out[YSF_WX_CMD_MAX]);
+// The command was refused after the keying (the board would not carry it): nothing is in flight any more
+void radio_ysf_wx_give_up(void);
+// What the node last said, the room list included: NULL when there is none, else the module's own copy (the radio task
+// writes it only when a whole reply came, and the serial tells one reply from the next, so a screen reads it as it is)
+const ysf_wx_t *radio_ysf_wx(void);
+#endif
 // The audio stream is ours: beeps are mixed into it
 bool radio_ysf_streaming(void);
 void radio_ysf_view(radio_ysf_view_t *out);
