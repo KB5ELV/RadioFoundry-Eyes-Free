@@ -113,7 +113,7 @@ RELEASES = [
 # lists what they changed — that history is what a tester reads — but it links the releases list instead of a page that
 # now answers 404.
 WITHDRAWN = {"v26.11-bi4aoq", "v26.11.2-bi4aoq", "v26.11.3-bi4aoq", "v26.11.4-bi4aoq",
-             "v26.11.5-bi4aoq", "v26.11.6-bi4aoq"}
+             "v26.11.5-bi4aoq", "v26.11.6-bi4aoq", "v26.11.7-bi4aoq"}
 RELEASES_URL = REPO + "/releases"
 
 
