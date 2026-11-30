@@ -15,10 +15,20 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.11.7-bi4aoq"
+VERSION_LATEST = "v26.11.8-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 RELEASES = [
+    {
+        "version": "v26.11.8-bi4aoq",
+        "title": "修：「在数据线上，但没有串口」的提示指错了地方",
+        "date": "2026-11-30",
+        "notes": [
+            "上一版让你去找「带警告标记的设备」，但 Zadig 把 WinUSB 装到 1FC9:0094 时，设备管理器里是正常的、没有感叹号",
+            "现在会读出 Windows 实际绑的驱动：是 WinUSB 就直接告诉你「驱动装上了但装错了」，并给出卸载重装的步骤",
+            "正确的做法：设备管理器 → 那个设备 → 卸载 → 勾「删除此设备的驱动程序」→ 拔插，Windows 会装成 USB 串行设备",
+        ],
+    },
     {
         "version": "v26.11.7-bi4aoq",
         "title": "修：「电台在数据线上但没有串口」，和一闪而过的弹框",
@@ -102,7 +112,8 @@ RELEASES = [
 # The releases that were withdrawn: their tools were broken or too old, and the pages are gone. The changelog still
 # lists what they changed — that history is what a tester reads — but it links the releases list instead of a page that
 # now answers 404.
-WITHDRAWN = {"v26.11-bi4aoq", "v26.11.2-bi4aoq", "v26.11.3-bi4aoq", "v26.11.4-bi4aoq", "v26.11.5-bi4aoq"}
+WITHDRAWN = {"v26.11-bi4aoq", "v26.11.2-bi4aoq", "v26.11.3-bi4aoq", "v26.11.4-bi4aoq",
+             "v26.11.5-bi4aoq", "v26.11.6-bi4aoq"}
 RELEASES_URL = REPO + "/releases"
 
 
