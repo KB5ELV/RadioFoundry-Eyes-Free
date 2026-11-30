@@ -390,9 +390,10 @@ const ui_scr_def_t ui_aprs_screen = {
 
 // --- Stations heard (receive builds) ---
 
-#if CONFIG_APRS_RX
+// The station whose pages are open: its own call, not a copy of the record, because both pages look it up by this and the
+// rows' caller keeps no reference. It is outside the #if because ui_aprs_station_open writes it on every build,
+// including one without APRS receive (where only the rows page follows): under CONFIG_APRS_RX it was undeclared there.
 static char station_call[AX25_CALL_LEN + 4];
-#endif
 
 static uint16_t heard_count(void) { return ui_svc_aprs_station_count(); }
 
