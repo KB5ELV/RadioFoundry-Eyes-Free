@@ -82,25 +82,57 @@ def find_ports():
     return [p.device for p in list_ports.comports() if p.vid == VID and p.pid == PID]
 
 
+def windows_driver():
+    """The driver Windows bound to the debug link device, by name ("usbser", "WinUSB", ...), or None when it cannot be
+    asked (not Windows, no PowerShell, no device).
+
+    This is what tells the two no-COM-port cases apart. A device with no driver at all shows a warning mark in Device
+    Manager and is easy to spot. One bound to WinUSB looks perfectly healthy and has no COM port either: the radio is
+    then answering USB through a driver that carries no serial stream, and the fix is to put the serial driver back, not
+    to install one that "is missing"."""
+    if not sys.platform.startswith("win"):
+        return None
+    ps = ("Get-PnpDevice -PresentOnly | Where-Object { $_.InstanceId -like '*VID_%04X&PID_%04X*' } | "
+          "ForEach-Object { $_.InstanceId + '|' + $_.FriendlyName }" % (VID, PID))
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+                           capture_output=True, text=True, timeout=10,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        return None
+    for line in (r.stdout or "").splitlines():
+        line = line.strip()
+        if not line or "|" not in line:
+            continue
+        name = line.split("|", 1)[1].lower()
+        for drv in ("winusb", "usbser", "cdc", "usb serial"):
+            if drv in name:
+                return drv
+        return "unknown"			# a device is there; its friendly name does not say which driver
+    return None
+
+
 def port_state():
-    """Why there is no debug link port, in the terms a user can act on. Returns (ports, on_usb):
+    """Why there is no debug link port, in the terms a user can act on. Returns (ports, on_usb, driver):
 
     ports: the debug link's port names (empty when there is none).
     on_usb: None when it could not be asked, else whether a device with the debug link's USB ids is present. True with no
-    port is the case worth separating: the radio is there and answering USB, and Windows did not bind a serial driver to
-    it, so the tool sees nothing while the radio looks fine. False means there is no radio on the cable.
+    port is the case worth separating: the radio is there and answering USB, and Windows bound no serial driver to it,
+    so the tool sees nothing while the radio looks fine. False means there is no radio on the cable.
+    driver: the driver Windows bound to it (windows_driver()), when that could be read.
 
     A terminal can only offer "no radio found", which is why a radio without its driver looked like an unplugged one. The
-    window words the two cases itself (flasher_gui/main.py)."""
+    window words the cases itself (flasher_gui/main.py)."""
     ports = find_ports() or []
     if ports:
-        return ports, True
+        return ports, True, None
     try:
         import usb.core
         from . import dfu			# its backend() is the bundled libusb in a payload, pyusb's elsewhere
-        return [], bool(list(usb.core.find(find_all=True, idVendor=VID, idProduct=PID, backend=dfu.backend()) or []))
+        present = bool(list(usb.core.find(find_all=True, idVendor=VID, idProduct=PID, backend=dfu.backend()) or []))
     except Exception:
-        return [], None			# pyusb missing, or no libusb to ask with: say nothing rather than guess
+        return [], None, None		# pyusb missing, or no libusb to ask with: say nothing rather than guess
+    return [], present, windows_driver() if present else None
 
 
 class UdpSerial:

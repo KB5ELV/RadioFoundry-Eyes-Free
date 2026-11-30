@@ -80,7 +80,10 @@ class CheckThread(QThread):
             # exactly like an unplugged radio from inside the tool, and the two need different things from the user.
             try:
                 from rfoundry import debuglink
-                _, advice = debuglink.port_state()	# None: could not tell; True: on the cable, no COM port
+                # None: could not tell; True: on the cable with no COM port; the driver name when it could be read
+                _, advice, driver = debuglink.port_state()
+                if advice:
+                    self._driver = driver
             except Exception:
                 advice = None
         if probe is None:
@@ -294,6 +297,7 @@ class MainWindow(QMainWindow):
         self.bridge.ask.connect(self.on_ask)
         self.bridge.notice.connect(self.on_notice)
         self._ask_waiting = None
+        self._driver = None
 
         self.setWindowTitle("RadioFoundry 烧录工具")
         self.resize(760, 620)
@@ -614,13 +618,22 @@ class MainWindow(QMainWindow):
             if advice:
                 # The radio is on the cable and Windows gave it no COM port. The steps below are for a radio that is
                 # switched off, and this one is switched on and answering USB: they would send the user round in a circle.
+                drv = getattr(self, "_driver", None)
+                fix = ("右键那个设备 → 卸载设备 → <b>勾上「删除此设备的驱动程序」</b> → 卸载，然后拔掉数据线重新插上。"
+                       "Windows 会把它装回成 <b>USB 串行设备</b>，这时才出现 COM 号。"
+                       "<br><br>如果拔插后还是这样：设备管理器 → 那个设备 → 更新驱动程序 → 浏览我的电脑 → "
+                       "让我从列表里选 → <b>端口 (COM 和 LPT)</b> → <b>USB 串行设备</b>。")
+                if drv == "winusb":
+                    # The one that looks healthy: Zadig bound WinUSB to the debug link device instead of, or as well as,
+                    # the bootloader's 0483:DF11. Nothing warns about it and no COM port appears.
+                    why_not = ("设备管理器里不会有黄色感叹号，因为驱动<b>装上了，只是装错了</b>："
+                               "WinUSB 是给 bootloader 用的，它不产生 COM 口。"
+                               "多半是 Zadig 里给 <b>1FC9:0094</b> 装了 WinUSB，应该是给 <b>0483:DF11</b> 装。")
+                else:
+                    why_not = ("设备管理器里不一定有黄色感叹号：驱动可能装上了，但不是串口驱动，所以没有 COM 口。")
                 self._state("电台：在数据线上，但没有串口", "warn")
-                self._hint("<b>电台连上了，Windows 没给它装串口驱动。</b>工具看得到 USB 设备，却没有可以对话的口。"
-                           "<br><br>设备管理器里找到那个带警告标记的设备（「其他设备」下面，或者一个没有 COM 号的 "
-                           "USB 设备），右键 → 更新驱动程序 → 浏览我的电脑 → 让我从列表里选 → "
-                           "<b>端口 (COM 和 LPT)</b> → <b>USB 串行设备</b>。"
-                           "装完拔掉数据线再插一次，然后点「重新检查电台」。"
-                           "<br><br>bootloader 的 WinUSB 驱动是另一个，装它不管用。")
+                self._hint("<b>电台连上了，但 Windows 给它的不是串口驱动。</b>工具看得到 USB 设备，"
+                           "却没有可以对话的口。<br><br>%s<br><br>%s" % (why_not, fix))
                 self.start_button.setEnabled(True)
                 return
             self._state("电台：未找到", "warn")

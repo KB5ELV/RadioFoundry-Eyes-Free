@@ -641,25 +641,32 @@ class PortState(unittest.TestCase):
     """Why there is no debug link port: a radio on the cable without a serial driver looks exactly like an unplugged
     radio to find_ports(), and the two need different things from the user."""
 
+    def setUp(self):
+        p = mock.patch.object(debuglink, "windows_driver", return_value=None)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_a_port_ends_the_question(self):
         with mock.patch.object(debuglink, "find_ports", return_value=["COM7"]):
-            self.assertEqual(debuglink.port_state(), (["COM7"], True))
+            self.assertEqual(debuglink.port_state(), (["COM7"], True, None))
 
     def test_on_the_cable_without_a_port(self):
-        """A device with the debug link's ids that no driver bound: the case a Windows user hits on a fresh machine."""
+        """A device with the debug link's ids that no serial driver bound: the case a Windows user hits on a fresh
+        machine, and the one that looks like a healthy device in Device Manager."""
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \
-             mock.patch("usb.core.find", return_value=[object()]):
-            self.assertEqual(debuglink.port_state(), ([], True))
+             mock.patch("usb.core.find", return_value=[object()]), \
+             mock.patch.object(debuglink, "windows_driver", return_value="winusb"):
+            self.assertEqual(debuglink.port_state(), ([], True, "winusb"))
 
     def test_no_radio_on_the_cable(self):
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \
              mock.patch("usb.core.find", return_value=[]):
-            self.assertEqual(debuglink.port_state(), ([], False))
+            self.assertEqual(debuglink.port_state(), ([], False, None))
 
     def test_pyusb_missing_says_nothing_rather_than_guessing(self):
         with mock.patch.object(debuglink, "find_ports", return_value=[]), \
              mock.patch("usb.core.find", side_effect=ImportError("no pyusb")):
-            self.assertEqual(debuglink.port_state(), ([], None))
+            self.assertEqual(debuglink.port_state(), ([], None, None))
 
 
 class OtherRadioStock(unittest.TestCase):
