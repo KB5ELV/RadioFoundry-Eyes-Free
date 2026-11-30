@@ -1354,6 +1354,50 @@ def cmd_probe(args):
     return 0
 
 
+def cmd_log(args):
+    """The crash log the radio kept from its last crash (docs/spec/crash-log.md), read over the debug link.
+
+    A radio that reboots writes what happened before it starts again: the kind (fault, stack overflow, out of memory,
+    assert, hang, stall), the program counter and the registers. That record is the only evidence of a crash that leaves
+    nothing on the screen, so reading it is the first thing to do when a radio restarts on its own.
+
+    --save writes it beside the other rfoundry files, named for the radio and the time, so a report can carry the file
+    instead of a screenshot. --raw prints the view's own keys too (the record's flags, its age), for a bug report that
+    has to say whether the radio had already restarted since."""
+    p = debuglink.probe(args.port, log=say)
+    if p is None:
+        raise UsageError("no radio running RadioFoundry found on USB (1FC9:0094). Start it normally (not in the "
+                         "bootloader) and connect the cable")
+    b = boards.from_debuglink_name(p.get("board") or "")
+    link = debuglink.Link(p["port"])
+    try:
+        view = link.view(["crash"])
+    except Exception as e:
+        raise UsageError("the radio did not answer with its crash log: %s" % e)
+    finally:
+        link.close()
+    lines = ["%s=%s" % (k, v) for k, v in view.items() if k.startswith("crash.") or args.raw]
+    if not lines:
+        say("no crash record: the radio has not crashed since this firmware started")
+        return 0
+    say("radio    %s on %s, RadioFoundry git %s" % (p.get("board"), p["port"], p.get("git")))
+    say("")
+    for ln in lines:
+        say(ln)
+    if args.save:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        import json as _json
+        path = os.path.join(state.config_dir(), "logs", "crash-%s-%s.txt" % (b.id if b else "radio", stamp))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write("# RadioFoundry crash log\n")
+            f.write("# radio: %s\n# git: %s\n# read: %s\n\n" % (p.get("board"), p.get("git"), stamp))
+            f.write("\n".join(lines) + "\n")
+        say("")
+        say("saved    %s" % path)
+    return 0
+
+
 def cmd_font(args):
     """Burn the CJK glyph bitmaps, or the pinyin tables, into the data flash region the board names.
 
@@ -1763,6 +1807,17 @@ def build_parser():
     m.add_argument("-o", "--output", required=True)
     m.add_argument("--board")
     m.set_defaults(fn=cmd_merge)
+
+    g = sub.add_parser("log", help="read the crash log a radio kept from its last crash",
+                       description="The crash log (docs/spec/crash-log.md), read over the debug link. A radio that "
+                                   "reboots on its own writes what happened before it started again: the kind, the "
+                                   "program counter and the registers. This is the only evidence of a crash that leaves "
+                                   "nothing on the screen, so it is the first thing to read when a radio restarts.")
+    g.add_argument("--port", help="serial port of the radio (default: the one with the debug link's USB ids)")
+    g.add_argument("--save", action="store_true",
+                   help="also write it to %s\\logs\\crash-<board>-<time>.txt, to send with a report" % state.config_dir())
+    g.add_argument("--raw", action="store_true", help="every key the crash view returned, not only crash.*")
+    g.set_defaults(fn=cmd_log)
 
     g = sub.add_parser("download", help="download a release image and manifest, verified")
     g.add_argument("--release", default="latest")

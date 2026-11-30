@@ -32,7 +32,7 @@
 // the dual Home's layout table (dual_choose) live in frames of their own to stay below it, as a 4 bpp panel's palette
 // lookup adds 48 bytes under every fill. 516 words (2064 bytes) leave the 208 byte port overhead, the 128 byte margin and 8 bytes.
 // Every word here is RAM on all radios: raise it only by what the check shows
-#define UI_TASK_STACK_WORDS	580	// 2064 B was 208 short once the quick keys grew (make stack-check, a 160x120 board)
+#define UI_TASK_STACK_WORDS	620	// 580 was 80 short once APRS gained its position panel (make stack-check); 160 B spare
 
 // The splash's own wait, in ms: config/features.mk CONFIG_SPLASH_MS, which a board raises when its start-up needs
 // longer than the default before the first screen is right (a board whose chip has long datasheet waits sets 2.5 s).

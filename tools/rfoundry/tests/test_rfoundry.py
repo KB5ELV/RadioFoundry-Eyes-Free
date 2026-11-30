@@ -2629,6 +2629,56 @@ class AfterFlash(unittest.TestCase):
         self.assertNotIn("no codec to keep", out.getvalue())
 
 
+class CrashLog(unittest.TestCase):
+    """rfoundry log reads the crash record over the debug link: the only evidence a radio leaves of a crash that put
+    nothing on the screen."""
+
+    CRASH = {"crash.kind": "Fault", "crash.pc": "0x08012345", "crash.lr": "0x0800FEDC", "crash.age_s": "12"}
+
+    def run_log(self, view, *extra):
+        out, err = io.StringIO(), io.StringIO()
+        link = mock.MagicMock()
+        link.view.return_value = view
+        with mock.patch.object(debuglink, "probe",
+                               return_value={"port": "COM7", "board": "MD-UV380", "git": "abc"}), \
+                mock.patch.object(debuglink, "Link", return_value=link), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = cli.main(["log"] + list(extra))
+        return rc, out.getvalue() + err.getvalue()
+
+    def test_reads_the_reported_crash(self):
+        rc, out = self.run_log(self.CRASH)
+        self.assertEqual(rc, 0)
+        self.assertIn("crash.kind=Fault", out)
+        self.assertIn("crash.pc=0x08012345", out)
+        self.assertIn("MD-UV380", out)
+
+    def test_nothing_to_report_is_not_a_failure(self):
+        rc, out = self.run_log({})
+        self.assertEqual(rc, 0)
+        self.assertIn("no crash record", out)
+
+    def test_save_writes_a_file_a_report_can_carry(self):
+        d = tempfile.mkdtemp()
+        with mock.patch.object(state, "config_dir", return_value=d):
+            rc, out = self.run_log(self.CRASH, "--save")
+        files = []
+        for root, _, names in os.walk(d):
+            files += [os.path.join(root, n) for n in names]
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(len(files), 1, files)
+        text = open(files[0], encoding="utf-8").read()
+        self.assertIn("crash.kind=Fault", text)
+        self.assertIn("# radio: MD-UV380", text)
+
+    def test_no_radio_is_said_as_such(self):
+        out = io.StringIO()
+        with mock.patch.object(debuglink, "probe", return_value=None), contextlib.redirect_stderr(out):
+            rc = cli.main(["log"])
+        self.assertEqual(rc, 2)
+        self.assertIn("no radio running RadioFoundry", out.getvalue())
+
+
 class FontPort(unittest.TestCase):
     """rfoundry font writes through stubtool, whose port is its one positional argument. Without it stubtool stops with
     "give PORT", which is what the window's 烧字库 button hit: it never passed --port."""
