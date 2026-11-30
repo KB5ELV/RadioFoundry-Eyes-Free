@@ -82,6 +82,27 @@ def find_ports():
     return [p.device for p in list_ports.comports() if p.vid == VID and p.pid == PID]
 
 
+def port_state():
+    """Why there is no debug link port, in the terms a user can act on. Returns (ports, on_usb):
+
+    ports: the debug link's port names (empty when there is none).
+    on_usb: None when it could not be asked, else whether a device with the debug link's USB ids is present. True with no
+    port is the case worth separating: the radio is there and answering USB, and Windows did not bind a serial driver to
+    it, so the tool sees nothing while the radio looks fine. False means there is no radio on the cable.
+
+    A terminal can only offer "no radio found", which is why a radio without its driver looked like an unplugged one. The
+    window words the two cases itself (flasher_gui/main.py)."""
+    ports = find_ports() or []
+    if ports:
+        return ports, True
+    try:
+        import usb.core
+        from . import dfu			# its backend() is the bundled libusb in a payload, pyusb's elsewhere
+        return [], bool(list(usb.core.find(find_all=True, idVendor=VID, idProduct=PID, backend=dfu.backend()) or []))
+    except Exception:
+        return [], None			# pyusb missing, or no libusb to ask with: say nothing rather than guess
+
+
 class UdpSerial:
     """The radio's serial byte stream over UDP (udp:ADDR[:PORT], a radio in USB network mode), shaped like the pyserial
     calls the tools make: read, write, reset_input_buffer, in_waiting, close."""

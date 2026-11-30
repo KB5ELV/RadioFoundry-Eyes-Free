@@ -48,21 +48,41 @@ class CheckThread(QThread):
     whose bootloader answered over USB, or is None. Both None means no radio answered.
     """
 
-    result = Signal(object, object, object)		# probe, bootloader board id, why the check failed
+    result = Signal(object, object, object, object)	# probe, bootloader board id, why it failed, on the cable but no port
 
     def run(self):
+        try:
+            self._run()
+        except BaseException as e:
+            # A QThread that raises ends with the traceback on stderr, and a --windowed program has no stderr: the
+            # window would sit on "checking..." forever. Whatever went wrong becomes the answer instead.
+            try:
+                self.result.emit(None, None, "check: %s: %s" % (type(e).__name__, e), None)
+            except Exception:
+                pass
+
+    def _run(self):
         probe = None
         boot_board = None
         # A check that failed and a radio that is not there look the same on screen ("no radio") and are very different
         # things to a user: one means plug the radio in, the other means this program is missing its USB stack. Keep
         # the reason and say it.
         why = None
+        advice = None
         try:
             from rfoundry import debuglink
             probe = debuglink.probe()
         except Exception as e:
             probe = None
             why = "debug link: %s" % e
+        if probe is None and why is None:
+            # The radio can be plugged in and still give no port: Windows bound no serial driver to it. That looks
+            # exactly like an unplugged radio from inside the tool, and the two need different things from the user.
+            try:
+                from rfoundry import debuglink
+                _, advice = debuglink.port_state()	# None: could not tell; True: on the cable, no COM port
+            except Exception:
+                advice = None
         if probe is None:
             try:
                 from rfoundry import boards, dfu
@@ -74,7 +94,12 @@ class CheckThread(QThread):
             except Exception as e:
                 boot_board = None
                 why = why or "USB: %s" % e
-        self.result.emit(probe, boot_board, why)
+        # Anything raised above leaves the thread with nothing emitted and the window still saying "checking...", which
+        # reads as a hang. A last catch turns an unexpected failure into a line the window can show.
+        try:
+            self.result.emit(probe, boot_board, why, advice)
+        except Exception as e:
+            self.result.emit(None, None, "check: %s" % e, None)
 
 
 
@@ -535,14 +560,14 @@ class MainWindow(QMainWindow):
         self._check_worker.result.connect(self.on_checked)
         self._check_worker.start()
 
-    @Slot(object, object, object)
-    def on_checked(self, probe, board_id, why):
+    @Slot(object, object, object, object)
+    def on_checked(self, probe, board_id, why, advice):
         self._checking = False
         self._check_worker = None
         self.check_button.setEnabled(True)
-        self._apply_state(probe, board_id, why)
+        self._apply_state(probe, board_id, why, advice)
 
-    def _apply_state(self, probe, boot_board, why=None):
+    def _apply_state(self, probe, boot_board, why=None, advice=None):
         if probe:
             b = probe_board = None
             try:
@@ -585,6 +610,18 @@ class MainWindow(QMainWindow):
                            "这不是你操作的问题：请换一个重新打包的版本，并把这个提示告诉发布者。"
                            "<br><br><span style='color:#666;'>%s</span>" % _esc(why))
                 self.start_button.setEnabled(False)
+                return
+            if advice:
+                # The radio is on the cable and Windows gave it no COM port. The steps below are for a radio that is
+                # switched off, and this one is switched on and answering USB: they would send the user round in a circle.
+                self._state("电台：在数据线上，但没有串口", "warn")
+                self._hint("<b>电台连上了，Windows 没给它装串口驱动。</b>工具看得到 USB 设备，却没有可以对话的口。"
+                           "<br><br>设备管理器里找到那个带警告标记的设备（「其他设备」下面，或者一个没有 COM 号的 "
+                           "USB 设备），右键 → 更新驱动程序 → 浏览我的电脑 → 让我从列表里选 → "
+                           "<b>端口 (COM 和 LPT)</b> → <b>USB 串行设备</b>。"
+                           "装完拔掉数据线再插一次，然后点「重新检查电台」。"
+                           "<br><br>bootloader 的 WinUSB 驱动是另一个，装它不管用。")
+                self.start_button.setEnabled(True)
                 return
             self._state("电台：未找到", "warn")
             self._hint("请让电台进入 bootloader：关机，按住 <b>PTT</b> 和上面那个侧键（SK1），"
@@ -886,11 +923,63 @@ class MainWindow(QMainWindow):
         ev.accept()
 
 
+def _crash_path():
+    """Where a crash before the window is up gets written: next to the user's settings, so it survives the process."""
+    try:
+        from rfoundry import state
+        base = os.path.dirname(os.path.abspath(state.key_path("x")))
+        os.makedirs(base, exist_ok=True)
+        return os.path.join(base, "flasher-crash.txt")
+    except Exception:
+        return os.path.join(os.path.expanduser("~"), "rfoundry-flasher-crash.txt")
+
+
 def main(argv=None):
     app = QApplication(sys.argv if argv is None else argv)
     app.setApplicationName("RadioFoundry flasher")
-    w = MainWindow()
-    w.show()
+    # A crash inside a Qt slot (the radio check runs in one) is printed to stderr and the event loop goes on; a
+    # --windowed program has no stderr, so it vanishes silently. This routes every uncaught exception to the log pane
+    # and a file, so a crash that closes the window leaves a trace the next run can show.
+    def _excepthook(exc_type, exc, tb):
+        import traceback
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        path = _crash_path()
+        try:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
+        except Exception:
+            path = "(could not be written)"
+        try:
+            QMessageBox.critical(None, "出错了",
+                                 "程序出错了。\n\n把下面这段发给发布者（日志：%s）：\n\n%s"
+                                 % (path, text[-1500:]))
+        except Exception:
+            pass
+        sys.__excepthook__(exc_type, exc, tb)
+    sys.excepthook = _excepthook
+    # A --windowed executable has no console: an exception before the event loop starts shows a window that closes in
+    # the same instant, and nothing says why. Write it down and say it, so the next report has the traceback in hand.
+    try:
+        w = MainWindow()
+        w.show()
+    except BaseException:
+        import traceback
+        tb = traceback.format_exc()
+        path = _crash_path()
+        try:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(tb)
+        except Exception:
+            path = "(could not be written)"
+        box = QMessageBox()
+        box.setWindowTitle("启动失败")
+        box.setIcon(QMessageBox.Critical)
+        box.setText("这个程序启动时出错了，所以窗口刚出现就关了。\n\n"
+                    "把下面这段发给发布者，或者发到 github.com/xunyuw/RadioFoundry/issues。\n\n"
+                    "日志：%s" % path)
+        box.setDetailedText(tb)
+        box.exec()
+        raise
     return app.exec()
 
 

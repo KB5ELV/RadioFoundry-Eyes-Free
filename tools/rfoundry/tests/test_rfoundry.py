@@ -637,6 +637,31 @@ class SingleImage(unittest.TestCase):
         self.assertNotEqual(rc, 0)
 
 
+class PortState(unittest.TestCase):
+    """Why there is no debug link port: a radio on the cable without a serial driver looks exactly like an unplugged
+    radio to find_ports(), and the two need different things from the user."""
+
+    def test_a_port_ends_the_question(self):
+        with mock.patch.object(debuglink, "find_ports", return_value=["COM7"]):
+            self.assertEqual(debuglink.port_state(), (["COM7"], True))
+
+    def test_on_the_cable_without_a_port(self):
+        """A device with the debug link's ids that no driver bound: the case a Windows user hits on a fresh machine."""
+        with mock.patch.object(debuglink, "find_ports", return_value=[]), \
+             mock.patch("usb.core.find", return_value=[object()]):
+            self.assertEqual(debuglink.port_state(), ([], True))
+
+    def test_no_radio_on_the_cable(self):
+        with mock.patch.object(debuglink, "find_ports", return_value=[]), \
+             mock.patch("usb.core.find", return_value=[]):
+            self.assertEqual(debuglink.port_state(), ([], False))
+
+    def test_pyusb_missing_says_nothing_rather_than_guessing(self):
+        with mock.patch.object(debuglink, "find_ports", return_value=[]), \
+             mock.patch("usb.core.find", side_effect=ImportError("no pyusb")):
+            self.assertEqual(debuglink.port_state(), ([], None))
+
+
 class OtherRadioStock(unittest.TestCase):
     def test_a_file_that_helps_neither_codec_nor_key_is_refused_by_name(self):
         """An MD-9600 file given to an MD-UV380: that radio takes neither its codec nor its key, so the run stops on
