@@ -15,10 +15,21 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.11.6-bi4aoq"
+VERSION_LATEST = "v26.11.7-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 RELEASES = [
+    {
+        "version": "v26.11.7-bi4aoq",
+        "title": "修：「电台在数据线上但没有串口」，和一闪而过的弹框",
+        "date": "2026-11-30",
+        "notes": [
+            "新电脑上电台开着、驱动看着也装了，工具却说「未找到」：Windows 没给 1FC9:0094 绑串口驱动，"
+            "设备在 USB 上看得见、却没有 COM 号。现在会直接说「在数据线上，但没有串口」，并给出装驱动的路径",
+            "检查电台时如果程序出错，不再无声消失：错误会写进 flasher-crash.txt 并弹窗显示",
+            "给错型号的原厂文件、bootloader 步骤弹窗等上一版的改动都在",
+        ],
+    },
     {
         "version": "v26.11.6-bi4aoq",
         "title": "修：工具总是显示「电台未找到」",
