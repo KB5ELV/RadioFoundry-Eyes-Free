@@ -837,6 +837,24 @@
     "APRS_RX"
    ]
   },
+  "aprs_position_popup": {
+   "group": "tools",
+   "needs": [
+    "APRS_RX"
+   ]
+  },
+  "aprs_position_nofix": {
+   "group": "tools",
+   "needs": [
+    "APRS_RX"
+   ]
+  },
+  "dmr_position_popup": {
+   "group": "tools",
+   "needs": [
+    "APRS_RX"
+   ]
+  },
   "aprs_station_evicted": {
    "group": "tools",
    "needs": [
