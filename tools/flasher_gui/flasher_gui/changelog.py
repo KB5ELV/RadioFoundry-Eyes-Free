@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12-bi4aoq"
+VERSION_LATEST = "v26.12.1-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,18 @@ VERSION_LATEST = "v26.12-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.1-bi4aoq",
+        "title": "修：点「烧字库」报 error: give PORT",
+        "date": "2026-11-30",
+        "notes": [
+            "点「烧字库」时工具报「rfoundry-flasher-...exe: error: give PORT」，字库写不进去",
+            "原因：写字的底层程序需要一个串口参数，界面没有传；现在界面会传上它刚探到的那个口，"
+            "命令行不指定 --port 时也会自己找",
+            "找不到正在运行 RadioFoundry 的电台时，会直接说清楚要先开机连线上，而不是甩一句 give PORT",
+            "固件和上一版完全相同，已经在用 v26.12 的电台不用重刷，只换工具",
+        ],
+    },
     {
         "version": "v26.12-bi4aoq",
         "title": "四个型号、全量中文、图形烧录工具（正式版）",
