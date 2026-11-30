@@ -15,10 +15,22 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.11.8-bi4aoq"
+VERSION_LATEST = "v26.11.9-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 RELEASES = [
+    {
+        "version": "v26.11.9-bi4aoq",
+        "title": "修：固件刷好了却报「刷写失败」",
+        "date": "2026-11-30",
+        "notes": [
+            "上一版的镜像里记的是 git unknown（打包时树上没有 .git），清单里写的却是真实提交号，"
+            "刷完后校验对不上，于是报「刷写失败」——其实固件写进去了、也校验过、电台正常重启",
+            "现在镜像里记的是真实提交号；万一再遇到 unknown，只警告不判失败",
+            "只有电台报的是另一个真实构建时才算失败——那才是真的刷错了",
+            "修：MD-380 构建不过（station_call 的声明被 CONFIG_APRS_RX 包住了）",
+        ],
+    },
     {
         "version": "v26.11.8-bi4aoq",
         "title": "修：「在数据线上，但没有串口」的提示指错了地方",
@@ -113,7 +125,7 @@ RELEASES = [
 # lists what they changed — that history is what a tester reads — but it links the releases list instead of a page that
 # now answers 404.
 WITHDRAWN = {"v26.11-bi4aoq", "v26.11.2-bi4aoq", "v26.11.3-bi4aoq", "v26.11.4-bi4aoq",
-             "v26.11.5-bi4aoq", "v26.11.6-bi4aoq", "v26.11.7-bi4aoq"}
+             "v26.11.5-bi4aoq", "v26.11.6-bi4aoq", "v26.11.7-bi4aoq", "v26.11.8-bi4aoq"}
 RELEASES_URL = REPO + "/releases"
 
 
