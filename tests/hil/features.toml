@@ -314,6 +314,12 @@ spec = "docs/spec/ysf-modem.md"
 source = ["core/ysf/ysf_air.c", "core/ysf/ysf_air.h", "core/radio/radio_ysf.c"]
 manual = "docs/testing/ysf-bench.md over a radio whose only C4FM route is the chip's FM copy: the same steps as ysf, after checking the debug link's ysf view shows the soft modem's counters rather than the correlator's"
 
+[feature.ysf_wx]
+switch = "YSF_WX"
+spec = "docs/spec/ysf-modem.md"
+source = ["core/ysf/ysf_wx.c", "core/ysf/ysf_wx.h", "core/ui/ui_rooms.c", "core/ysf/ysf_frame.c"]
+manual = "docs/testing/ysf-bench.md against a node that answers Wires-X commands: the room list arrives on the channel's rooms page, connect and disconnect show the node's status, and a search returns its matches"
+
 [feature.aprs]
 switch = "APRS"
 spec = "docs/spec/aprs.md"
