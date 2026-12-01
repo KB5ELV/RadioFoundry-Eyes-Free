@@ -239,10 +239,13 @@ The CI build (`board.toml [ci] extra`) builds the same image. A Chinese line is 
 
 ### What the DM-1701 lacks
 
-- No GPS from the factory. LRRP location requests get "no fix". APRS positions come from a computer or a fixed
-  position. If you fit a GPS module yourself, wire its NMEA output to PA10 (STM32 pin 69) and its power enable, if it
-  has one, to PA9. The radio finds it at start-up ([hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module))
-  and powers it only while **Settings > Location > GPS** is on.
+- No GPS, and the firmware doesn't include it: the driver, the NMEA parsing, the sky view and the satellite tracker are
+  55 KB, and the application region has no room for them beside the rest. LRRP location requests get "no fix". APRS
+  positions come from a computer or a fixed position (**Settings > My radio**), so APRS works without GPS.
+  An owner who fits a module (wire its NMEA output to PA10, STM32 pin 69, and its power enable, if it has one, to PA9;
+  [hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module)) needs a build of their own with `CONFIG_GPS ?= y`
+  and `CONFIG_GPS_SKY ?= y` in `boards/dm1701/config.mk`. The radio then finds the module at start-up and powers it only
+  while **Settings > Location > GPS** is on.
 - APRS receive needs the squelch open: the radio hears packets strong enough to open the squelch, not weaker ones.
 - No APRS iGate (passing heard packets to APRS-IS) in the default image: `CONFIG_APRS_IGATE` is off by default.
 - No vibration motor: **Settings > Sound > Vibrate** isn't in the image.

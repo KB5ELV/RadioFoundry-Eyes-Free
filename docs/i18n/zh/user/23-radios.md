@@ -193,7 +193,12 @@ CI 构建（`board.toml [ci] extra`）生成同样的镜像。中文行高 12 �
 
 ### DM-1701 缺少什么
 
-- 出厂无 GPS。LRRP 位置请求得到“无定位”。APRS 位置来自电脑或固定位置。若自行加装 GPS 模块，请把其 NMEA 输出接到 PA10（STM32 引脚 69）。电台会在启动时发现它（[hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module)）。
+- 出厂无 GPS，固件也不带 GPS：驱动、NMEA 解析、星空图和卫星跟踪共 55 KB，应用区在其余功能之外放不下。
+  LRRP 位置请求得到“无定位”。APRS 位置来自电脑或手动设置的固定位置（**设置 > 我的电台**），所以 APRS 不需要 GPS 也能用。
+  自行加装模块的（NMEA 输出接 PA10，STM32 引脚 69；有电源使能的话接 PA9；
+  [hardware-dm1701.md 14.2](../spec/hardware-dm1701.md#142-gps-module)）需要自己构建一版，在
+  `boards/dm1701/config.mk` 里设 `CONFIG_GPS ?= y` 和 `CONFIG_GPS_SKY ?= y`。此时电台会在启动时发现模块，
+  并且只在**设置 > 位置 > GPS** 打开时给它供电。
 - APRS 接收需要静噪打开：电台只能听到强到足以打开静噪的分组，弱分组听不到。
 - 没有 APRS iGate（把听到的分组传给 APRS-IS）：flash 空间还不够。
 - 没有振动马达：镜像中没有**设置 > 声音 > 振动**。

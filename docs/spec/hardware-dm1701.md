@@ -1633,7 +1633,10 @@ Owners fit a small 3.3 V NMEA module (an ATGM336H or a GP-02, reported by users)
 PA9 and PA10 sit next to each other on the side of the package that holds pins 51-75. A module without an enable pin
 runs from 3.3 V all the time and leaves PA9 unconnected. Nothing goes to the module's RX: the firmware only listens.
 
-RadioFoundry builds GPS by default (`CONFIG_GPS`). At start-up it drives PA9 high and listens on PA10 in 5 s windows,
+RadioFoundry's default build for this board has GPS **off** (`CONFIG_GPS ?= n` in `boards/dm1701/config.mk`): the
+driver, the NMEA parsing, the sky view and the satellite tracker are 55 KB, and the application region cannot hold them
+beside the rest. APRS stays on and sends the position set by hand (core/position). The driver code below is what a build
+with `CONFIG_GPS ?= y` runs. At start-up it drives PA9 high and listens on PA10 in 5 s windows,
 9600 first. One checksum-valid NMEA sentence marks the module present. Characters without a valid sentence move on to
 the next rate (14400). A window of silence means no module: USART1 goes off, PA9 goes low, and the listening task ends
 and frees its stack. The task runs at low priority in the background, so start-up doesn't wait for it. Once heard,
