@@ -18,10 +18,10 @@ MAXIMAL_VARS := LTO=1
 # default, so that the maximal build keeps satellite tracking and still fits the app region; Chinese stays out too
 # (its glyph table does not fit beside the rest). The split duplex repeater is the one hotspot feature Fusion's RAM
 # gives up (below), so the maximal build leaves it off rather than failing the region: FLASH 17,344 B and RAM 2,548 B
-# over with it on (measured 2026-11-29). The GPS switches are off by default here (below) and left out of the maximal
-# build too: it turns every switch on, and the module driver, the sky view and the satellite tracker are 55 KB of an
-# application region this board fills; APRS is still on, sending the position set by hand
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH HOTSPOT_SPLIT GPS GPS_SKY SATELLITE_TLE DMR_GPS DMR_LRRP
+# over with it on (measured 2026-11-29). Spanish and Italian are left out as well: every switch at once is 7,744 bytes
+# over the region, and in the two of them it is most of it (measured 2026-12-01). The default build has both, and the
+# maximal build keeps English and the radio's other languages' code that its own switches do not depend on
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH HOTSPOT_SPLIT LANG_ES LANG_IT LANG_DEFAULT_ES LANG_DEFAULT_IT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -34,21 +34,8 @@ BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver (docs/spec/airband-and-bro
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is a 16 MB SPI NOR (docs/spec/hardware-dm1701.md, the overview)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (docs/user/23-radios.md, What the DM-1701 lacks)
 BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and the one UART is the GPS line
-# No GPS from the factory; an owner can fit a module on PA10/PA9 (hardware-dm1701.md 14.2), but the application region
-# cannot hold the driver, the NMEA parsing, the sky view and the satellite tracker beside the rest: 55 KB measured
-# 2026-12-01, and the region is full. APRS stays on and keeps working: with CONFIG_GPS off it sends the position set by
-# hand (core/position, Settings > My radio) and none when there is none. A build of one's own turns CONFIG_GPS and
-# GPS_SKY back on (CONFIG_GPS ?= y in config.mk) for a radio with a module fitted
-CONFIG_GPS ?= n
-BOARD_UNSUPPORTED += GPS	# no module from the factory, and no room in the region for a fitted one's driver
-CONFIG_GPS_SKY ?= n
-BOARD_UNSUPPORTED += GPS_SKY	# the sky view is GPS's, and there is no GPS
-CONFIG_SATELLITE_TLE ?= n
-BOARD_UNSUPPORTED += SATELLITE_TLE	# satellites need a fix, and there is no GPS
-CONFIG_DMR_GPS ?= n
-BOARD_UNSUPPORTED += DMR_GPS	# no GPS to report from (the position set by hand still goes over APRS and LRRP)
-CONFIG_DMR_LRRP ?= n
-BOARD_UNSUPPORTED += DMR_LRRP	# no GPS to report from
+# GPS stays on: no module from the factory, but owners fit one on PA10 / PA9 (hardware-dm1701.md 14.2). Detected at run
+# time in the background: a radio without one stops listening after 5 s of silence
 
 # Chinese (CONFIG_LANG_ZH, docs/build-config.md): a 12 px cell is the size of the 6x12 font this class already draws
 # its words in, so the layout stays as it is in English and no row is lost. The face has two shapes

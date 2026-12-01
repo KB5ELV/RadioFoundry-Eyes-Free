@@ -22,12 +22,11 @@ MAXIMAL_VARS := LTO=1 CONFIG_YSF_VW=n CONFIG_YSF_WX=n
 # so that the maximal build keeps satellite tracking and still fits the app region; Chinese too, whose code point index
 # and pinyin search fill the app region beside every other switch (36 KB over). The `chinese` extra builds it instead,
 # without satellite tracking (board.toml). Only its bitmaps live in the data flash (below), not its index or text.
-# Voice FR is left out by MAXIMAL_VARS above, so the maximal build has the hotspot. GPS is off by default here (below):
-# the module driver, the NMEA parsing, the sky view and the satellite tracker are 55 KB, and the maximal build is 24,824
-# bytes over the region with them in. APRS stays on and sends the position set by hand. The split duplex repeater is the
-# one hotspot feature left out too: with GPS gone the build fits FLASH and the RAM is 1,468 bytes over, and the split
-# role is 4,384 of it (measured 2026-12-01), the same RAM the two radios it needs would cost
-MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH GPS GPS_SKY SATELLITE_TLE DMR_GPS DMR_LRRP HOTSPOT_SPLIT
+# Voice FR is left out by MAXIMAL_VARS above, so the maximal build has the hotspot. GPS stays on (below): it is what the
+# G models are bought for. The split duplex repeater is what the maximal build leaves out instead: it wants two radios of
+# RAM, and with GPS in the region is already 24,824 bytes over (measured 2026-12-01). Spanish and Italian are left out as
+# well: every switch at once does not fit, and the default build has neither either
+MAXIMAL_SKIP := NET_PPP APRS_IGATE LANG_FR LANG_ZH LANG_DEFAULT_ZH HOTSPOT_SPLIT LANG_ES LANG_IT LANG_DEFAULT_ES LANG_DEFAULT_IT
 
 # What the radio's hardware can't do, one switch per line with the reason (tools/boards.py checks there is one;
 # docs/build-config.md, "Unsupported, not written, unconfirmed"): ci's maximal configuration leaves these off
@@ -40,21 +39,9 @@ BOARD_UNSUPPORTED += BCAST_FM	# no broadcast receiver (docs/spec/airband-and-bro
 BOARD_UNSUPPORTED += NAND_STORAGE	# the data flash is a 16 MB SPI NOR (docs/spec/hardware-mduv380.md, the overview)
 BOARD_UNSUPPORTED += VIBRATE	# no vibration motor (docs/user/23-radios.md, What the MD-UV380 lacks)
 BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and the one UART is the G models' GPS line
-# GPS is off on this build. The G models have the module and the pins are on the board, but the application region
-# cannot hold the driver, the NMEA parsing, the sky view and the satellite tracker beside the rest: the maximal
-# configuration is 24,824 bytes over with them in (measured 2026-12-01). APRS stays on and keeps working: with
-# CONFIG_GPS off it sends the position set by hand (core/position, Settings > My radio) and none when there is none. A
-# build of one's own turns CONFIG_GPS and CONFIG_GPS_SKY back on in this file for a radio whose module is wanted
-CONFIG_GPS ?= n
-BOARD_UNSUPPORTED += GPS	# no module on a non-G model, and no room in the region for one
-CONFIG_GPS_SKY ?= n
-BOARD_UNSUPPORTED += GPS_SKY	# the sky view is GPS's
-CONFIG_SATELLITE_TLE ?= n
-BOARD_UNSUPPORTED += SATELLITE_TLE	# satellites need a fix
-CONFIG_DMR_GPS ?= n
-BOARD_UNSUPPORTED += DMR_GPS	# no GPS to report from (the position set by hand still goes over APRS)
-CONFIG_DMR_LRRP ?= n
-BOARD_UNSUPPORTED += DMR_LRRP	# no GPS to report from
+# GPS stays on: the G models have the module and the driver, the NMEA parsing, the sky view and the satellite tracker
+# are what owners buy this radio for. It costs 55 KB, so the maximal configuration leaves the split duplex repeater off
+# instead (below): with GPS in, the split role is what no longer fits
 
 # Chinese on this radio: a 12 px cell (CONFIG_CJK_CELL), the size of the 6x12 font this 160 px class already draws its
 # words in, so the layout stays as it is in English instead of moving up to the 8x16 one. With the full GB2312 face
