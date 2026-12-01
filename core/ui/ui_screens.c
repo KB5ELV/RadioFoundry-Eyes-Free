@@ -557,14 +557,20 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	else if (v->roam.state == RROAM_STATE_SEARCH && strip_fits(f, lx, rx, TR(TOP_CHIP_ROAM, "ROAM")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_ROAM, "ROAM"), swarn);	// searching the zone's sites
 #endif
-	else if ((v->ch.mode == RADIO_MODE_DMR ? s->hear_all : v->monitor) && !v->aprs_tx &&
+#if CONFIG_DMR
+	else if ((v->ch.mode == RADIO_MODE_DMR ? (s->hear_all || v->dmr.hear_all) : v->monitor) && !v->aprs_tx &&
 		 strip_fits(f, lx, rx, TR(TOP_CHIP_MON, "MON")))
-		// A DMR channel in digital monitor (the hear all latch) takes either time slot and any color code, and the latch
-		// stays until the channel changes; FM's MON is the squelch held open by the key. The latch is the UI's own
-		// (ui_st.hear_all follows the radio view): the radio never sets its monitor flag on DMR (monitor_request returns
-		// after toggling the latch), so the DMR strip read a flag its key does not touch, and a call on the other slot
-		// played with nothing on screen saying why (owner, 2026-12-01)
+		// A DMR channel in digital monitor takes either time slot and any color code: while the monitor key is held, and
+		// while the latch is on (quick tile 5, Settings > Monitor new channel, a scan that carried it). FM's MON is the
+		// squelch held open by the key. Both DMR sources are read: the radio's published view.dmr.hear_all is the hold
+		// ORed with the latch, and ui_st.hear_all is the latch alone, which the tick copies in before the view arrives.
+		// Without the word the radio played a call on the other slot with nothing on screen saying why (owner,
+		// 2026-12-01)
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_MON, "MON"), swarn);
+	else
+#endif
+	if (v->monitor && !v->aprs_tx && strip_fits(f, lx, rx, TR(TOP_CHIP_MON, "MON")))
+		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_MON, "MON"), swarn);	// FM: the squelch held open
 #if CONFIG_USB_NETWORK && CONFIG_HOSTLINK
 	// USB as a network adapter (Tools > USB network): the serial tools are off. IP, and once the PC has the link up an
 	// up and a down arrow right after it, as a phone shows its data link. The arrows stand close, each head beside the
@@ -2416,7 +2422,8 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
-		TR(HINT_PTT_REPLIES, "PTT replies"), false);
+		TR(CALL_HINT_PTT_BACK, TEXT_ALT_OPEN "PTT replies  Back stop"
+			TEXT_ALT_NEXT "PTT reply  Back stop" TEXT_ALT_CLOSE), false);
 }
 #endif
 
@@ -2768,7 +2775,8 @@ static const char *home_hint(const radio_view_t *v, const ui_state_t *s)
 			return TR(HOME_HINT_REPLY, "# caller  Back end reply");
 		if (!v->dmr.codec)
 			return TR(WHY_NO_CODEC, "No codec: voice off");
-		if (v->dmr.hear_all)
+		// A latch BACK turns off; a key held right now has nothing for BACK to do
+		if (s->hear_all)
 			return TR(HOME_HINT_DMON, "Digital monitor  Back off");
 	}
 #endif

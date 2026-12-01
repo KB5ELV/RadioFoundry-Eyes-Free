@@ -1622,14 +1622,22 @@ void radio_req_monitor(bool down)
 {
 	if (down)
 		to_selected();
-	// As the radio core (#19): on DMR a short press toggles digital monitor on its release; FM holds it open
-	if (view.ch.mode == RADIO_MODE_DMR && !view.monitor) {
-		if (!down) {
-			view.dmr.hear_all_latch = !view.dmr.hear_all_latch;
-			view.dmr.hear_all = view.dmr.hear_all_latch;
-		}
-	} else {
-		view.monitor = down;
+	// As the radio core: the key held hears all on every mode. On DMR it ORs with the latch (quick tile 5, Monitor by
+	// default), which it does not touch
+	view.monitor = down;
+	if (view.ch.mode == RADIO_MODE_DMR)
+		view.dmr.hear_all = view.monitor || view.dmr.hear_all_latch;
+	changed();
+}
+static void rx_end(void);
+
+void radio_req_dmr_rx_stop(void)
+{
+	// As the radio core: the call being played goes silent, the caller stays the last heard, and no reply window
+	// opens (a call cut off is not one to answer)
+	if (view.dmr.state == RDMR_RX) {
+		rx_end();
+		view.dmr.reply_active = false;
 	}
 	changed();
 }

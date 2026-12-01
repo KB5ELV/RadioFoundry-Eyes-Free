@@ -88,9 +88,11 @@ void input_engine_step(input_engine_t *e, uint32_t raw, int8_t enc, uint32_t now
 			} else if (!k->long_done) {
 				send(emit, ctx, m->short_action, GESTURE_PRESS, 0);
 			}
-		} else if (down && (!m->raw_edges || m->long_action != m->short_action)) {
+		} else if (down && (raw & (1u << m->bit)) && (!m->raw_edges || m->long_action != m->short_action)) {
 			// A raw-edge key whose long action differs (a monitor key with a hold function, keyassign.c) gets its
-			// long press too, marked with value 1, never repeated
+			// long press too, marked with value 1, never repeated. The debounce keeps `down` set for one sample after
+			// the key went up, so the raw mask is checked too: a scan that ran late (a wait for a bus the keys share,
+			// or a busy radio) must not report a press that is already over as a long one
 			if (!k->long_done) {
 				if (now_ms - k->t_down >= input_long_threshold(m->long_action, long_ms)) {
 					k->long_done = true;

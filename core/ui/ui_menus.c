@@ -6800,7 +6800,8 @@ static const ui_scr_def_t tools_screen = {
 
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
-	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE };	// signaling tone steps, by sig_event_t
+	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,
+	SA_DMON_NOW };	// signaling tone steps, by sig_event_t
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7103,7 +7104,7 @@ static const set_item_t s_talk[] = {
 	TOGGLE(TRN(SET_LABEL_MIC_AGC, "Mic AGC"), "automatic gain level", UI_SET_MIC_AGC),
 	TOGGLE(TRN(SET_LABEL_MIC_NOISE_REDUCTION, "Mic noise reduction"), "noise suppression background",
 		UI_SET_NOISE_REDUCTION),
-	TOGGLE(TRN(SET_LABEL_MONITOR_BY_DEFAULT, "Monitor by default"), "digital monitor promiscuous hear all",
+	TOGGLE(TRN(SET_LABEL_MONITOR_ON_NEW_CHANNEL, "Monitor new channel"), "digital monitor promiscuous hear all",
 		UI_SET_HEAR_ALL_DEFAULT),
 	TOGGLE(TRN(SET_LABEL_SHOW_TALKER_ALIAS, "Show talker alias"), NULL, UI_SET_ALIAS_SHOW),
 #if CONFIG_DUAL_WATCH
@@ -7118,6 +7119,12 @@ static const set_item_t s_talk[] = {
 #if CONFIG_SFR_CWID
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
+#endif
+#if CONFIG_DMR
+	// The digital monitor in force right now, so that this page agrees with the strip and the quick tile: the
+	// "Monitor new channel" row above is a default for the next channel, and read as the live state it said
+	// "Off" while the radio heard all (owner, 2026-12-01). Last in the group: the rows keep their positions
+	ACTION(TRN(SET_ROW_DMON_NOW, "Digital monitor now"), "digital monitor hear all on off state", SA_DMON_NOW),
 #endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
@@ -7722,7 +7729,9 @@ static const char *set_why_not(const set_item_t *s)
 {
 	if (s->type == ST_ACTION)
 		return s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE && !(CONFIG_BEEP && CONFIG_SIG_TONES) ?
-			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") : NULL;
+			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") :
+			s->id == SA_DMON_NOW && !(feats() & UI_FEAT_HEAR_ALL) ?
+			TR(WHY_DMON_NOT_IN_BUILD, "Digital monitor: not in this build") : NULL;
 	switch (s->id) {
 	case UI_SET_VOICE_PROMPTS:
 		return TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
@@ -7821,6 +7830,10 @@ static void group_item(uint16_t i, ui_item_t *it)
 		set_value_text(s, edit ? set_value : ui_svc_setting_get(s->id), it->value, sizeof it->value);
 	else if (s->id == SA_LANGUAGE)
 		str_copy(it->value, sizeof it->value, lang_name(lang_current()));
+#if CONFIG_DMR
+	else if (s->id == SA_DMON_NOW)	// the live state, the same source the strip's MON and quick tile 5 read
+		str_copy(it->value, sizeof it->value, ui_view()->dmr.hear_all ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+#endif
 #if CONFIG_SIG_TONES
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
 		sc_summary(it->value, sizeof it->value, (uint8_t)(s->id - SA_SIG_BEGIN));
@@ -7905,6 +7918,12 @@ static void group_select(uint16_t i, bool hold)
 		case SA_MY_RADIO: ui_push(SCR_DMR_ID, 0); break;
 		case SA_RESET: ui_push(SCR_CONFIRM, 0); break;
 		case SA_LANGUAGE: ui_push(SCR_LANGUAGE, 0); break;
+#if CONFIG_DMR
+		case SA_DMON_NOW:
+			// Read only: the state is the radio's, set by the monitor key (while held), quick tile 5 or the default
+			ui_toast(TR(SET_TOAST_DMON_KEY, "Monitor key holds it, * 5 latches it"));
+			break;
+#endif
 #if CONFIG_SIG_TONES
 		case SA_SIG_BEGIN ... SA_SIG_IDLE: ui_push(SCR_SIG_CHAIN, (uint16_t)(s->id - SA_SIG_BEGIN)); break;
 #endif

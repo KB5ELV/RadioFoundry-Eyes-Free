@@ -1490,6 +1490,7 @@ static const flow_t flows_k[] = {
 	// Past the 127 rows the filter keeps, one slot is a cursor stepped over the raw rows: back into the kept rows and
 	// out again, and a codeplug write (the list rebuilt) under a focus past them
 #define UP40	"up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up up"
+#define DOWN13	"down down down down down down down down down down down down down"
 #define DOWN40	"down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down"
 	{ "C a long list steps back into the kept rows", "contacts:220 ok 1 up", UP40, "focus=Long_160", 40, false },
 	{ "C and out of them to its end", "contacts:220 ok 1 up " UP40, DOWN40, "focus=Long_220", 40, false },
@@ -1505,13 +1506,14 @@ static const flow_t flows_k[] = {
 	  "screen=channels count=128 focus=41_Far_41", 3, false },
 	{ "25 add channel: a long list to its end", "channels:full ok 4 ctx 2", "ok up", "screen=zpick focus=1024_Far_1024", 2,
 	  false },
-	{ "K monitor key on DMR: digital monitor", "", "mon", "hearall=1 toast=Digital_monitor_on", 1, false },
-	// The strip says MON while the latch is on, not only while a key is held: a radio in digital monitor takes either
-	// time slot, and a user hearing the other slot with nothing on screen looked like a broken filter (owner,
-	// 2026-12-01). The channel row's DMon is not the strip's word, so strip= names the one the strip must hold
-	{ "K digital monitor latched: the strip says MON", "mon", "", "hearall=1 strip=MON", 1, false },
-	{ "K monitor key on DMR, again: off", "mon", "mon", "hearall=0 toast=Digital_monitor_off", 1, false },
-	{ "K digital monitor off again: MON is gone", "mon mon", "", "hearall=0 nostrip=MON", 1, false },
+	// The monitor key is held to listen, on every mode: while down the strip says MON, and letting go ends it. The
+	// latch (quick tile 5, Settings > Monitor by default) is the one that stays
+	{ "K monitor key held on DMR: digital monitor", "", "mondown", "monitor=1 strip=MON", 1, false },
+	{ "K monitor key let go: off again", "mondown", "monup", "monitor=0 nostrip=MON", 1, false },
+	// The latch: * 5, and it survives the monitor key
+	{ "K digital monitor latched by the quick tile", "", "quick 5 back", "hearall=1 strip=MON", 3, false },
+	{ "K the monitor key leaves the latch alone", "quick 5 back", "mondown monup", "hearall=1 strip=MON", 2, false },
+	{ "K the quick tile turns the latch off", "quick 5 back", "quick 5 back", "hearall=0 nostrip=MON", 4, false },
 	// Monitor toggle (KEYFN_MONITOR_TOGGLE) does what quick tile 5 does: FM latches the squelch open, DMR digital monitor
 	{ "K a key set to monitor toggle, FM: latched", "down", "monkey", "monitor=1", 1, false },
 	{ "K a key set to monitor toggle, FM: again closes it", "down monkey", "monkey", "monitor=0", 1, false },
@@ -1519,6 +1521,19 @@ static const flow_t flows_k[] = {
 	{ "K a key set to monitor toggle, DMR: digital monitor", "", "monkey", "hearall=1 toast=Digital_monitor_on", 1, false },
 	{ "K a key set to monitor toggle, DMR: again off", "monkey", "monkey", "hearall=0 toast=Digital_monitor_off", 1, false },
 	{ "K a key set to monitor toggle, DMR, long press", "", "long:monkey", "hearall=1", 1, false },
+	// BACK on Home stops the call being played: the owner pressed it while someone talked and nothing happened
+	{ "K a call playing: BACK stops it", "rx:9991234,91,g,Q1ABC_Joe", "back",
+	  "screen=home toast=Call_stopped", 1, false },
+	// With nothing playing BACK is the ordinary Home key: no "Call stopped" toast
+	{ "K nothing playing: BACK does not stop a call", "", "back", "hides=Call_stopped", 1, false },
+	// Settings > Talk & listen agrees with the radio: the "Digital monitor now" row (the last one) is the live state,
+	// not the "Monitor new channel" default above it. It read Off while the radio heard all (owner, 2026-12-01)
+	{ "K settings: digital monitor now is a row", "", "ok 7 3 " DOWN13, "screen=group shows=Digital_monitor_now", 16,
+	  false },
+	{ "K settings: the live row still says On with the latch", "quick 5 back", "ok 7 3 " DOWN13,
+	  "screen=group shows=Digital_monitor_now", 18, false },
+	// OK on the live row explains where the state comes from; it changes nothing
+	{ "K settings: the live row is read only", "", "ok 7 3 " DOWN13 " ok", "toast=Monitor_key", 17, false },
 	{ "K a key set to key lock", "", "lockkey", "locked=1", 1, false },
 	{ "K key lock unlocks too", "lockkey", "lockkey", "locked=0", 1, false },
 	{ "K call back: the last talkgroup", CALLER, "cbkey ptt", "txid=91 txpriv=0", 2, false },

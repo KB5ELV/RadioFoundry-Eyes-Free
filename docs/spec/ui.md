@@ -469,10 +469,10 @@ UI gives an error beep and "PTT is off while locked: hold * to unlock".
 The same setting blocks Tone burst DOWN; UP always passes so locking cannot prevent an existing burst from ending.
 
 The state pill follows `radio_view_t.state`. RX also shows while the monitor holds an FM squelch open (MON stays beside
-the mode). DMR's monitor key is digital monitor and leaves the pill IDLE, with MON beside the mode while its latch is on:
-the strip says what the radio takes (either timeslot, any color code) instead of leaving a call on the other slot with no
-word on screen saying why (the latch is `ui_state_t.hear_all`, which follows the radio view, not `radio_view_t.monitor`,
-which DMR's key never sets).
+the mode). DMR's monitor key is digital monitor and leaves the pill IDLE, with MON beside the mode while it is on: while
+the key is held (`radio_view_t.monitor`), and while the latch is on (`ui_state_t.hear_all`, which follows the radio view,
+or `radio_view_t.dmr.hear_all`, which is the hold ORed with the latch). The strip says what the radio takes (either
+timeslot, any color code) instead of leaving a call on the other slot with no word on screen saying why.
 
 On DMR the pill shows TX whenever the stack is on the air, with or without PTT. Data burst lists (ARS, SMS, a
 position, a call alert or its ACK, the IP gateway, a roaming probe) set `RS_TX` with `RDMR_TX_DATA` (`dmr_follow`).
@@ -510,13 +510,13 @@ position in the list is its role. Each role has a press and a long press, and ea
 |---|---|:-:|:-:|
 | Default (0) | what the board's key map gives | yes | yes |
 | Nothing (1) | none | yes | yes |
-| Monitor (2) | MONITOR as raw edges; the radio core picks by mode (#19): FM, the squelch open while held; DMR, a short press toggles digital monitor (the hear all latch) on its release | yes | no (but the key's hold slot works with it: on DMR channels a hold runs the hold function and doesn't toggle; on FM holding is the squelch break and the UI drops it) |
+| Monitor (2) | MONITOR as raw edges; the radio core picks by mode: FM, the squelch open while held; DMR, digital monitor (hear all) while held, and the call it was letting through ends when the key is released (`dmr_call_rx_stop`). The latch is quick tile 5 and Settings > Monitor by default, not the key | yes | no (but the key's hold slot works with it: on DMR channels a hold runs the hold function too; on FM holding is the squelch break and the UI drops it) |
 | Talk target (3) | TALK_TARGET | yes | yes |
 | Power level (4) | POWER: the next level | yes | yes |
 | Next zone (5), Prev zone (6) | ZONE_UP, ZONE_DOWN | yes | yes |
 | Scan (7) | SCAN: on / off | yes | yes |
 | Emergency (8) | EMERGENCY, hold to activate (1.5 s) | no: P2 | yes |
-| (9) | retired (was Hear all / Digital monitor): reads as Default. The Monitor function toggles digital monitor on DMR (#19) | no | no |
+| (9) | retired (was Hear all / Digital monitor): reads as Default. The Monitor function holds digital monitor on DMR | no | no |
 | (10) | retired (was Monitor on/off): reads as Default. The Monitor function does both jobs (#19) | no | no |
 | Key lock (11) | LOCK: lock, and unlock while locked (as long QUICK) | yes | yes |
 | Call back (12) | CALL_BACK: talk for now to the last call heard, its talkgroup or, for a private call, its caller (`dmr-voice.md` 2) | yes | yes |

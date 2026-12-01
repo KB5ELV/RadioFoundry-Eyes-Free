@@ -316,11 +316,12 @@ static void test_burst_lock(void)
 }
 
 // A board key map entry whose short press is the VFO / channel toggle (ACT_VFO_TOGGLE) has Copy to VFO on its long
-// press (docs/ux/information-architecture.md 2). Read from the boards' sources: they don't build on the host
+// press (docs/ux/information-architecture.md 2), and SK1 is the Monitor key wherever a board has it. Read from the
+// boards' sources: they don't build on the host
 static void test_board_defaults(void)
 {
 	static const char *const boards[] = { BOARD_IDS };	// the Makefile lists boards/*/board.c
-	int toggles = 0;
+	int toggles = 0, sk1 = 0;
 	for (unsigned b = 0; b < sizeof boards / sizeof boards[0]; b++) {
 		char path[64];
 		snprintf(path, sizeof path, "../../boards/%s/board.c", boards[b]);
@@ -340,10 +341,19 @@ static void test_board_defaults(void)
 				CHECK(strstr(comma + 2, ", ACT_COPY_VFO,") != NULL);
 			}
 			CHECK(strstr(line, "ACT_COPY_VFO") == NULL || strstr(line, "ACT_VFO_TOGGLE") != NULL);
+			// SK1 is the Monitor key on every radio: the top side key, held with PTT at power-on. A board that gave
+			// it another job sends the owner reaching for the monitor to that job instead (one had VFO / Copy to
+			// VFO, which no document said; owner, 2026-12-01). Raw edges, or the key can't be held
+			if (strncmp(line, "\t{ KEY_SK1,", 11) == 0) {
+				sk1++;
+				CHECK(strstr(line, ", ACT_MONITOR, ACT_MONITOR,") != NULL &&
+				      strstr(line, ", true, false, 0 }") != NULL);
+			}
 		}
 		fclose(f);
 	}
 	CHECK(toggles >= 1);	// at least one board has the key, so the check reads something
+	CHECK(sk1 >= 1);	// and one has SK1
 }
 
 // Home keys (board.home_keys: arrows printed P1 and P2): unset, the key map's own actions everywhere; set, the key

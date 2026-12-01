@@ -118,9 +118,10 @@ write is in progress, it says "Save busy: try again"; wait a moment and hold **O
 1. a frequency being typed
 2. a banner
 3. the scan
-4. the reply window
-5. digital monitor
-6. all temporary changes together ("Changes undone")
+4. the call being played ("Call stopped")
+5. the reply window
+6. digital monitor
+7. all temporary changes together ("Changes undone")
 
 ## Key lock
 

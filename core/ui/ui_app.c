@@ -917,8 +917,6 @@ static void entry_commit(void)
 // --- input helpers ---
 
 #if CONFIG_DMR
-static bool dmon_at_press;	// the hear all latch when the monitor key went down (ui_app_key)
-
 // Digital monitor (the DMR hear all latch: every talkgroup on the slot and color code)
 static inline const char *dmon_text(bool on)
 {
@@ -1247,6 +1245,12 @@ bool ui_home_key(const input_event_t *ev)
 			ui_st.scanning = false;
 			ui_toast(TR(SCAN_TOAST_STOPPED, "Scan stopped"));
 #if CONFIG_DMR
+		// A call being played: BACK stops it (silent, and not taken again). Before the reply window, which only
+		// exists once a call has ended: the two never compete
+		} else if (view->ch.mode == RADIO_MODE_DMR && view->state == RS_RX && view->dmr.active &&
+			   view->dmr.state == RDMR_RX && view->dmr.call.src != 0) {
+			radio_req_dmr_rx_stop();
+			ui_toast(TR(HOME_TOAST_CALL_STOPPED, "Call stopped"));
 		} else if (view->ch.mode == RADIO_MODE_DMR && view->dmr.reply_active) {
 			radio_req_reply_cancel();
 			ui_toast(TR(HOME_TOAST_REPLY_ENDED, "Reply ended"));
@@ -2241,17 +2245,9 @@ void ui_app_key(const input_event_t *ev)
 			TR(LOCK_TOAST_PTT_OFF_HOLD_BACK, "PTT is off while locked: hold Back to unlock"));
 		return;
 	}
-	// The monitor key on DMR: a short press toggles digital monitor (the radio core does it on the release; the
-	// view follows). Its hold function (value 1 on the long press) runs on DMR only: on FM holding the key is the
-	// squelch break (#19). The radio task outranks this one and gets the edge first, so the view at the release
-	// may already be toggled: the toast inverts the latch as it was at the press, when the core leaves it alone
-#if CONFIG_DMR
-	if (ev->action == ACT_MONITOR && ev->gesture == GESTURE_DOWN)
-		dmon_at_press = view->dmr.hear_all_latch;
-	if (ev->action == ACT_MONITOR && ev->gesture == GESTURE_UP && ev->value == 0 &&
-	    view->ch.mode == RADIO_MODE_DMR && !view->monitor)
-		ui_toast(dmon_text(!dmon_at_press));
-#endif
+	// The monitor key is held to listen, on every mode (the radio core opens the squelch on FM and hears all on DMR
+	// while it is down): no toast, the strip's MON says it. Its hold function (value 1 on the long press) runs on DMR
+	// only: on FM holding the key is the squelch break (#19)
 	if (ev->gesture == GESTURE_LONG && ev->value != 0 && view->ch.mode != RADIO_MODE_DMR)
 		return;
 	if (ev->action == ACT_PTT)

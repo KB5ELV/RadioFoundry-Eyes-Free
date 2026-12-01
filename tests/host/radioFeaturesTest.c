@@ -1718,10 +1718,14 @@ static void test_scan_dmr_digital_monitor(void)
 			req(RREQ_DMR_HEAR_ALL, 0);
 			CHECK(!sm.view.dmr.hear_all_latch);
 		} else if (how == KEY_MID_SCAN) {
+			// The monitor key held on a DMR stop hears all while it is down; it is not a latch any more, so the key
+			// lets go and quick tile 5's latch (what the tile does) takes over for the rest of the scan
 			CHECK(sm.view.ch.mode == RADIO_MODE_DMR && sm.view.scan == SCAN_ZONE);
 			req(RREQ_MONITOR, 1);
+			CHECK(sm.view.monitor && sm.view.dmr.hear_all);
+			req(RREQ_DMR_HEAR_ALL, 1);
 			req(RREQ_MONITOR, 0);
-			CHECK(sm.view.dmr.hear_all_latch && sm.view.dmr.hear_all);
+			CHECK(!sm.view.monitor && sm.view.dmr.hear_all_latch && sm.view.dmr.hear_all);
 		}
 		bool held = false;
 		for (int i = 0; i < 300 && !held; i++) {

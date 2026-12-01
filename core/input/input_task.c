@@ -140,6 +140,13 @@ static void input_task(void *arg)
 		int8_t ienc;
 		uint32_t inj_keys = take_injected(now, &ienc);
 		uint32_t keys = board.input->scan();
+		// The scan may have waited (the keypad columns are the LCD data lines on this platform, and the UI redraws far
+		// more often while a call plays). Time is taken again after it: the gesture's long press is measured from when
+		// the key was seen down to when it was seen released, and a wait charged to the next sample turned a short
+		// press into a long one (owner: SK1 copied to the VFO, BACK did not go back, while someone was talking,
+		// 2026-12-01). The engine also needs the key still down to fire LONG, so a release that a wait delayed is a
+		// press
+		now = hal_millis();
 		int8_t enc = board.input->encoder != NULL ? board.input->encoder() : 0;	// keypad-only radios have none
 		if (board.input->position != NULL) {
 			switch_poll(now);

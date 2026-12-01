@@ -498,6 +498,11 @@ msgid " is empty: set it in qdmr"
 msgstr " vide: régler qdmr"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_CALL_STOPPED"
+msgid "Call stopped"
+msgstr "Appel arrêté"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_REPLY_ENDED"
 msgid "Reply ended"
 msgstr "Réponse terminée"
@@ -4198,8 +4203,8 @@ msgid "Mic noise reduction"
 msgstr "Réduction bruit mic"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MONITOR_BY_DEFAULT"
-msgid "Monitor by default"
+msgctxt "SET_LABEL_MONITOR_ON_NEW_CHANNEL"
+msgid "Monitor new channel"
 msgstr "Moniteur par défaut"
 
 #: core/ui/ui_menus.c
@@ -4226,6 +4231,11 @@ msgstr "Réception SFR"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "ID CW SFR"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_DMON_NOW"
+msgid "Digital monitor now"
+msgstr "Moniteur numérique actuel"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4543,6 +4553,11 @@ msgid " steps"
 msgstr " étapes"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_DMON_NOT_IN_BUILD"
+msgid "Digital monitor: not in this build"
+msgstr "Moniteur num. N/D"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "Bip TX non supporté"
@@ -4593,11 +4608,6 @@ msgid "Mic AGC: not in this build"
 msgstr "AGC mic indispo"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_DMON_NOT_IN_BUILD"
-msgid "Digital monitor: not in this build"
-msgstr "Moniteur num. N/D"
-
-#: core/ui/ui_menus.c
 msgctxt "WHY_TALKER_ALIAS_NOT_IN_BUILD"
 msgid "Talker alias: not in this build"
 msgstr "Alias interloc. N/D"
@@ -4621,6 +4631,11 @@ msgstr "Pos. DMR non dispo."
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
 msgid "Diagnostics: not in this build"
 msgstr "Diag. non supporté"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_TOAST_DMON_KEY"
+msgid "Monitor key holds it, * 5 latches it"
+msgstr "La touche Monitor le maintient, * 5 le fixe"
 
 #: core/ui/ui_menus.c
 msgctxt "GPS_POSITION_SAVED"
@@ -5726,6 +5741,11 @@ msgstr "Autre TG : non lu"
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON: moniteur num."
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_PTT_BACK"
+msgid "{PTT replies  Back stop|PTT reply  Back stop}"
+msgstr "{PTT répond  Back arrête|PTT répond  Back arrête}"
 
 #: core/ui/ui_screens.c
 msgctxt "STATE_RECEIVING"

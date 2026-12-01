@@ -653,6 +653,7 @@ void radio_req_nxdn_settings(const radio_nxdn_settings_t *s);
 #endif
 #if CONFIG_DMR
 void radio_req_reply_cancel(void);		// BACK on Home: end the DMR reply window
+void radio_req_dmr_rx_stop(void);		// BACK on Home: stop the call being played (silent, not taken again)
 // Talk to someone else for now (until the channel changes or radio_req_dmr_target_clear): a typed ID or talkgroup,
 // a codeplug contact, or back to whoever was heard last (their ID for a private call, the talkgroup for a group call).
 // In the VFO a typed ID or a contact is the VFO's own talk target, kept with its settings (CONFIG_VFO_DMR); the call

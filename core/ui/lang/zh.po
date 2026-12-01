@@ -500,6 +500,11 @@ msgid " is empty: set it in qdmr"
 msgstr " 为空：请在 qdmr 设置"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_CALL_STOPPED"
+msgid "Call stopped"
+msgstr "通话已停止"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_REPLY_ENDED"
 msgid "Reply ended"
 msgstr "回复已结束"
@@ -4200,9 +4205,9 @@ msgid "Mic noise reduction"
 msgstr "麦克风降噪"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MONITOR_BY_DEFAULT"
-msgid "Monitor by default"
-msgstr "默认监听"
+msgctxt "SET_LABEL_MONITOR_ON_NEW_CHANNEL"
+msgid "Monitor new channel"
+msgstr "新 DMR 信道默认监听"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SHOW_TALKER_ALIAS"
@@ -4228,6 +4233,11 @@ msgstr "单频中继接收"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "单频中继 CW ID"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_DMON_NOW"
+msgid "Digital monitor now"
+msgstr "当前数字监听"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4545,6 +4555,11 @@ msgid " steps"
 msgstr " 步"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_DMON_NOT_IN_BUILD"
+msgid "Digital monitor: not in this build"
+msgstr "数字监听：本版本无"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "通话许可音：本版本无"
@@ -4595,11 +4610,6 @@ msgid "Mic AGC: not in this build"
 msgstr "麦克风 AGC：本版本无"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_DMON_NOT_IN_BUILD"
-msgid "Digital monitor: not in this build"
-msgstr "数字监听：本版本无"
-
-#: core/ui/ui_menus.c
 msgctxt "WHY_TALKER_ALIAS_NOT_IN_BUILD"
 msgid "Talker alias: not in this build"
 msgstr "主叫别名：本版本无"
@@ -4623,6 +4633,11 @@ msgstr "DMR 定位：本版本无"
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
 msgid "Diagnostics: not in this build"
 msgstr "诊断：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_TOAST_DMON_KEY"
+msgid "Monitor key holds it, * 5 latches it"
+msgstr "监听键按住生效，* 5 保持开启"
 
 #: core/ui/ui_menus.c
 msgctxt "GPS_POSITION_SAVED"
@@ -5728,6 +5743,11 @@ msgstr "其他通话组：不播放"
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON：数字监听"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_PTT_BACK"
+msgid "{PTT replies  Back stop|PTT reply  Back stop}"
+msgstr "{PTT 回复  返回 停止|PTT 回复  返回 停止}"
 
 #: core/ui/ui_screens.c
 msgctxt "STATE_RECEIVING"

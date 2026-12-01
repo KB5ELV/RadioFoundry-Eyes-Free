@@ -135,9 +135,12 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_7, ACT_DIGIT_7, ACT_DIGIT_7, false, false, 0 },
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
-	// SK1: short toggles between the channel and the VFO, long copies the channel's frequency to it (the pair every
-	// board with the key has, keyassignTest). Not raw edges: a hold key needs the DOWN / UP the engine sends only then
-	{ KEY_SK1, ACT_VFO_TOGGLE, ACT_COPY_VFO, false, false, 0 },
+	// SK1 is the Monitor key, as on every other board with the key (information-architecture.md 7): held, it opens
+	// the squelch on FM and hears every talkgroup on DMR. Raw edges: the radio core needs the press and the release.
+	// It was VFO/Channel and Copy to VFO here, which no other radio does and no document said: the side key above PTT
+	// gave "Copied to VFO" to an owner reaching for the monitor (owner, 2026-12-01). The VFO is on Home's channel list
+	// and in Channels, so this radio loses nothing
+	{ KEY_SK1, ACT_MONITOR, ACT_MONITOR, true, false, 0 },
 	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };

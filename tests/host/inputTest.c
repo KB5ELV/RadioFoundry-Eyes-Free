@@ -181,6 +181,32 @@ static void test_raw_edges(void)
 	CHECK(nev == 2 && evs[1].action == ACT_PTT && evs[1].gesture == GESTURE_UP);
 }
 
+// A scan that runs late must not report a press already over as a long one (owner: the side key copied to the VFO and
+// BACK did not go back while someone was talking, 2026-12-01). The debounce keeps the key down one sample after it was
+// released, so a 600 ms gap between scans made every short press a long one. K_OK is the case that matters: a key with
+// a long action of its own (here QUICK), which is what BACK and the VFO toggle are
+static void test_late_scan_is_not_long(void)
+{
+	reset(0);
+	keys = 1u << K_OK;
+	run(3 * INPUT_SCAN_MS, 0);	// the debounce needs two scans that agree: the key is down
+	keys = 0;			// a short press: released, and the task is starved for a long time
+	now += INPUT_LONG_MS + 200;
+	input_engine_step(&e, keys, 0, now, emit, NULL);	// the debounce still holds it: no LONG, nothing yet
+	CHECK(count(ACT_QUICK, GESTURE_LONG) == 0);
+	input_engine_step(&e, keys, 0, now + INPUT_SCAN_MS, emit, NULL);	// the release
+	CHECK(count(ACT_SELECT, GESTURE_PRESS) == 1);	// a short press, as it was
+	CHECK(count(ACT_QUICK, GESTURE_LONG) == 0);
+
+	// A key that really is held still gives its LONG after the gap
+	reset(0);
+	keys = 1u << K_OK;
+	run(3 * INPUT_SCAN_MS, 0);
+	now += INPUT_LONG_MS + 200;
+	input_engine_step(&e, keys, 0, now, emit, NULL);	// still down
+	CHECK(count(ACT_QUICK, GESTURE_LONG) == 1);
+}
+
 static void test_chord(void)
 {
 	reset(0);
@@ -352,6 +378,7 @@ int main(void)
 	test_repeat();
 	test_timing();
 	test_raw_edges();
+	test_late_scan_is_not_long();
 	test_chord();
 	test_held_at_start();
 	test_encoder_idle();

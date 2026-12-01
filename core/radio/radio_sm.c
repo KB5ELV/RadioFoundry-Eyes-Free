@@ -9296,22 +9296,23 @@ static void monitor_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now
 #else
 	(void)now_ms;
 #endif
-#if CONFIG_DMR
-	// arg 1 down, 0 up, 2 up after the key's hold function ran. DMR: a short press toggles digital monitor (the hear
-	// all latch) on its release, so a hold can do something else (#19); FM: the squelch is open while the key is
-	// held. A key held across a change to DMR is still released here
-	if (sm->view.ch.mode == RADIO_MODE_DMR && !sm->view.monitor) {
-		if (req->arg == 0) {
-			set_hear_all_latch(sm, !hear_all_on(sm));
-		}
-		return;
-	}
-#endif
+	// arg 1 down, 0 up, 2 up after the key's hold function ran. The monitor flag is the key being held, on every
+	// mode: FM opens the squelch, DMR hears every talkgroup (digital monitor). The key used to toggle a latch on its
+	// DMR release instead, so one press left the radio in digital monitor until the channel changed, which reads as
+	// the key being stuck on (owner, 2026-12-01); the latch is now the quick tile 5, Settings > Monitor by default,
+	// and the scan carry-over only, and the two are ORed in dmr_configure. A key held across a change to DMR is still
+	// released here
 	if (sm->view.monitor != (req->arg == 1)) {
 		sm->view.monitor = req->arg == 1;
 #if CONFIG_DMR
 		if (sm->dmr_running) {
 			dmr_configure(sm);	// DMR: hear all while held
+			// Releasing narrows the filters back, which stops the next burst but leaves the call already playing on
+			// our slot and color code running to its own end (dmr-voice.md 1: a filter change keeps the call). A key
+			// let go must stop what it was letting through
+			if (!sm->view.monitor && !hear_all_on(sm)) {
+				dmr_call_rx_stop();
+			}
 		}
 #endif
 		outputs(sm);
@@ -9792,6 +9793,14 @@ void radio_sm_request(radio_sm_t *sm, const radio_req_t *req, uint32_t now_ms)
 	case RREQ_REPLY_CANCEL:
 		dmr_call_reply_cancel();
 		one_shot_end(sm);
+		break;
+	case RREQ_DMR_RX_STOP:
+		// The call being played goes silent (dmr_call_rx_stop latches its LC: the rest of the over stays off). The
+		// view is copied at the next tick, so the UI's next draw shows Home again
+		dmr_call_rx_stop();
+		one_shot_end(sm);
+		sm->dmr_serial = dmr_call_view()->serial - 1u;
+		changed(sm);
 		break;
 	case RREQ_DMR_TARGET:
 		dmr_set_manual(sm, (uint32_t)req->arg & DMR_ID_MAX, ((uint32_t)req->arg >> 24) & 1u, 0, true);
