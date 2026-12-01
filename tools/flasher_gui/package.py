@@ -206,10 +206,18 @@ def main(argv=None):
     # imported here too: a version packaged without its notes is refused now, rather than shipped as a page that ends
     # at the previous release.
     sys.path.insert(0, HERE)
-    from flasher_gui import changelog
+    from flasher_gui import changelog, strings
     why = changelog.check_version(a.version)
     if why:
         return fail(why)
+    # The two languages of the window's own text: a pair whose %s/%d do not match cannot format, and a key one language
+    # lacks is a window that dies at that widget. Both are cheap to check here and impossible to see from the exe.
+    for key, pair in strings.TEXT.items():
+        if len(pair) != 2:
+            return fail("strings.TEXT[%r] needs an English and a Chinese text" % key)
+        en, zh = pair
+        if en.count("%s") != zh.count("%s") or en.count("%d") != zh.count("%d") or en.count("%%") != zh.count("%%"):
+            return fail("strings.TEXT[%r]: the two languages take different arguments" % key)
     cmd.append(os.path.join(pkg, "__main__.py"))
     print("package: writing %s" % spec)
     os.makedirs(work, exist_ok=True)

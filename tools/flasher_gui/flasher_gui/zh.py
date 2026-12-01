@@ -40,7 +40,12 @@ BOOTLOADER_STEPS = {
 
 
 def bootloader_steps(board_id, fallback):
-    """The steps in Chinese for a board this file knows, else the ones rfoundry gave (English), as one string."""
+    """The steps for a board this file knows, in the window's language, else the ones rfoundry gave (its board.toml
+    lines, English) as one string. A window in English gets rfoundry's own: they are already English, and a second
+    wording of them would only be a second thing to keep in step."""
+    from .strings import LANG
+    if LANG != "zh":
+        return fallback
     steps = BOOTLOADER_STEPS.get(board_id)
     if not steps:
         return fallback
@@ -49,5 +54,9 @@ def bootloader_steps(board_id, fallback):
 
 def bootloader_prompt(board_name, board_id, wait_s, fallback):
     """The whole dialog's text: which radio, the steps, and that the wait starts on OK."""
-    return ("把 %s 进入 bootloader\n\n%s\n\n按「确定」后开始等待，最多 %d 秒。"
-            % (board_name, bootloader_steps(board_id, fallback), wait_s))
+    from .strings import LANG
+    step_text = bootloader_steps(board_id, fallback)
+    if LANG == "zh":
+        return "把 %s 进入 bootloader\n\n%s\n\n按「确定」后开始等待，最多 %d 秒。" % (board_name, step_text, wait_s)
+    return "Put the %s in its bootloader\n\n%s\n\nPress OK to start waiting, up to %d s." % (
+        board_name, step_text, wait_s)

@@ -36,6 +36,13 @@ RELEASES = [
             "找不到正在运行 RadioFoundry 的电台时，会直接说清楚要先开机连线上，而不是甩一句 give PORT",
             "固件和上一版完全相同，已经在用 v26.12 的电台不用重刷，只换工具",
         ],
+        "title_en": "Fix: \"Write the glyphs\" ended in error: give PORT",
+        "notes_en": [
+            "Pressing the glyph button ended in \"rfoundry-flasher-...exe: error: give PORT\" and the glyphs were not written",
+            "The tool that writes them takes the serial port as its one argument and the window never passed one; the window now passes the port it just probed, and the command line finds the radio itself when --port is absent",
+            "With no radio running RadioFoundry it says to switch the radio on and connect the cable, instead of give PORT",
+            "The firmware is the same as the last build: a radio on v26.12 needs only the new tool",
+        ],
     },
     {
         "version": "v26.12-bi4aoq",
@@ -54,6 +61,20 @@ RELEASES = [
             "电台连上了却没有串口时，会读出 Windows 绑的驱动并说明怎么改（附 check-usb.ps1 自查）",
             "刷写成功后不再误报「刷写失败」",
         ],
+        "title_en": "Four radios, full Chinese, the desktop flasher (first release)",
+        "notes_en": [
+            "The first build worth handing to someone else: each test build in between had a fault in the tool, all fixed here",
+            "The windowed flasher: the firmware is inside it, double-click to flash, no command line and no Python",
+            "Four radios: DM-1701, MD-UV380, MD-380, MD-9600 (one USB identity, so the model is chosen in the window)",
+            "DM-1701 and MD-UV380 take the full Chinese face: after flashing, \"Write the glyphs\" puts 176 KB and 7447 GB2312 characters into the data flash",
+            "Fusion (YSF): DN voice, callsign, DG-ID, room number; on by default on the DM-1701",
+            "APRS: decoding with the squelch shut, the stations-heard list, and a position panel that says APRS or DMR",
+            "Fusion has a radio ID of its own (Settings > My radio), so a call no longer borrows the codec's callsign",
+            "The bootloader steps are a dialog, and the countdown starts after OK",
+            "A stock file for the wrong model is refused on the spot, with the right file named",
+            "A radio on the cable with no serial port is named as such, with the driver fix (check-usb.ps1 diagnoses it)",
+            "A good flash is no longer reported as failed",
+        ],
     },
     {
         "version": "v26.11.4-bi4aoq",
@@ -66,6 +87,14 @@ RELEASES = [
             "修：烧字库报 unrecognized arguments: --yes",
             "修：图形工具双击闪退",
         ],
+        "title_en": "The boot splash waits for the radio core",
+        "notes_en": [
+            "The splash is no longer a fixed second: it stays until the core has run its first poll",
+            "Fix: the first screen showed the wrong channel, and an early PTT said DMR modem not running",
+            "Fix: flashing stopped at needs its 1024-byte key; the tool now reads and saves the key first",
+            "Fix: Write the glyphs failed with unrecognized arguments: --yes",
+            "Fix: the windowed tool vanished at start-up",
+        ],
     },
     {
         "version": "v26.11.3-bi4aoq",
@@ -75,6 +104,12 @@ RELEASES = [
             "图形烧录工具支持四个型号",
             "全量 GB2312 字库 7447 字，写进数据 flash",
             "修：release.py 用默认配置生成清单，带中文的镜像被写成「中文关闭」",
+        ],
+        "title_en": "Four radios, the full Chinese face, the desktop flasher",
+        "notes_en": [
+            "The windowed flasher covers four radios",
+            "The full GB2312 face, 7447 glyphs, goes into the data flash",
+            "Fix: release.py wrote the board's default switches, so a Chinese image was described as one with Chinese off",
         ],
     },
     {
@@ -86,6 +121,12 @@ RELEASES = [
             "中文界面（约 800 个界面用字，字形编在镜像里）",
             "第一个图形烧录工具",
         ],
+        "title_en": "DM-1701: Fusion and Chinese",
+        "notes_en": [
+            "Fusion (YSF) is on by default on the DM-1701",
+            "A Chinese UI (about 800 UI characters, the glyphs in the image)",
+            "The first windowed flasher",
+        ],
     },
     {
         "version": "v26.11-bi4aoq",
@@ -93,6 +134,10 @@ RELEASES = [
         "date": "2026-11-27",
         "notes": [
             "在 RadioFoundry v26.11 之上的第一个非官方构建",
+        ],
+        "title_en": "The first fork build",
+        "notes_en": [
+            "The first unofficial build on RadioFoundry v26.11",
         ],
     },
 ]
@@ -134,15 +179,23 @@ def check_version(version):
 
 
 def as_text(entry, width=78):
-    """One release as the plain text the log pane shows: title, version, date, bullets."""
+    """One release as the plain text the log pane shows: title, version, date, bullets, in the window's language.
+
+    An entry carries its notes in Chinese; title_en and notes_en are the same in English, for a system that is not in
+    Chinese. A note with no English falls back to the Chinese rather than showing nothing, so a release added without
+    its translation is still readable."""
     import textwrap
-    lines = ["%s  %s" % (entry["version"], entry["title"]), "发布：%s" % entry["date"], ""]
-    for n in entry["notes"]:
+    from .strings import LANG, S
+    zh = LANG == "zh"
+    title = entry["title"] if zh else entry.get("title_en") or entry["title"]
+    notes = entry["notes"] if zh else entry.get("notes_en") or entry["notes"]
+    lines = ["%s  %s" % (entry["version"], title), S("release.published", entry["date"]), ""]
+    for n in notes:
         lines += textwrap.wrap(n, width, initial_indent="  - ", subsequent_indent="    ")
     url = release_url(entry["version"])
     lines += ["", url]
     if entry["version"] in WITHDRAWN:
-        lines += ["（这个发布已从仓库删除，改动记录保留在这里）"]
+        lines += [S("release.withdrawn")]
     return "\n".join(lines)
 
 
