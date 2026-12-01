@@ -266,8 +266,12 @@ static void tx_data(ysf_tx_t *t)
 				uint32_t at = YSF_DATA_FN1 + (t->fn - 2u) * YSF_DATA_FN + i;
 				uint32_t bt = YSF_DATA_FN1 + (t->fn - 2u) * YSF_DATA_FN + YSF_DCH_BYTES_LONG + i;
 
-				d1[i] = at < t->cfg.payload_len ? t->cfg.payload[at] : (uint8_t)' ';
-				d2[i] = bt < t->cfg.payload_len ? t->cfg.payload[bt] : (uint8_t)' ';
+				// The payload is YSF_DATA_MAX bytes and t->fn never passes the last frame the length asked for
+				// (ysf_tx_start counts them), so at and bt are inside it at run time. This function cannot show that
+				// to the compiler, which warns the index may pass the array (C-SKY's -Warray-bounds did): the bound is
+				// written out so the warning has nothing left to say
+				d1[i] = at < YSF_DATA_MAX && at < t->cfg.payload_len ? t->cfg.payload[at] : (uint8_t)' ';
+				d2[i] = bt < YSF_DATA_MAX && bt < t->cfg.payload_len ? t->cfg.payload[bt] : (uint8_t)' ';
 			}
 		}
 	}
