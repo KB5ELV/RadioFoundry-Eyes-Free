@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.1-bi4aoq"
+VERSION_LATEST = "v26.12.2-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,25 @@ VERSION_LATEST = "v26.12.1-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.2-bi4aoq",
+        "title": "烧录工具现在有英文界面",
+        "title_en": "The flasher now speaks English",
+        "date": "2026-12-01",
+        "notes": [
+            "以前界面全是中文：英文系统的用户拿到工具看不懂。现在按系统语言自动选中文或英文",
+            "英文系统的用户：更新日志、进 bootloader 的步骤、所有提示和对话框都是英文",
+            "想手动切换：加 --lang zh 或 --lang en 启动",
+            "固件和上一版相同，只换工具",
+        ],
+        "notes_en": [
+            "Every word in the window used to be Chinese: a radio owner on an English system could not read the tool",
+            "The window now follows the system's language, English or Chinese",
+            "To force one: start it with --lang en or --lang zh",
+            "The firmware is the same as the last build: only the tool changed",
+        ],
+    },
+
     {
         "version": "v26.12.1-bi4aoq",
         "title": "修：点「烧字库」报 error: give PORT",
