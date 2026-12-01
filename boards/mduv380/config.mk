@@ -48,7 +48,10 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # (tools/cjkfont.py --gb2312) any name a user types draws, and with CONFIG_PINYIN a Chinese name is entered on the
 # radio. Those two tables do not fit the app region (176 KB of glyphs and 32 KB of pinyin tables), so that build keeps
 # them in the data flash at 0xF40000 and 0xF6C000 (below) and `rfoundry font` writes them there. Off by default like
-# Chinese on every radio: the `chinese` CI extra builds it, and a radio without the blob burned in draws boxes
+# Chinese on every radio: the `chinese` CI extra builds it, and a radio without the blob burned in draws boxes.
+# BOARD_CJK_FONT_IN_FLASH: a Chinese build of this radio always reads the full GB2312 face from the data flash, never
+# the in-image subset the catalogs alone cover (config/features.mk)
+BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
 BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (docs/spec/dstar-modem.md 1.1)
 # Voice FR is not a flat-tap feature: it is a codec (core/mbe) on the same C4FM route DN takes, which this board runs.

@@ -220,13 +220,17 @@ manual are this size.
 
 The default image is English and Spanish. Chinese needs a build of its own, and the glyphs go in the radio's data
 flash rather than the image: the app region is sectors 3-9, 720 KB, which holds the catalogs' characters but not the
-whole GB2312 face (176 KB of bitmaps). Build and write it in one step:
+whole GB2312 face (176 KB of bitmaps). Every Chinese build of this radio carries the whole face: any character
+GB2312 codes draws, so a name you type never comes out as a box. Build and write it in one step:
 
 ```
 make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y \
-     CONFIG_CJK_FONT_IN_FLASH=y CONFIG_PINYIN=y CONFIG_PINYIN_IN_FLASH=y CONFIG_SATELLITE_TLE=n
+     CONFIG_PINYIN=y CONFIG_PINYIN_IN_FLASH=y CONFIG_SATELLITE_TLE=n
 rfoundry prepare build/dm1701/rfoundry_dm1701.bin --font build/cjk.bin --pinyin build/pinyin.bin --board dm1701
 ```
+
+`CONFIG_CJK_FONT_IN_FLASH` is already on in such a build (it follows `CONFIG_LANG_ZH` on this radio), and a build
+that turns it off stops with an error rather than shipping the catalogs-only subset.
 
 `rfoundry prepare` writes the image and both data rows (`board.toml` `[flash.stub] font` and `pinyin`), checking the
 font against the firmware's own table first ([a Chinese build, from a pack](02b-chinese-pack.md) explains the three

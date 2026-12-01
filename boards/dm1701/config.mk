@@ -40,15 +40,18 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # Chinese (CONFIG_LANG_ZH, docs/build-config.md): a 12 px cell is the size of the 6x12 font this class already draws
 # its words in, so the layout stays as it is in English and no row is lost. The face has two shapes
 # (core/ui/cjk_font_data.c, tools/cjkfont.py): the in-image one covers the catalogs' characters and the names list
-# (806 glyphs, about 20 KB: a name outside them draws a box); the data-flash one covers every character GB2312 codes
+# (806 glyphs, about 20 KB: any other character draws a box); the data-flash one covers every character GB2312 codes
 # (7447, 176 KB) at board.toml [flash.stub] font. The 720 KB region cannot hold the GB2312 shape, so this board's
-# Chinese builds set CONFIG_CJK_FONT_IN_FLASH and burn the blob once with `rfoundry font`. Off by default like on
-# every radio
+# Chinese builds read the face from the data flash and burn the blob once with `rfoundry font`.
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_CJK_FONT_IN_FLASH=y CONFIG_CJK_CELL=12
-#
-# board.toml's "chinese" ci extra builds that with the pinyin tables. The web flasher offers Chinese to a browser that
-# asks for it (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
+# The full face is not a choice here: this board has the data-flash row for it (board.toml [flash.stub] font), so
+# BOARD_CJK_FONT_IN_FLASH makes CONFIG_CJK_FONT_IN_FLASH follow CONFIG_LANG_ZH (config/features.mk). A Chinese build of
+# this radio always draws every character GB2312 codes and never falls back to the 806-glyph subset, which showed a box
+# for a name outside the catalogs (owner, 2026-12-02: "以后所有的中文都要字库支持"). The subset shape stays in the
+# generated file for boards that do carry it in their image; this one has the room in its data flash and not in its app
+# region. A user still has to write the blob: `rfoundry prepare` does the image and the blob together, and refuses a
+# font whose character count is not this build's (tools/rfoundry, docs/user/02b-chinese-pack.md)
+BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
 
 # The boot splash stays up 2.5 s here, against the 1 s default (config/features.mk CONFIG_SPLASH_MS). This board's
