@@ -1506,7 +1506,12 @@ static const flow_t flows_k[] = {
 	{ "25 add channel: a long list to its end", "channels:full ok 4 ctx 2", "ok up", "screen=zpick focus=1024_Far_1024", 2,
 	  false },
 	{ "K monitor key on DMR: digital monitor", "", "mon", "hearall=1 toast=Digital_monitor_on", 1, false },
+	// The strip says MON while the latch is on, not only while a key is held: a radio in digital monitor takes either
+	// time slot, and a user hearing the other slot with nothing on screen looked like a broken filter (owner,
+	// 2026-12-01). The channel row's DMon is not the strip's word, so strip= names the one the strip must hold
+	{ "K digital monitor latched: the strip says MON", "mon", "", "hearall=1 strip=MON", 1, false },
 	{ "K monitor key on DMR, again: off", "mon", "mon", "hearall=0 toast=Digital_monitor_off", 1, false },
+	{ "K digital monitor off again: MON is gone", "mon mon", "", "hearall=0 nostrip=MON", 1, false },
 	// Monitor toggle (KEYFN_MONITOR_TOGGLE) does what quick tile 5 does: FM latches the squelch open, DMR digital monitor
 	{ "K a key set to monitor toggle, FM: latched", "down", "monkey", "monitor=1", 1, false },
 	{ "K a key set to monitor toggle, FM: again closes it", "down monkey", "monkey", "monitor=0", 1, false },

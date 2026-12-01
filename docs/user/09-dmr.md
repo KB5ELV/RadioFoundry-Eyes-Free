@@ -261,8 +261,9 @@ call at a time, the first it hears, until that call ends. The call screen shows 
 when it differs from the channel's ("TS2 CC7"). To talk to them, set the channel to that timeslot and color code
 (**\***, **2** and **\***, **3**).
 
-- Press **Monitor** on a DMR channel (a short press; it acts when you let go). The radio shows "Digital monitor on" and
-  the chips show "DMon". Press it again to turn it off. On an FM channel the same key opens the squelch while you hold it.
+- Press **Monitor** on a DMR channel (a short press; it acts when you let go). The radio shows "Digital monitor on",
+  and while it stays on the status bar says "MON" and the chips show "DMon". Press it again to turn it off. On an FM
+  channel the same key opens the squelch while you hold it.
 - Or **\***, **5**.
 - Or a key set to **Monitor toggle** in [Settings > Keys](17-settings.md), which does what **\***, **5** does.
 

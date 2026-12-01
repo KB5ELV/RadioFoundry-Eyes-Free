@@ -66,7 +66,9 @@
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
 //   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
-//                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
+//                          text contains it / none does; strip=<text> / nostrip=<text>: one in the status strip does /
+//                          none does (the channel row's DMon is not the strip's MON);
+//                          markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
 //                          centered=<text>: a text that contains it is centered on the screen, to a character cell
 #include <stdio.h>
 #include <stdlib.h>
@@ -3133,6 +3135,7 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			ev.gesture = GESTURE_UP;
 			radio_req_monitor(false);
 			ui_app_key(&ev);
+			advance(PRESS_MS / 2);	// the release's frame, as a key press gets: the latch it toggled is drawn
 			return true;
 		}
 		input_event_t ev = { a, (uint8_t)(lng ? GESTURE_LONG : GESTURE_PRESS), 0 };
@@ -3283,6 +3286,21 @@ static bool check(const char *kv, char *err, size_t len)
 		for (int i = 0; i < live_n; i++)
 			if (strstr(live[i].s, want) != NULL)
 				snprintf(got, sizeof got, "shown in \"%s\"", live[i].s);
+	}
+	else if (strcmp(key, "strip") == 0) {	// a text in the status strip that contains the value (not the channel row)
+		snprintf(got, sizeof got, "not in the strip");
+		for (int i = 0; i < live_n; i++) {
+			if (live[i].y1 > ui_layout.strip_h || strstr(live[i].s, want) == NULL)
+				continue;
+			snprintf(got, sizeof got, "%s", want);
+			break;
+		}
+	}
+	else if (strcmp(key, "nostrip") == 0) {	// none does: the strip's own word, where the channel row's DMon is not one
+		snprintf(got, sizeof got, "%s", want);
+		for (int i = 0; i < live_n; i++)
+			if (live[i].y1 <= ui_layout.strip_h && strstr(live[i].s, want) != NULL)
+				snprintf(got, sizeof got, "in the strip: \"%s\"", live[i].s);
 	}
 	else if (strcmp(key, "volbar_at") == 0) snprintf(got, sizeof got, "%s", s.volbar_top ? "top" : "bottom");
 	else if (strcmp(key, "volbar") == 0) snprintf(got, sizeof got, "%d", s.volbar);	// the knob's bar, -1 = none

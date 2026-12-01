@@ -557,8 +557,14 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	else if (v->roam.state == RROAM_STATE_SEARCH && strip_fits(f, lx, rx, TR(TOP_CHIP_ROAM, "ROAM")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_ROAM, "ROAM"), swarn);	// searching the zone's sites
 #endif
-	else if (v->monitor && !v->aprs_tx && strip_fits(f, lx, rx, "MON"))
-		lx = gfx_text(f, lx + f->w, ty, "MON", swarn);
+	else if ((v->ch.mode == RADIO_MODE_DMR ? s->hear_all : v->monitor) && !v->aprs_tx &&
+		 strip_fits(f, lx, rx, TR(TOP_CHIP_MON, "MON")))
+		// A DMR channel in digital monitor (the hear all latch) takes either time slot and any color code, and the latch
+		// stays until the channel changes; FM's MON is the squelch held open by the key. The latch is the UI's own
+		// (ui_st.hear_all follows the radio view): the radio never sets its monitor flag on DMR (monitor_request returns
+		// after toggling the latch), so the DMR strip read a flag its key does not touch, and a call on the other slot
+		// played with nothing on screen saying why (owner, 2026-12-01)
+		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_MON, "MON"), swarn);
 #if CONFIG_USB_NETWORK && CONFIG_HOSTLINK
 	// USB as a network adapter (Tools > USB network): the serial tools are off. IP, and once the PC has the link up an
 	// up and a down arrow right after it, as a phone shows its data link. The arrows stand close, each head beside the

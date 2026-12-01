@@ -469,7 +469,10 @@ UI gives an error beep and "PTT is off while locked: hold * to unlock".
 The same setting blocks Tone burst DOWN; UP always passes so locking cannot prevent an existing burst from ending.
 
 The state pill follows `radio_view_t.state`. RX also shows while the monitor holds an FM squelch open (MON stays beside
-the mode). DMR's monitor key is digital monitor and leaves it IDLE.
+the mode). DMR's monitor key is digital monitor and leaves the pill IDLE, with MON beside the mode while its latch is on:
+the strip says what the radio takes (either timeslot, any color code) instead of leaving a call on the other slot with no
+word on screen saying why (the latch is `ui_state_t.hear_all`, which follows the radio view, not `radio_view_t.monitor`,
+which DMR's key never sets).
 
 On DMR the pill shows TX whenever the stack is on the air, with or without PTT. Data burst lists (ARS, SMS, a
 position, a call alert or its ACK, the IP gateway, a roaming probe) set `RS_TX` with `RDMR_TX_DATA` (`dmr_follow`).

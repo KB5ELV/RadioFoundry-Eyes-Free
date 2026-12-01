@@ -5065,6 +5065,11 @@ msgid "ROAM"
 msgstr "漫游"
 
 #: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_MON"
+msgid "MON"
+msgstr "监听"
+
+#: core/ui/ui_screens.c
 msgctxt "DSTAR_UR_LINK"
 msgid "Link "
 msgstr "连接 "
