@@ -60,7 +60,7 @@ is `tools/bringup.py list --radio <id>`.
 | `dmr_aes` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_data_privacy` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `dmr_talker_alias` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
-| `dmr_gps` | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | off |
+| `dmr_gps` | not recorded | pass (seed) | not recorded | not recorded | not recorded | ✕ | pass, needs re-run | off |
 | `dmr_emergency` | not recorded | pass (seed) | not recorded | not recorded | not recorded | not recorded | pass | pass |
 | `dmr_roaming` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `dmr_trunk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
@@ -84,15 +84,15 @@ is `tools/bringup.py list --radio <id>`.
 | `beep` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run | partial, needs re-run |
 | `signaling_tones` | not recorded | not recorded | not recorded | not recorded | off | not recorded | not recorded | not recorded |
 | `vibrate` | off | ✕ | not recorded | ✕ | ✕ | ✕ | ✕ | ✕ |
-| `gps` | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
-| `satellite_tle` | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `gps_icon` | not recorded | ✕ | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
+| `gps` | pass (seed) | not recorded | ✕ | not recorded | not recorded | ✕ | not recorded | ✕ |
+| `satellite_tle` | not recorded | not recorded | not recorded | not recorded | not recorded | ✕ | not recorded | not recorded |
+| `gps_icon` | not recorded | not recorded | ✕ | not recorded | not recorded | ✕ | not recorded | ✕ |
 | `position` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run |
 | `dmr_data_rx` | not recorded | pass (seed) | pass (seed) | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `dmr_sms` | not recorded | pass (seed) | pass (seed) | not recorded | pass (seed) | not recorded | pass, needs re-run | ✕ |
 | `dmr_tms` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | ✕ |
 | `dmr_ars` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `dmr_lrrp` | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | off |
+| `dmr_lrrp` | not recorded | not recorded | not recorded | not recorded | not recorded | ✕ | pass, needs re-run | off |
 | `dmr_udp_compress` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `dmr_confirmed` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | partial |
 | `sfr` | not recorded | pass (seed) | pass (seed) | not recorded | ✕ | not recorded | ✕ | partial |
@@ -102,14 +102,13 @@ is `tools/bringup.py list --radio <id>`.
 | `ysf` | off | not recorded | not written | not written | not written | not recorded | not written | not written |
 | `ysf_vw` | off | not written | not written | not written | not written | not recorded | not written | not written |
 | `ysf_air` | off | not recorded | off | off | off | not recorded | off | off |
-| `ysf_wx` | off | not recorded | off | off | off | off | off | off |
 | `aprs` | pass (seed) | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `aprs_afsk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_dmr` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_rx` | pass (seed) | not recorded | not recorded | not written | not written | not recorded | pass | partial |
 | `aprs_mute` | not recorded | not recorded | not recorded | not written | not written | not recorded | not recorded | not recorded |
 | `aprs_igate` | not recorded | off | not recorded | not written | not written | off | pass, needs re-run | partial, needs re-run |
-| `gps_sky` | not recorded | ✕ | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
+| `gps_sky` | not recorded | not recorded | ✕ | not recorded | not recorded | ✕ | not recorded | ✕ |
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
 | `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | off |
@@ -212,11 +211,11 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `DMR_PRIVACY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_AES` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_TALKER_ALIAS` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_GPS` | ● | ✕ | ● | ● | ● | ● | ● | ○ |
+| `DMR_GPS` | ● | ● | ● | ● | ● | ✕ | ● | ○ |
 | `DMR_SMS` | ● | ● | ● | ● | ● | ● | ● | ✕ |
 | `DMR_TMS` | ● | ● | ● | ● | ● | ● | ● | ✕ |
 | `DMR_ARS` | ● | ● | ● | ● | ● | ● | ● | ● |
-| `DMR_LRRP` | ● | ✕ | ● | ● | ● | ● | ● | ○ |
+| `DMR_LRRP` | ● | ● | ● | ● | ● | ✕ | ● | ○ |
 | `DMR_SIGNALING` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_EMERGENCY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `DMR_ROAMING` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -289,7 +288,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `REF_TRIM` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `BATTERY_SAVE` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `VIBRATE` | ? | ✕ | ● | ✕ | ✕ | ✕ | ✕ | ✕ |
-| `GPS` | ● | ✕ | ✕ | ● | ● | ● | ● | ✕ |
+| `GPS` | ● | ● | ✕ | ● | ● | ✕ | ● | ✕ |
 | `AUDIO_PROBE` | … | ○ | … | … | … | ○ | ○ | … |
 | `STUB_ENTRY` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `NAND_STORAGE` | ✕ | ✕ | ✕ | ● | ✕ | ✕ | ✕ | ✕ |
@@ -305,14 +304,13 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `YSF` | ○ | ● | … | … | … | ● | … | … |
 | `YSF_VW` | ○ | … | … | … | … | ● | … | … |
 | `YSF_AIR` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
-| `YSF_WX` | ○ | ● | ○ | ○ | ○ | ○ | ○ | ○ |
 | `APRS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_AFSK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_DMR` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_RX` | ● | ● | ● | … | … | ● | ● | ● |
 | `APRS_IGATE` | ● | ○ | ● | … | … | ○ | ● | ● |
-| `GPS_SKY` | ● | ✕ | ✕ | ● | ● | ● | ● | ✕ |
-| `SATELLITE_TLE` | ● | ✕ | ● | ● | ● | ● | ● | ● |
+| `GPS_SKY` | ● | ● | ✕ | ● | ● | ✕ | ● | ✕ |
+| `SATELLITE_TLE` | ● | ● | ● | ● | ● | ✕ | ● | ● |
 | `KEY_ASSIGN` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `CHANNEL_LIST` | ● | ● | ● | ● | ● | ● | ● | ✕ |
 | `CHANNEL_EDIT` | ● | ● | ● | ● | ● | ● | ● | ✕ |
@@ -350,7 +348,6 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Yaesu System Fusion (C4FM): FICH, callsign data, DN voice with the radio's own codec | `YSF` | — | — | On by default where the board reaches C4FM: DM-32UV through the flat FM path (multimode variant), the HR_C6000 radios through the chip's FM copy (`YSF_AIR`). Checked both ways on air on the MD-UV380 against a stock radio ([ysf-modem.md](spec/ysf-modem.md), [ysf-bench.md](testing/ysf-bench.md)) |
 | Fusion Voice FR (VW): the full-rate frame and layout, played and sent through core/mbe's codec | `YSF_VW` | — | — | With `YSF`. Where the platform's vocoder lends nothing (`HAL_VOCODER_LEND_BYTES` unset) the codec's state is the mode area's own 3,964 B (`radio_ysf_vw_mem_t`), which is what decides a narrow-RAM board: on the MD-UV380 it costs 4,288 B and the hotspot's buffers 2,496 B, and the build has room for one, so VW is on by default there and the hotspot is the `BOARD_DEFAULT_OFF` choice (`CONFIG_HOTSPOT=y CONFIG_YSF_VW=n`). A platform that lends spends a few hundred instead (296 B on the DM-32UV). The MD-380 lists it in `BOARD_NOT_WRITTEN`: its Fusion needs an FM receive tap that chip doesn't have. Ported, not yet checked on a radio in this tree ([ysf-modem.md](spec/ysf-modem.md) 4.1) |
 | Fusion through a modem chip's air interface: the board's FM copy into the core's soft modem, for a radio with no flat FM tap | `YSF_AIR` | — | — | With `YSF`, on a board whose `hal_air` provider carries the profile both ways. Written for the HR_C6000 radios and on by default there; checked both ways on air on the MD-UV380 against a stock radio, and on the same shared board glue here but not yet on this radio ([ysf-modem.md](spec/ysf-modem.md) 1.7) |
-| Wires-X rooms: the status, connect, disconnect, list and search commands a Fusion channel sends the node it hears, and the node's replies | `YSF_WX` | — | — | With `YSF`. Tools > Rooms; 776 B of RAM, so off by default where a board's build has none (the MD-UV380, whose Voice FR has it) and on elsewhere. Not yet checked on a radio: the commands, the replies and the pages are host-tested, and the on-air checks wait for a node on the bench ([ysf-modem.md](spec/ysf-modem.md) 6) |
 | Basic privacy (Motorola / Anytone BP) | `DMR_PRIVACY` | 1,936 | 1,992 |  |
 | AES-256 DMR voice, PI header and late-entry signaling | `DMR_AES` | 3,992 | — | Requires `DMR_PRIVACY`. DM-1701: 3,992 B flash and 480 B RAM with `DMR_AES` on versus off. TX to a receiver of another make needs the modem driver's burst F field (`set_burst_f`, [dmr-voice.md](spec/dmr-voice.md) 5.1): only the HR_C7000 driver has it (DM-32UV); on the HR_C6000 and other radios our AES overs reach radios running RadioFoundry only (#864). |
 | Talker alias receive and send | `DMR_TALKER_ALIAS` | 984 | 1,300 |  |
