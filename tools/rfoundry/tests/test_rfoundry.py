@@ -2635,33 +2635,53 @@ class CrashLog(unittest.TestCase):
 
     CRASH = {"crash.kind": "Fault", "crash.pc": "0x08012345", "crash.lr": "0x0800FEDC", "crash.age_s": "12"}
 
+    class FakeRadio(debuglink.Link):
+        """A Link that answers the view command without a serial port, so the section encoding the command sends is
+        exercised: the bug this guards was cli passing a list to a method that took a section number, which a mocked
+        view() hid."""
+
+        def __init__(self, sections):
+            self.sections = sections
+            self.asked = []
+            self.seq = 0x40
+            self.s = None
+
+        def request(self, cmd, payload=b""):
+            assert cmd == debuglink.CMD_GET_VIEW
+            name = debuglink.VIEW_SECTIONS[payload[0]]
+            self.asked.append(name)
+            body = "section=%s\n" % name
+            for k, v in (self.sections.get(name) or {}).items():
+                body += "%s=%s\n" % (k, v)
+            return b"\0\0\0\0\xFF" + body.encode("ascii")
+
     def run_log(self, view, *extra):
         out, err = io.StringIO(), io.StringIO()
-        link = mock.MagicMock()
-        link.view.return_value = view
+        radio = self.FakeRadio({"crash": view} if view else {})
         with mock.patch.object(debuglink, "probe",
                                return_value={"port": "COM7", "board": "MD-UV380", "git": "abc"}), \
-                mock.patch.object(debuglink, "Link", return_value=link), \
+                mock.patch.object(debuglink, "Link", return_value=radio), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = cli.main(["log"] + list(extra))
-        return rc, out.getvalue() + err.getvalue()
+        return rc, out.getvalue() + err.getvalue(), radio
 
     def test_reads_the_reported_crash(self):
-        rc, out = self.run_log(self.CRASH)
+        rc, out, radio = self.run_log(self.CRASH)
         self.assertEqual(rc, 0)
         self.assertIn("crash.kind=Fault", out)
         self.assertIn("crash.pc=0x08012345", out)
         self.assertIn("MD-UV380", out)
+        self.assertEqual(radio.asked, ["crash"])	# the section's name, encoded as its number
 
     def test_nothing_to_report_is_not_a_failure(self):
-        rc, out = self.run_log({})
+        rc, out, _ = self.run_log({})
         self.assertEqual(rc, 0)
         self.assertIn("no crash record", out)
 
     def test_save_writes_a_file_a_report_can_carry(self):
         d = tempfile.mkdtemp()
         with mock.patch.object(state, "config_dir", return_value=d):
-            rc, out = self.run_log(self.CRASH, "--save")
+            rc, out, _ = self.run_log(self.CRASH, "--save")
         files = []
         for root, _, names in os.walk(d):
             files += [os.path.join(root, n) for n in names]
@@ -2677,6 +2697,17 @@ class CrashLog(unittest.TestCase):
             rc = cli.main(["log"])
         self.assertEqual(rc, 2)
         self.assertIn("no radio running RadioFoundry", out.getvalue())
+
+    def test_a_section_by_name_and_number(self):
+        """Link.view takes a section's name as well as its number, and a list merges them: the tool's own commands
+        name the sections they read."""
+        radio = self.FakeRadio({"crash": self.CRASH})
+        self.assertEqual(radio.view("crash")["crash.kind"], "Fault")
+        self.assertEqual(radio.view(21)["crash.kind"], "Fault")
+        self.assertEqual(radio.view(["crash", "crash"])["crash.kind"], "Fault")
+        self.assertNotIn("section", radio.view("crash"))
+        with self.assertRaises(debuglink.LinkError):
+            radio.view("no such section")
 
 
 class FontPort(unittest.TestCase):
