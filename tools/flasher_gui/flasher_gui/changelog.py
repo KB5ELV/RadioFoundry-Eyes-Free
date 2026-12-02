@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.2-bi4aoq"
+VERSION_LATEST = "v26.12.3-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,33 @@ VERSION_LATEST = "v26.12.2-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.3-bi4aoq",
+        "title": "监听键按住才监听、红键能打断通话、中文全字库",
+        "title_en": "Monitor while held, BACK stops a call, and the full Chinese face",
+        "date": "2026-12-02",
+        "notes": [
+            "监听键改成按住才监听：按住时收听全部通话组，一松手就回到本信道，不再一按就一直是开着的",
+            "快捷菜单 * 5 仍然是开关式：想一直开着数字监听就用它，或设置里的「新信道默认监听」",
+            "设置 > 通话与收听 底部新加只读的「当前数字监听」，和状态栏的 MON 一致：以前那行只是默认值，显示「关」时电台其实在监听",
+            "MD-UV380 的 SK1 改回监听键：它原本被设成 VFO/复制到 VFO，和其它所有机型、所有文档都不一致",
+            "正在通话时短按红键现在会停止这通电话（提示「通话已停止」），这串语音不会再自动接着放",
+            "修：有人说话时短按变成长按（红键不回上一级、SK1 执行了长按功能）——按键扫描被显示总线拖慢时，已经松开的键被当成长按",
+            "修：DM-1701/MD-UV380 的中文构建必定带完整字库：7447 个 GB2312 字，任何信道名、联系人、输入的文字都不再出现方框",
+            "以前只支持 806 个字（词条和地名表里的），其它字会画方框；现在关掉完整字库会直接构建失败，不会悄悄出个残字库版本",
+        ],
+        "notes_en": [
+            "The monitor key is now hold-to-listen: hold it to hear every talkgroup, let go and the channel's own talkgroup is back. It no longer stays on from one press",
+            "Quick tile * 5 is still the latch: use it, or Settings > Monitor new channel, to keep digital monitor on",
+            "Settings > Talk & listen has a read-only \"Digital monitor now\" row at the bottom, matched to the strip's MON: the old row was only a default, and said Off while the radio heard all",
+            "The MD-UV380's SK1 is the Monitor key again: it had been VFO / Copy to VFO, against every other radio and every document",
+            "Pressing BACK while a call plays now stops it (\"Call stopped\"): the rest of that transmission is not played again",
+            "Fix: a short press became a long one while someone was talking (BACK did not go back, SK1 ran its long action) - a key already released was taken for a long press when the key scan was held up by the display bus",
+            "Fix: Chinese builds of the DM-1701 and MD-UV380 always carry the full face now: all 7447 GB2312 characters, so no channel name, contact or typed message draws a box",
+            "It used to cover 806 characters (the catalogs' and the names list); anything else drew a box. Turning the full face off is now a build error rather than a silent half-font image",
+        ],
+    },
+
     {
         "version": "v26.12.2-bi4aoq",
         "title": "烧录工具现在有英文界面",
