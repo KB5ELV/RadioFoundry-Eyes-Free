@@ -222,9 +222,11 @@ Fixed in this branch, released in v26.11.5-bi4aoq.
 """,
     },
     {
+        # The write was run on a TYT MD-UV380 on v26.12.6: entered the stub, 0 sectors written (the row held the
+        # blob), 44 verified, and the radio reset out of the stub. Issue #15 is closed; this stays as the record.
         "title": "test on a radio: the font write has never run on hardware",
         "labels": ["help wanted"],
-        "state": "open",
+        "state": "closed",
         "body": """\
 The 烧字库 step (`rfoundry font cjk.bin --board dm1701`) has been checked only as a dry run: 180,224 bytes into
 0xF40000–0xF6C000, 44 sectors, every sector read back. It has not written to a radio.
