@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.3-bi4aoq"
+VERSION_LATEST = "v26.12.4-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,28 @@ VERSION_LATEST = "v26.12.3-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.4-bi4aoq",
+        "title": "SK1 短按切 VFO、长按监听，烧字库修好",
+        "title_en": "SK1: press for the VFO, hold to listen; the glyph write works",
+        "date": "2026-12-02",
+        "notes": [
+            "MD-UV380 的 SK1：短按在频道和 VFO 之间切换，按住是监听（FM 开静噪，DMR 收全部通话组），松手即停",
+            "复制到 VFO 移到快捷菜单（* 4）",
+            "修：烧字库报「stub's USB port did not come back within 20 s」——命令没让工具通过调试链路加载 stub",
+            "修：烧完字库后电台卡在烧录界面、关机无效、只能扣电池——stub 没有电源开关，现在写完会自动复位回固件",
+        ],
+        "notes_en": [
+            "MD-UV380 SK1: a press goes between the channel and the VFO, a hold listens (squelch open on FM, every "
+            "talkgroup on DMR) and stops when you let go",
+            "Copy to VFO moved to the quick settings (* 4)",
+            "Fix: the glyph write ended in \"the stub's USB port did not come back within 20 s\" - the command never "
+            "told the tool to load the stub over the debug link",
+            "Fix: after the write the radio hung on the flashing screen, ignored the power switch and needed a battery "
+            "pull - the stub has no power switch, so the write now resets the radio back into its firmware",
+        ],
+    },
+
     {
         "version": "v26.12.3-bi4aoq",
         "title": "监听键按住才监听、红键能打断通话、中文全字库",
