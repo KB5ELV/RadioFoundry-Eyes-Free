@@ -189,6 +189,10 @@ BOARD_SCHEMA = {
                                     "values": _req(("list", {"id": _req(str), "title": _req(str), "text": _req(str),
                                                              "board_name": _req(str)}))})),
     "ci": _opt({"extra": _req(("list", {"name": _req(str), "make": _req(STR_LIST)}))}),
+    # The make words this board's released image is built with, when that is not its default configuration: a radio
+    # whose Chinese ships with it (its glyphs in the data flash) is released as a Chinese build, and its manifest then
+    # says CJK_FONT_IN_FLASH so the tools offer the glyph row (tools/release.py --define). Empty: the default build
+    "release": _opt({"make": _opt(STR_LIST)}),
     "flash": _req({
         "family": _req(tuple(FAMILIES)),
         "keep_codec": _req(bool),
@@ -880,6 +884,10 @@ class Board:
 
     def ci_extra(self):
         return [(e["name"], list(e["make"])) for e in self.data.get("ci", {}).get("extra", [])]
+
+    def release_make(self):
+        """The make words this board's released image is built with ([]: its default configuration)."""
+        return list(self.data.get("release", {}).get("make", []))
 
 
 def _read_toml(path):
@@ -2288,6 +2296,8 @@ def main(argv=None):
     p = sub.add_parser("builds", help="a board's images besides the default ('name make-args', one per line)")
     p.add_argument("board")
     p.add_argument("--extra", action="store_true", help="the [ci] extra configurations instead")
+    p.add_argument("--release-make", action="store_true",
+                   help="the make words the released image is built with ([release] make), one per line, or nothing")
     p = sub.add_parser("json", help="the merged view")
     p.add_argument("--for", dest="view", choices=("all", "rfoundry", "site", "build"), default="all",
                    help="all: every field; rfoundry: the flashing tools' registry.json; site: the web site's boards; "
@@ -2355,8 +2365,12 @@ def main(argv=None):
             if a.board not in boards:
                 raise RegistryError("unknown board %r (known: %s)" % (a.board, ", ".join(boards)))
             b = boards[a.board]
-            for name, args in (b.ci_extra() if a.extra else b.builds()):
-                print(" ".join([name] + args))
+            if a.release_make:
+                for w in b.release_make():
+                    print(w)
+            else:
+                for name, args in (b.ci_extra() if a.extra else b.builds()):
+                    print(" ".join([name] + args))
         elif a.cmd == "json":
             text = dumps({"rfoundry": rfoundry_view, "site": site_view, "build": build_view,
                           "all": full_view}[a.view](boards))

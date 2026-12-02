@@ -37,15 +37,22 @@ echo "release_build: $TOOLCHAIN: $boards"
 builds=$(mktemp)
 trap 'rm -f "$builds"' EXIT
 for b in $(echo "$boards" | tr , ' '); do
-	# the default image, then each build option value's ("name VAR=value...", tools/boards.py builds)
-	{ echo default; "$PY" tools/boards.py builds "$b"; } > "$builds"
+	# The make words this board's released image is built with ([release] make): a board whose Chinese ships with it
+	# is released as a Chinese build. Both halves take them, so the image and its manifest agree (the manifest is what
+	# the tools read to decide whether Chinese is in the build). Empty: the default configuration
+	rel_words=$("$PY" tools/boards.py builds "$b" --release-make)
+	rel_defines=""
+	for w in $rel_words; do rel_defines="$rel_defines --define $w"; done
+	# the default image (in its release configuration), then each build option value's ("name VAR=value...",
+	# tools/boards.py builds)
+	{ echo "default $rel_words"; "$PY" tools/boards.py builds "$b"; } > "$builds"
 	while read -r name args <&3; do
 		opts=""
 		for a in $args; do opts="$opts --build-option $a"; done
 		echo "== $b $name"
 		# shellcheck disable=SC2086
-		make BOARD="$b" RELEASE="$RELEASE" $args -j"$JOBS"
+		make BOARD="$b" RELEASE="$RELEASE" $rel_words $args -j"$JOBS"
 		# shellcheck disable=SC2086
-		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT"
+		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT" $rel_defines
 	done 3< "$builds"
 done
