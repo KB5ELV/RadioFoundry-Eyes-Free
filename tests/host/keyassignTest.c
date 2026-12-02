@@ -341,13 +341,17 @@ static void test_board_defaults(void)
 				CHECK(strstr(comma + 2, ", ACT_COPY_VFO,") != NULL);
 			}
 			CHECK(strstr(line, "ACT_COPY_VFO") == NULL || strstr(line, "ACT_VFO_TOGGLE") != NULL);
-			// SK1 is the Monitor key on every radio: the top side key, held with PTT at power-on. A board that gave
-			// it another job sends the owner reaching for the monitor to that job instead (one had VFO / Copy to
-			// VFO, which no document said; owner, 2026-12-01). Raw edges, or the key can't be held
+			// SK1 is the top side key, held with PTT at power-on, and it carries one of two jobs: Monitor (raw
+			// edges, so it can be held), on the radios whose panel has a VFO/MR key or whose VFO is reachable from
+			// Channels; or VFO / Copy to VFO on a radio with no panel VFO key at all, where this is the only quick
+			// way in. Either is right; anything else leaves the owner without one of the two (owner, 2026-12-02)
 			if (strncmp(line, "\t{ KEY_SK1,", 11) == 0) {
 				sk1++;
-				CHECK(strstr(line, ", ACT_MONITOR, ACT_MONITOR,") != NULL &&
-				      strstr(line, ", true, false, 0 }") != NULL);
+				bool monitor = strstr(line, ", ACT_MONITOR, ACT_MONITOR,") != NULL &&
+					       strstr(line, ", true, false, 0 }") != NULL;
+				bool vfo = strstr(line, ", ACT_VFO_TOGGLE, ACT_COPY_VFO,") != NULL &&
+					   strstr(line, ", false, false, 0 }") != NULL;
+				CHECK(monitor || vfo);
 			}
 		}
 		fclose(f);

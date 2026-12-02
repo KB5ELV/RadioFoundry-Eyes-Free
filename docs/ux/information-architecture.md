@@ -198,6 +198,10 @@ Notation: `short / long`. "-" means none. All maps also follow the text-field ru
 Notes: the channel knob is a quadrature encoder with detents, not a 16-position switch ([hardware-dm1701.md](../spec/hardware-dm1701.md) 10.3), so
 zones of any size step through it. No `NAV_LEFT`/`NAV_RIGHT`.
 
+The MD-UV380 has this keypad and two side keys, no `SK3`, `P1` or `P2` ([hardware-mduv380.md](../spec/hardware-mduv380.md) 5). Its
+panel has no VFO/MR key, so `SK1` is `VFO_TOGGLE` / `COPY_VFO` there rather than `MONITOR`: the VFO would otherwise be reachable
+only from the channel list. `MONITOR` is quick tile 5 on that radio, or any key assigned it in Settings > Keys.
+
 ### 7.2 Baofeng DM-32UV: keypad, channel encoder, volume knob, side keys, color display
 
 | Physical | Logical |
