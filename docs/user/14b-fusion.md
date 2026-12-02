@@ -52,6 +52,33 @@ Every command is a short data transmission the radio keys by itself: nothing is 
 second. "Waiting..." shows until the node answers; a command the node does not answer within 8 seconds is given up and
 the rows keep the last reply.
 
+### The keys, from Home
+
+The page keeps every tool's number, so the same key path works on every radio
+([Tools](05-keys-and-navigation.md)). On a Fusion channel:
+
+| Step | Keys | What you see |
+|---|---|---|
+| Open Tools | **OK** then **6** | the Tools list |
+| Go to Rooms | **Down** to the bottom of the list | Rooms is the last row; the digits only reach 1-9, so the last two tools are reached with **Down** |
+| Open Rooms | **OK** on Rooms | Refresh, the node's fields, Connect, Disconnect, Room list, Search |
+| Ask the node | **OK** on **Refresh** | "Waiting..." for up to 8 seconds, then the fields fill in |
+| Move down | **Down** / **Up** | the highlighted row |
+| Type a room's number | digits while **Connect** is highlighted | the number and a caret in the row |
+| Delete a digit | **Back** | one digit less; on an empty row **Back** leaves the page |
+| Join | **OK** on **Connect** | the command goes out; the page returns to the node's fields |
+| Leave the room | **OK** on **Disconnect** | Room goes back to "No room" |
+| Browse the rooms | **OK** on **Room list** | the node's first page: ID, name and user count per row |
+| Join from the list | **OK** on a room | it joins and the page returns |
+| Search | **OK** on **Search**, then type, then **OK** | the matching rooms, picked like the list |
+| Back out | **Back** on a room row, or **Back** again on the page | the list, then Home |
+
+A row that is dimmed cannot be used: **Disconnect** while the node is in no room, for instance. A page with nothing in
+it says "No rooms: ask the node for its list": press **Refresh** first.
+
+While a command is out, another one is refused with "Rooms: waiting for the node". Off a Fusion channel every command
+is refused with "Rooms: on a Fusion channel".
+
 ### Joining a room by number
 
 1. **Tools > Rooms**, then Refresh once so the page knows the node.
