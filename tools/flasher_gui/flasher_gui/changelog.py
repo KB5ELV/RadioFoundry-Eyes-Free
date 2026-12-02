@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.5-bi4aoq"
+VERSION_LATEST = "v26.12.6-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,21 @@ VERSION_LATEST = "v26.12.5-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.6-bi4aoq",
+        "title": "修发布流程第二步（固件和工具同 v26.12.4）",
+        "title_en": "Second release-build fix (same images and tools as v26.12.4)",
+        "date": "2026-12-02",
+        "notes": [
+            "v26.12.5 的自动发布在 MD-UV380 打包时停下：发布脚本把编译选项当成固件开关传给了打包程序",
+            "固件和工具与 v26.12.4 完全相同；已经装了 v26.12.4 的电台不用重刷",
+        ],
+        "notes_en": [
+            "v26.12.5's automated release stopped while packaging the MD-UV380: the release script handed a compiler "
+            "setting to the packaging tool as if it were a firmware switch",
+            "The images and tools are identical to v26.12.4; a radio already on v26.12.4 needs no reflash",
+        ],
+    },
     {
         "version": "v26.12.5-bi4aoq",
         "title": "修整发布流程（v26.12.4 的镜像和工具相同）",
