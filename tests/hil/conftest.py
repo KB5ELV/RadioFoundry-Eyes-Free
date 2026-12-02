@@ -141,6 +141,9 @@ def pytest_addoption(parser):
                      "bandwidth, one over per step")
     g.addoption("--mic-gain-window", type=float, default=30.0,
                 help="test_mic_gain: seconds the SDR bench records per over (unplug, key, talk, release in it)")
+    g.addoption("--cjk-blob", default=None, metavar="FILE",
+                help="test_cjk_font: the glyph bitmaps tools/cjkfont.py --out-bin wrote, with its .json beside it "
+                     "(default $RFOUNDRY_HIL_CJK_BLOB, else build/cjk.bin)")
     hil_config.add_options(g)
     bringup_plugin.add_options(parser)
 
