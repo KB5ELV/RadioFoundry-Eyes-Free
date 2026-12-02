@@ -364,7 +364,7 @@ msgctxt "LOCK_HINT_HOLD_BACK"
 msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock}"
 msgstr "{按键已锁：长按返回解锁|已锁：长按返回解锁}"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_rooms.c
 msgctxt "CHAN_TOAST_VFO_SAVES_ITSELF"
 msgid "VFO settings save automatically"
 msgstr "VFO 设置自动保存"
@@ -568,21 +568,6 @@ msgstr "VFO：本版本仅一种模式"
 msgctxt "WHY_VOX_NOT_ON_RADIO_YET"
 msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
-msgid "Room: pick a Fusion channel"
-msgstr "房间：请选 Fusion 信道"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_ROOM_SET"
-msgid "Room set"
-msgstr "房间已设置"
-
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "无"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
@@ -878,6 +863,11 @@ msgstr "PTT"
 msgctxt "APRS_VALUE_SEND_AUTO"
 msgid "Auto"
 msgstr "自动"
+
+#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "无"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -3771,8 +3761,8 @@ msgstr "收到的区域/信道"
 
 #: core/ui/ui_menus.c core/ui/ui_rooms.c
 msgctxt "YSF_ROOMS_TITLE"
-msgid "Rooms"
-msgstr "房间"
+msgid "YSF Rooms"
+msgstr "YSF 房间"
 
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
@@ -3788,6 +3778,11 @@ msgstr "网络"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "串口"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_WHY_ROOMS_NOT_FUSION"
+msgid "YSF Rooms: on a Fusion channel"
+msgstr "YSF 房间：需在 C4FM 信道上"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -4820,6 +4815,11 @@ msgid "Rooms: on a Fusion channel"
 msgstr "房间：需在 C4FM 信道上"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_ROW_DEST"
+msgid "Talk to"
+msgstr "通话对象"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_STATUS"
 msgid "Refresh"
 msgstr "刷新"
@@ -4898,6 +4898,16 @@ msgstr "个房间"
 msgctxt "YSF_WX_VALUE_TYPE_TEXT"
 msgid "Type text"
 msgstr "请输入文字"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_DEST_NEEDS_CHANNEL"
+msgid "Talk to: pick a Fusion channel"
+msgstr "通话对象：请选 Fusion 信道"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_DEST_SET"
+msgid "Destination set"
+msgstr "通话对象已设置"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"

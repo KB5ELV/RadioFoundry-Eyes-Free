@@ -67,8 +67,9 @@ CONFIG_YSF_VW ?= $(CONFIG_YSF)
 # (docs/spec/ysf-modem.md 6, docs/user/14b-fusion.md). On, beside Voice FR: the parser wants 0.7 KB of RAM and this
 # build has 620 B left over after it (130,448 of 131,068, measured 2026-12-02 with the Chinese build: Voice FR on, the
 # hotspot off), so it fits but is the last feature this radio has room for. It was off while that room was not
-# measured (owner, 2026-12-02: "MD-UV380 也要加上")
-CONFIG_YSF_WX ?= y
+# measured (owner, 2026-12-02: "MD-UV380 也要加上"). Follows CONFIG_YSF like the board-wide default: the rooms are
+# Fusion's, and features.mk refuses them without it
+CONFIG_YSF_WX ?= $(CONFIG_YSF)
 
 # The hotspot and Voice FR take the same RAM, and this board has them for one: its buffers are 2,496 B, VW's codec state
 # 4,288 B, and the build has 1,900 B left with neither. A handheld is more often on the air than acting as a modem, so

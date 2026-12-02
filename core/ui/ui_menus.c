@@ -3947,7 +3947,11 @@ static void chinfo_select(uint16_t i, bool hold)
 	channel_t *c = &ced_ch;
 	uint8_t r = ced_rows[i];
 	switch (r) {
-	case CE_NAME: ui_text_open(c->name, CODEPLUG_NAME_LEN); break;
+	case CE_NAME:
+		// The stock channel record's name field is 16 octets (codeplug.h): five Chinese characters, or sixteen Latin
+		// ones. The editor stops there, so a name is never cut mid-character on the way to the codeplug
+		ui_text_open(c->name, CODEPLUG_OPENFW_NAME_LEN);
+		break;
 	case CE_MODE: {
 		// The next step this channel can take (ced_step_ok). A stored channel of a kind left for another mode loses
 		// its tag when it is saved (channel-modes.md 2.4), after Save asks. In a listen band FM is all there is:
@@ -4288,7 +4292,8 @@ static void ct_select(uint16_t i, bool hold)
 	}
 	switch (i) {
 	case CT_NAME:
-		ui_text_open(ct.name, CODEPLUG_NAME_LEN);
+		// The contact record's name field is the stock 16 octets too (codeplug.c's CONTACT_SIZE layout)
+		ui_text_open(ct.name, CODEPLUG_OPENFW_NAME_LEN);
 		break;
 	case CT_ID:
 		ct_edit = CT_ID;
@@ -4667,7 +4672,7 @@ static void zones_new(void)
 		return;
 	}
 	ze_name[0] = 0;
-	ui_text_open(ze_name, CODEPLUG_NAME_LEN);
+	ui_text_open(ze_name, CODEPLUG_ZONE_NAME_LEN);	// a zone's name field stays 16 (codeplug.h)
 	text_done = zones_new_named;
 }
 
@@ -4676,7 +4681,7 @@ static void zopt_select(uint16_t i, bool hold)
 	(void)hold;
 	if (i == ZO_RENAME) {
 		strcpy(ze_name, ze_z.name);
-		ui_text_open(ze_name, CODEPLUG_NAME_LEN);
+		ui_text_open(ze_name, CODEPLUG_ZONE_NAME_LEN);
 		text_done = ze_renamed;
 	} else if (i == ZO_COPY) {
 		if (codeplug_zone_count() >= CODEPLUG_ZONES_MAX) {
@@ -6688,7 +6693,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(YSF_ROOMS_TITLE, "Rooms") };
+					 TRN(YSF_ROOMS_TITLE, "YSF Rooms") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
@@ -6744,6 +6749,12 @@ static void tools_item(uint16_t row, ui_item_t *it)
 		if (!CONFIG_APRS)
 			it->flags |= UI_ITEM_DIM;
 		break;
+	case T_ROOMS:
+		// The rooms are the node's, and a node answers only on Fusion air: off a Fusion channel the row is dimmed and
+		// refuses itself (tools_select says why, as ui_rooms.c's own commands do)
+		if (ui_view()->ch.mode != RADIO_MODE_YSF || ui_view()->ch.kind != CODEPLUG_KIND_YSF)
+			it->flags |= UI_ITEM_DIM;
+		break;
 #if CONFIG_ZONE_SHARE
 	case T_ZONE_OFFER: {
 		ui_zone_offer_t o;
@@ -6782,7 +6793,13 @@ static void tools_select(uint16_t row, bool hold)
 	case T_ZONE_OFFER: ui_push(SCR_OFFER, 0); break;
 	case T_SATELLITE: ui_push(SCR_SATELLITE_PASSES, 0); break;
 #if CONFIG_YSF_WX
-	case T_ROOMS: ui_push(SCR_YSF_ROOMS, 0); break;
+	case T_ROOMS:
+		if (ui_view()->ch.mode != RADIO_MODE_YSF || ui_view()->ch.kind != CODEPLUG_KIND_YSF) {
+			ui_toast(TR(TOOLS_WHY_ROOMS_NOT_FUSION, "YSF Rooms: on a Fusion channel"));
+			break;
+		}
+		ui_push(SCR_YSF_ROOMS, 0);
+		break;
 #endif
 	default: break;
 	}

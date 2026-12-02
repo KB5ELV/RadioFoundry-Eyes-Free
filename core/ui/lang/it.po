@@ -362,7 +362,7 @@ msgctxt "LOCK_HINT_HOLD_BACK"
 msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock}"
 msgstr "{Tasti bloccati: tieni Indietro per sbloccare|Blocco: tieni Indietro per sbloccare}"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_rooms.c
 msgctxt "CHAN_TOAST_VFO_SAVES_ITSELF"
 msgid "VFO settings save automatically"
 msgstr "Le impostazioni VFO si salvano da sole"
@@ -566,21 +566,6 @@ msgstr "VFO: un solo modo in questa build"
 msgctxt "WHY_VOX_NOT_ON_RADIO_YET"
 msgid "VOX: not on this radio yet"
 msgstr "VOX: non ancora su questa radio"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
-msgid "Room: pick a Fusion channel"
-msgstr "Sala: scegli un canale Fusion"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_ROOM_SET"
-msgid "Room set"
-msgstr "Stanza impostata"
-
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "Nessuno"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
@@ -876,6 +861,11 @@ msgstr "PTT"
 msgctxt "APRS_VALUE_SEND_AUTO"
 msgid "Auto"
 msgstr "Auto"
+
+#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "Nessuno"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -3769,8 +3759,8 @@ msgstr "Zone/Can. ricevuti"
 
 #: core/ui/ui_menus.c core/ui/ui_rooms.c
 msgctxt "YSF_ROOMS_TITLE"
-msgid "Rooms"
-msgstr "Stanze"
+msgid "YSF Rooms"
+msgstr "Stanze YSF"
 
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
@@ -3786,6 +3776,11 @@ msgstr "Rete"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Seriale"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_WHY_ROOMS_NOT_FUSION"
+msgid "YSF Rooms: on a Fusion channel"
+msgstr "Stanze YSF: su un canale Fusion"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -4818,6 +4813,11 @@ msgid "Rooms: on a Fusion channel"
 msgstr "Stanze: su un canale Fusion"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_ROW_DEST"
+msgid "Talk to"
+msgstr "Chiama"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_STATUS"
 msgid "Refresh"
 msgstr "Aggiorna"
@@ -4896,6 +4896,16 @@ msgstr "stanze"
 msgctxt "YSF_WX_VALUE_TYPE_TEXT"
 msgid "Type text"
 msgstr "Digita il testo"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_DEST_NEEDS_CHANNEL"
+msgid "Talk to: pick a Fusion channel"
+msgstr "Chiama: scegli un canale Fusion"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_DEST_SET"
+msgid "Destination set"
+msgstr "Destinazione impostata"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"

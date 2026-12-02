@@ -6,7 +6,7 @@ Yaesu System Fusion, called C4FM on the radio. A Fusion channel carries voice an
 a repeater, or a gateway linked to the Wires-X network — can be asked which room it is in and told to change rooms.
 
 > **Not every radio has this.** The radio reference says which of your radios does
-> ([Radio reference](23-radios.md)). A radio whose build leaves the rooms out has no Rooms row in Tools.
+> ([Radio reference](23-radios.md)). A radio whose build leaves the rooms out has no **YSF Rooms** row in Tools.
 
 ## What a Fusion channel is
 
@@ -23,10 +23,11 @@ radio shows DN (digital narrow) or VW (voice wide) while a call plays.
 There is no talkgroup and no timeslot: Fusion has a destination callsign (a node, a room, or `ALL`), and a DG-ID that
 works like a sub-audible group inside it.
 
-## Rooms (Wires-X node commands)
+## YSF Rooms (Wires-X node commands)
 
 The node you hear can be asked about itself, joined to a room and taken out again. This is the Wires-X "X" button's
-job, done from the radio's menu: **Tools > Rooms**.
+job, done from the radio's menu: **Tools > YSF Rooms**, or the **Room** tile (key 6) in the quick settings on a
+Fusion channel.
 
 The page talks to the node over the air, so it works only while the channel is on a Fusion frequency a node answers
 on — a local repeater, or a hotspot gateway linked to Wires-X. It does not need the internet on the radio: the node
@@ -36,6 +37,7 @@ does the linking.
 
 | Row | What it does |
 |---|---|
+| Talk to | The destination this radio calls (what the Room tile shows). OK types it: `ALL`, a room, or a node |
 | Refresh | Asks the node for its status. This is also how the page fills in after you open it |
 | Node ID | The node's number, read-only |
 | Node | The node's callsign, read-only |
@@ -59,8 +61,8 @@ The page keeps every tool's number, so the same key path works on every radio
 | Step | Keys | What you see |
 |---|---|---|
 | Open Tools | **OK** then **6** | the Tools list |
-| Go to Rooms | **Down** to the bottom of the list | Rooms is the last row; the digits only reach 1-9, so the last two tools are reached with **Down** |
-| Open Rooms | **OK** on Rooms | Refresh, the node's fields, Connect, Disconnect, Room list, Search |
+| Go to YSF Rooms | **Down** to the bottom of the list | YSF Rooms is the last row; the digits only reach 1-9, so the last two tools are reached with **Down** |
+| Open YSF Rooms | **OK** on YSF Rooms | Talk to, Refresh, the node's fields, Connect, Disconnect, Room list, Search |
 | Ask the node | **OK** on **Refresh** | "Waiting..." for up to 8 seconds, then the fields fill in |
 | Move down | **Down** / **Up** | the highlighted row |
 | Type a room's number | digits while **Connect** is highlighted | the number and a caret in the row |
@@ -75,12 +77,12 @@ The page keeps every tool's number, so the same key path works on every radio
 A row that is dimmed cannot be used: **Disconnect** while the node is in no room, for instance. A page with nothing in
 it says "No rooms: ask the node for its list": press **Refresh** first.
 
-While a command is out, another one is refused with "Rooms: waiting for the node". Off a Fusion channel every command
-is refused with "Rooms: on a Fusion channel".
+While a command is out, another one is refused with "Rooms: waiting for the node". Off a Fusion channel the tool is
+dimmed: it refuses itself with "YSF Rooms: on a Fusion channel", and so does every command on the page.
 
 ### Joining a room by number
 
-1. **Tools > Rooms**, then Refresh once so the page knows the node.
+1. **Tools > YSF Rooms** (or the Room tile), then Refresh once so the page knows the node.
 2. Move to **Connect** and type the room's number with the number keys (BACK deletes a digit).
 3. Press OK. The radio sends the connect command and the node joins the room.
 4. Refresh, or wait for the next status: Room ID and Room show the room it joined. On a node linked to Wires-X the
@@ -88,7 +90,7 @@ is refused with "Rooms: on a Fusion channel".
 
 ### Joining a room from the list
 
-1. **Tools > Rooms**, Refresh.
+1. **Tools > YSF Rooms**, Refresh.
 2. **Room list**: the node's first page, 8 rooms a page with their name, ID and number of users.
 3. OK on a room joins it and returns to the page, where the room shows.
 

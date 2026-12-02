@@ -4543,7 +4543,8 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		sb_u32(&b, editing ? s->dgid_edit : v->ysf.tx_dgid, 1);
 		return v->ch.mode == RADIO_MODE_YSF && CONFIG_YSF;
 	case QT_ROOM:
-		// The room this radio asks for: the codeplug record's destination, "ALL" until one is set
+		// The room this radio asks for: the codeplug record's destination, "ALL" until one is set. The tile opens the
+		// Rooms page (ui_app.c's quick tile), so its value is the destination the page's commands are sent with
 		sb_str(&b, v->ysf.tx_dest[0] != 0 ? v->ysf.tx_dest : TR(VALUE_NONE, "None"));
 		return v->ch.mode == RADIO_MODE_YSF && CONFIG_YSF;
 #endif

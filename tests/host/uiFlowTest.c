@@ -44,7 +44,9 @@ typedef struct {
 
 #define STRINGIFY(x)		#x
 #define XSTRINGIFY(x)		STRINGIFY(x)
-#define NAME_COUNT		XSTRINGIFY(CODEPLUG_NAME_LEN)
+// A channel, a contact and a zone name are the stock record's 16-octet field (core/codeplug/codeplug.h), not the
+// native 24: the editor stops where the record does, so 16 is the count it shows
+#define NAME_COUNT		XSTRINGIFY(CODEPLUG_OPENFW_NAME_LEN)
 
 #define CALLER	"call:9991234,91,g wait:11000 "
 // 143 characters (UI_MSG_TEXT_MAX), the last word LAST
@@ -290,19 +292,22 @@ static const flow_t flows[] = {
 	{ "1 Fusion VW late, radio ID", "ysf ysfrx:-,vw,0,E0abc", "", "screen=home shows=ID_E0abc hides=Caller_unknown", 0, false },
 	{ "1 Fusion DN late, radio ID", "ysf ysfrx:-,dn,0,E0abc", "", "screen=home shows=ID_E0abc", 0, false },
 	{ "1 Fusion transmit", "ysf pttdown", "", "screen=home shows=G4XYZ_>_ALL shows=DN", 0, false },
-	// The Room tile (quick tile 6) shows the destination the radio calls: what pi-star's YSF2DMR maps to a talk group
-	// Digit 6 in the quick menu is the Room tile: pressing it opens the callsign page on the destination the radio
-	// currently calls, so a user can type the group their YSF2DMR maps to a talk group
-	// The tile is live on a Fusion channel (its mode comes from the record's kind): pressing 6 opens it rather than
-	// the "not in this build" a lost kind used to give
-	{ "1 Fusion room tile is live", "ysf", "quick 6", "screen=ysf-dest", 2, false },
-	{ "1 Fusion room tile opens on the destination", "ysf", "quick 6", "screen=ysf-dest shows=ALL", 2, false },
+	// The Room tile (quick tile 6) is the YSF Rooms page: it opens on a Fusion channel and the destination the radio
+	// calls is the page's first row (a user types the group their YSF2DMR maps to a talk group there)
+	{ "1 Fusion room tile opens YSF Rooms", "ysf", "quick 6", "screen=ysf-rooms shows=Talk_to shows=Refresh", 2, false },
+	{ "1 Fusion room tile shows the destination", "ysf", "quick 6", "screen=ysf-rooms shows=ALL", 2, false },
 	// Quick tile 2 is the DG-ID: digits type it and OK keeps it (long OK closes the editor and keeps it too)
 	{ "1 Fusion DG-ID typed and kept", "ysf", "quick 2 1 2 ok", "ysf_dgid=12", 5, false },
 	{ "1 Fusion DG-ID kept with a long OK", "ysf", "quick 2 3 long:ok", "ysf_dgid=3", 5, false },
 	// The callsign kept is what the radio calls from then on (over the record's), and the tile shows it
 	{ "1 Fusion room kept", "ysf ysfdest:gb7ab", "", "ysf_dest=GB7AB", 0, false },
 	{ "1 Fusion room kept, taken back to the record", "ysf ysfdest:", "", "ysf_dest=", 0, false },
+	// Tools > YSF Rooms is the same page the tile opens, and it is open only on a Fusion channel. Up from the first row
+	// wraps to the last tool, which is it in every build (the list's length differs with the satellite row)
+	{ "1 Tools: YSF Rooms opens on a Fusion channel", "ysf", "ok 6 up ok",
+	  "screen=ysf-rooms focus=Talk_to", 4, false },
+	{ "1 Tools: YSF Rooms is refused off a Fusion channel", "", "ok 6 up ok",
+	  "screen=tools toast=YSF_Rooms:_on_a_Fusion_channel focus=YSF_Rooms", 4, false },
 	// A named destination is a group call on air (CM group), which is what a YSF2DMR hotspot takes; ALL alone is radio
 	// ID mode, which a Yaesu radio shows a caller for but a hotspot drops
 	{ "1 Fusion room names the group", "ysf ysfdest:CQCQCQ", "pttdown", "screen=home shows=G4XYZ_>_CQCQCQ", 1, false },
