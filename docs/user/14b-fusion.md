@@ -6,8 +6,7 @@ Yaesu System Fusion, called C4FM on the radio. A Fusion channel carries voice an
 a repeater, or a gateway linked to the Wires-X network — can be asked which room it is in and told to change rooms.
 
 > **Not every radio has this.** The radio reference says which of your radios does
-> ([Radio reference](23-radios.md)). A radio whose build leaves the rooms out has no Rooms row in Tools; the MD-UV380
-> has it beside Voice FR, with very little RAM to spare.
+> ([Radio reference](23-radios.md)). A radio whose build leaves the rooms out has no Rooms row in Tools.
 
 ## What a Fusion channel is
 
@@ -17,7 +16,7 @@ radio shows DN (digital narrow) or VW (voice wide) while a call plays.
 | On the channel | What it means |
 |---|---|
 | `DN` | Digital narrow: the normal Fusion voice mode, 12.5 kHz |
-| `VW` | Voice FR: the wide mode. On a radio whose build has it; the MD-UV380 does, the DM-1701 does not |
+| `VW` | Voice FR: the wide mode, on a radio whose build has it ([Radio reference](23-radios.md)) |
 | A callsign where the talk target is | The Fusion destination in the channel record, or the one you picked |
 | `ALL` | The channel calls everyone (a radio ID mode destination) |
 
