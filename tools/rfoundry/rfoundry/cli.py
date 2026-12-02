@@ -1472,6 +1472,10 @@ def cmd_font(args):
         argv += ["--check-font", what, "--write-font", args.image]
     else:
         argv += ["--font-row", what, "--write-font", args.image]
+    # --boot reset, both ways: the stub is a bare polled loop with no power switch, so a radio left in it does not
+    # answer the knob and only a battery pull starts it (owner, 2026-12-02). The reset sends it back to its firmware,
+    # which is where the row is read from anyway
+    argv += ["--boot", "reset"]
     # stubtool's port is its one positional argument, and without it it stops with "give PORT". --port is optional, so
     # the port is looked for here the way every other command finds a running radio: a radio in network mode has no COM
     # port at all, and the window calls this with no --port, which used to leave stubtool with no port to open.
@@ -1593,8 +1597,12 @@ def cmd_prepare(args):
             raise UsageError("no radio running RadioFoundry answered, and the glyph rows are written through it: "
                              "switch the radio on (not in its bootloader), connect the cable, and try again")
         port = found["port"]
-    for what, path, _meta in fonts:
+    for i, (what, path, _meta) in enumerate(fonts):
+        # --boot reset on the last row only: the stub has no power switch, so a radio left in it answers no knob
+        # (owner, 2026-12-02), and a reset between two rows would mean entering the stub again for the second
         argv = ["--board", b.id, "--rfoundry-enter", "--font-row", what, "--write-font", path]
+        if i == len(fonts) - 1:
+            argv += ["--boot", "reset"]
         if port:
             argv.insert(0, port)
         if args.dry_run:

@@ -2683,8 +2683,9 @@ class FontPort(unittest.TestCase):
     """rfoundry font writes through stubtool, whose port is its one positional argument. Without it stubtool stops with
     "give PORT", which is what the window's 烧字库 button hit: it never passed --port."""
 
-    def font_argv(self, probe_result, extra=()):
-        """The argv stubtool would get for a font run, with the probe and stubtool stubbed out."""
+    def font_argv(self, probe_result, extra=(), size=0x1000):
+        """The argv stubtool would get for a font run, with the probe and stubtool stubbed out. size: the blob's
+        length (--check compares the whole row, so it wants the row's own size)"""
         seen = {}
 
         class FakeStub:
@@ -2695,7 +2696,7 @@ class FontPort(unittest.TestCase):
 
         blob = os.path.join(tempfile.mkdtemp(), "cjk.bin")
         with open(blob, "wb") as f:
-            f.write(b"\xFF" * 0x1000)
+            f.write(b"\xFF" * size)
         args = ["font", blob, "--board", "dm1701"] + list(extra)
         with mock.patch.object(cli.serialflash, "tool", return_value=FakeStub), \
              mock.patch.object(cli.debuglink, "probe", return_value=probe_result), \
@@ -2722,6 +2723,15 @@ class FontPort(unittest.TestCase):
         rc, argv = self.font_argv({"port": "COM7"})
         self.assertEqual(rc, 0)
         self.assertIn("--rfoundry-enter", argv, argv)
+
+    def test_it_resets_out_of_the_stub_when_done(self):
+        """The stub is a bare polled loop with no power switch: a radio left in it answers no knob and only a battery
+        pull starts it. The owner's first successful write ended exactly that way (2026-12-02). Both ways out -- a
+        write and a read-back -- have to send the reset."""
+        for extra in ((), ("--check",)):
+            rc, argv = self.font_argv({"port": "COM7"}, extra=list(extra), size=0x2C000)	# the DM-1701's row
+            self.assertEqual(rc, 0, extra)
+            self.assertEqual(argv[-2:], ["--boot", "reset"], (extra, argv))
 
     def test_no_radio_is_named_as_such(self):
         """Not stubtool's bare "give PORT": the radio has to be running, and that is what the message says."""
