@@ -44,15 +44,20 @@ for b in $(echo "$boards" | tr , ' '); do
 	rel_defines=""
 	for w in $rel_words; do rel_defines="$rel_defines --define $w"; done
 	# the default image (in its release configuration), then each build option value's ("name VAR=value...",
-	# tools/boards.py builds)
-	{ echo "default $rel_words"; "$PY" tools/boards.py builds "$b"; } > "$builds"
+	# tools/boards.py builds). A build option's image is that value of the board's default configuration, so the
+	# release words go with the default row alone: in the args column they would reach release.py as --build-option,
+	# and CONFIG_LANG_ZH=y is not one of the board's build options (it is a make variable)
+	{ echo default; "$PY" tools/boards.py builds "$b"; } > "$builds"
 	while read -r name args <&3; do
 		opts=""
 		for a in $args; do opts="$opts --build-option $a"; done
+		words=""
+		defines=""
+		if [ "$name" = default ]; then words=$rel_words; defines=$rel_defines; fi
 		echo "== $b $name"
 		# shellcheck disable=SC2086
-		make BOARD="$b" RELEASE="$RELEASE" $rel_words $args -j"$JOBS"
+		make BOARD="$b" RELEASE="$RELEASE" $words $args -j"$JOBS"
 		# shellcheck disable=SC2086
-		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT" $rel_defines
+		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT" $defines
 	done 3< "$builds"
 done
