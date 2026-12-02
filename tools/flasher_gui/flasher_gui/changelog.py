@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.6-bi4aoq"
+VERSION_LATEST = "v26.12.8-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,30 @@ VERSION_LATEST = "v26.12.6-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.8-bi4aoq",
+        "title": "YSF 房间、Room 快捷键直达、中文名上限、读日志修复",
+        "title_en": "YSF Rooms, the Room tile opens it, the Chinese name limit, and a working log tool",
+        "date": "2026-12-03",
+        "notes": [
+            "Tools 里的「房间」改名为「YSF 房间」，页面第一行是「通话对象」（以前 Room 快捷键编辑的就是它）",
+            "快捷键 6（Room）在 C4FM 信道上直接打开这个页面；不在 C4FM 时这条菜单变灰，按了只提示需要 C4FM 信道",
+            "信道名、联系人名、区域名最多 16 字节：5 个中文或 16 个英文。以前允许输 8 个中文，第 6 个会被切半个字",
+            "修复：rfoundry log --save 报 \"'list' object cannot be interpreted as an integer\"，读不到崩溃日志",
+            "MD-UV380 的 Wires-X 房间仍然在构建里（中文构建剩余约 600 字节 RAM）",
+        ],
+        "notes_en": [
+            "The Tools page's \"Rooms\" is now \"YSF Rooms\", and its first row is \"Talk to\" (what the Room tile used "
+            "to edit)",
+            "Quick tile 6 (Room) opens that page on a C4FM channel; off one the row is dimmed and says a Fusion "
+            "channel is needed",
+            "Channel, contact and zone names stop at 16 bytes: five Chinese characters or sixteen Latin ones. The "
+            "editor used to accept eight Chinese, and the sixth was cut mid-character",
+            "Fix: \"rfoundry log --save\" failed with \"'list' object cannot be interpreted as an integer\", so the "
+            "crash log could not be read at all",
+            "The MD-UV380 keeps the Wires-X rooms in its build (about 600 bytes of RAM left in the Chinese build)",
+        ],
+    },
     {
         "version": "v26.12.6-bi4aoq",
         "title": "修发布流程第二步（固件和工具同 v26.12.4）",
