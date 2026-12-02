@@ -85,6 +85,10 @@ void input_engine_step(input_engine_t *e, uint32_t raw, int8_t enc, uint32_t now
 			if (m->raw_edges) {
 				// value 1: the key's long press ran before this release (a monitor key with a hold function)
 				send(emit, ctx, m->short_action, GESTURE_UP, k->long_done ? 1 : 0);
+			} else if (k->long_done && m->long_action == ACT_MONITOR) {
+				// A key whose hold is the monitor (a press of its own, then hold to listen): the monitor is a
+				// raw pair, so its hold ends with the UP the raw-edge key would have sent. Value 1: the long press ran
+				send(emit, ctx, ACT_MONITOR, GESTURE_UP, 1);
 			} else if (!k->long_done) {
 				send(emit, ctx, m->short_action, GESTURE_PRESS, 0);
 			}
@@ -97,7 +101,10 @@ void input_engine_step(input_engine_t *e, uint32_t raw, int8_t enc, uint32_t now
 				if (now_ms - k->t_down >= input_long_threshold(m->long_action, long_ms)) {
 					k->long_done = true;
 					k->t_next = now_ms + repeat_ms;
-					send(emit, ctx, m->long_action, GESTURE_LONG, m->raw_edges ? 1 : 0);
+					// A hold whose action is the monitor opens it on a DOWN and closes it on the UP (see above): the
+					// radio core takes the monitor as a raw pair whatever kind of key sent it
+					send(emit, ctx, m->long_action,
+					     m->long_action == ACT_MONITOR ? GESTURE_DOWN : GESTURE_LONG, m->raw_edges ? 1 : 0);
 				}
 			} else if (m->repeat && !m->raw_edges && (int32_t)(now_ms - k->t_next) >= 0) {
 				k->t_next += repeat_ms;

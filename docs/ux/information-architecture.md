@@ -199,8 +199,10 @@ Notes: the channel knob is a quadrature encoder with detents, not a 16-position 
 zones of any size step through it. No `NAV_LEFT`/`NAV_RIGHT`.
 
 The MD-UV380 has this keypad and two side keys, no `SK3`, `P1` or `P2` ([hardware-mduv380.md](../spec/hardware-mduv380.md) 5). Its
-panel has no VFO/MR key, so `SK1` is `VFO_TOGGLE` / `COPY_VFO` there rather than `MONITOR`: the VFO would otherwise be reachable
-only from the channel list. `MONITOR` is quick tile 5 on that radio, or any key assigned it in Settings > Keys.
+panel has no VFO/MR key and no Monitor key, so `SK1` carries both: a press is `VFO_TOGGLE`, a hold is `MONITOR`, and the hold
+ends when the key is let go. The engine serves a hold whose action is `ACT_MONITOR` as the raw DOWN / UP pair the radio core
+takes the monitor as, so the press keeps its own job ([input_engine.c](../../core/input/input_engine.c)). `MONITOR` is also
+quick tile 5 on that radio, and any key assigned it in Settings > Keys.
 
 ### 7.2 Baofeng DM-32UV: keypad, channel encoder, volume knob, side keys, color display
 

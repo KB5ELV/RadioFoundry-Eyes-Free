@@ -9,7 +9,7 @@ static int failures;
 static int checks;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 
-enum { K_OK, K_UP, K_PTT, K_MON, K_SIDE, K_TOP, K_5, K_STAR };
+enum { K_OK, K_UP, K_PTT, K_MON, K_SIDE, K_TOP, K_5, K_STAR, K_VFOMON };
 
 static const keymap_entry_t keymap[] = {
 	{ K_OK, ACT_SELECT, ACT_QUICK, false, false, 0 },
@@ -20,6 +20,8 @@ static const keymap_entry_t keymap[] = {
 	{ K_TOP, ACT_USER_3, ACT_EMERGENCY, false, false, 0 },
 	{ K_5, ACT_DIGIT_5, ACT_DIGIT_5, false, false, 0 },
 	{ K_STAR, ACT_QUICK, ACT_QUICK, false, false, '*' },
+	// A key whose press toggles the VFO and whose hold listens (not raw edges: the press and the hold both fire)
+	{ K_VFOMON, ACT_VFO_TOGGLE, ACT_MONITOR, false, false, 0 },
 };
 
 #define MAXEV 128
@@ -207,6 +209,35 @@ static void test_late_scan_is_not_long(void)
 	CHECK(count(ACT_QUICK, GESTURE_LONG) == 1);
 }
 
+// A key whose hold is the monitor (press VFO, hold to listen) sends the monitor as the raw DOWN /
+// UP pair the radio core takes it as, while its press stays a PRESS. The engine sees a key map entry with raw_edges
+// off, so without this the radio got a GESTURE_LONG it never acts on and the hold did nothing
+static void test_hold_is_the_monitor(void)
+{
+	reset(0);
+	keys = 1u << K_VFOMON;
+	run(2 * INPUT_SCAN_MS, 0);
+	CHECK(count(ACT_VFO_TOGGLE, GESTURE_PRESS) == 0);	// still held: no press yet
+	run(INPUT_LONG_MS, 0);					// past the threshold
+	CHECK(count(ACT_MONITOR, GESTURE_DOWN) == 1);		// the hold opened the monitor
+	CHECK(count(ACT_MONITOR, GESTURE_LONG) == 0);		// and not as a LONG the radio ignores
+	CHECK(count(ACT_VFO_TOGGLE, GESTURE_PRESS) == 0);	// the press is cancelled by the hold
+	keys = 0;
+	run(3 * INPUT_SCAN_MS, 0);				// the release
+	CHECK(count(ACT_MONITOR, GESTURE_UP) == 1);		// and closed it
+	CHECK(count(ACT_MONITOR, GESTURE_DOWN) == 1);		// exactly once either way
+	CHECK(count(ACT_VFO_TOGGLE, GESTURE_PRESS) == 0);	// the release after a hold is not a press too
+
+	// A short press is the VFO toggle and never the monitor
+	reset(0);
+	keys = 1u << K_VFOMON;
+	run(2 * INPUT_SCAN_MS, 0);
+	keys = 0;
+	run(3 * INPUT_SCAN_MS, 0);
+	CHECK(count(ACT_VFO_TOGGLE, GESTURE_PRESS) == 1);
+	CHECK(count(ACT_MONITOR, GESTURE_DOWN) == 0 && count(ACT_MONITOR, GESTURE_UP) == 0);
+}
+
 static void test_chord(void)
 {
 	reset(0);
@@ -379,6 +410,7 @@ int main(void)
 	test_timing();
 	test_raw_edges();
 	test_late_scan_is_not_long();
+	test_hold_is_the_monitor();
 	test_chord();
 	test_held_at_start();
 	test_encoder_idle();

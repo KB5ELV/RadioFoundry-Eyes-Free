@@ -135,12 +135,13 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_7, ACT_DIGIT_7, ACT_DIGIT_7, false, false, 0 },
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
-	// SK1: short toggles between the channel and the VFO, long copies the channel's frequency to it. This radio's
-	// panel has no VFO/MR key, so this side key is the only quick way into the VFO and it stays the VFO key. Monitor
-	// is quick tile 5 and a key assigned to it in Settings > Keys. (A board whose panel does have a VFO/MR key gives
-	// SK1 to Monitor; keyassignTest allows either)
-	// Not raw edges: a press/hold key needs PRESS and LONG, which the engine sends only without them
-	{ KEY_SK1, ACT_VFO_TOGGLE, ACT_COPY_VFO, false, false, 0 },
+	// SK1: short toggles between the channel and the VFO; holding it listens (the monitor: the squelch open on FM,
+	// every talkgroup on DMR), which stops when the key is let go. This radio's panel has no VFO/MR key, so the VFO
+	// needs this key; it has no separate Monitor key either, so the hold carries that. Copy to VFO is the VFO key's
+	// job elsewhere and is in the quick settings here (owner, 2026-12-02)
+	// Not raw edges: PRESS and a LONG the engine sends, and for ACT_MONITOR the engine turns that hold into the raw
+	// DOWN / UP pair the radio core takes the monitor as (core/input/input_engine.c)
+	{ KEY_SK1, ACT_VFO_TOGGLE, ACT_MONITOR, false, false, 0 },
 	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };

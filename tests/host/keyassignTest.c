@@ -95,12 +95,15 @@ static void test_layouts(void)
 static void test_allowed(void)
 {
 	uint16_t s[KEYASSIGN_SLOTS] = { 0 };
+	// Monitor is a press function: a key that holds it is taken whole (raw edges, no long press of its own). A board
+	// can still put ACT_MONITOR in a key's hold slot directly in its key map, which the engine serves as the raw pair
+	// while the press keeps its own job (input_engine.c, a key with a press of its own); that is not a Settings choice
 	CHECK(keyassign_allowed(KEYFN_MONITOR, false) && !keyassign_allowed(KEYFN_MONITOR, true));
 	CHECK(!keyassign_allowed(KEYFN_EMERGENCY, false) && keyassign_allowed(KEYFN_EMERGENCY, true));
 	CHECK(KEYFN_TONE_BURST == 18);
 	CHECK(keyassign_allowed(KEYFN_TONE_BURST, false) && !keyassign_allowed(KEYFN_TONE_BURST, true));
 	CHECK(!keyassign_allowed(KEYFN_COUNT, false));
-	// Emergency on a press would go off by accident; monitor on a long press can't be held
+	// Emergency on a press would go off by accident; monitor on a hold is not a Settings choice
 	keyassign_set(s, 0, false, KEYFN_EMERGENCY);
 	keyassign_set(s, 0, true, KEYFN_MONITOR);
 	CHECK(s[1] == KEYFN_DEFAULT && s[2] == KEYFN_DEFAULT);
@@ -338,18 +341,21 @@ static void test_board_defaults(void)
 			const char *comma = strchr(line, ',');	// after the key; the short action follows
 			if (comma != NULL && strncmp(comma + 2, "ACT_VFO_TOGGLE", 14) == 0) {
 				toggles++;
-				CHECK(strstr(comma + 2, ", ACT_COPY_VFO,") != NULL);
+				// A VFO key's hold is Copy to VFO, or the monitor on a radio with no separate Monitor key (press
+				// VFO, hold to listen)
+				CHECK(strstr(comma + 2, ", ACT_COPY_VFO,") != NULL || strstr(comma + 2, ", ACT_MONITOR,") != NULL);
 			}
 			CHECK(strstr(line, "ACT_COPY_VFO") == NULL || strstr(line, "ACT_VFO_TOGGLE") != NULL);
-			// SK1 is the top side key, held with PTT at power-on, and it carries one of two jobs: Monitor (raw
-			// edges, so it can be held), on the radios whose panel has a VFO/MR key or whose VFO is reachable from
-			// Channels; or VFO / Copy to VFO on a radio with no panel VFO key at all, where this is the only quick
-			// way in. Either is right; anything else leaves the owner without one of the two (owner, 2026-12-02)
+			// SK1 is a top side key, held with PTT at power-on, and it carries one of three jobs: Monitor (raw
+			// edges, so it can be held); VFO / Copy to VFO on a radio with no panel VFO key at all; or VFO / Monitor
+			// on one with neither a VFO key nor a Monitor key, where the hold is the only way to listen. Anything else
+			// leaves the owner without one of the two (owner, 2026-12-02)
 			if (strncmp(line, "\t{ KEY_SK1,", 11) == 0) {
 				sk1++;
 				bool monitor = strstr(line, ", ACT_MONITOR, ACT_MONITOR,") != NULL &&
 					       strstr(line, ", true, false, 0 }") != NULL;
-				bool vfo = strstr(line, ", ACT_VFO_TOGGLE, ACT_COPY_VFO,") != NULL &&
+				bool vfo = (strstr(line, ", ACT_VFO_TOGGLE, ACT_COPY_VFO,") != NULL ||
+					    strstr(line, ", ACT_VFO_TOGGLE, ACT_MONITOR,") != NULL) &&
 					   strstr(line, ", false, false, 0 }") != NULL;
 				CHECK(monitor || vfo);
 			}

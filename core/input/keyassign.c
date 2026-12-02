@@ -127,6 +127,9 @@ void keyassign_build(const keymap_entry_t *base, uint8_t base_len, const uint8_t
 			if (hold != KEYFN_DEFAULT) {
 				m->long_action = fn_action[hold];
 			}
+			// A hold of Monitor on a key with a press of its own (press does its job, hold to listen)
+			// stays a press/long key: the engine turns the hold into the monitor's raw DOWN / UP pair, so the key
+			// keeps both jobs. Making it a raw-edge key here would take the press away
 			m->repeat = false;
 			break;
 		}
