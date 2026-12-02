@@ -14,9 +14,9 @@ CONFIG_DISPLAY_INSET_LEFT ?= 2
 CONFIG_APRS_IGATE ?= n
 # The maximal configuration builds the hotspot rather than Voice FR, the two wanting the same RAM (below): a CONFIG_VARS
 # entry because VW is on by default, and MAXIMAL_SKIP alone stops only a switch the maximal build would turn on
-# Wires-X rooms (CONFIG_YSF_WX, 0.7 KB of RAM) is off there too, for the same reason: the app region's RAM has no room
-# beside every switch at once
-MAXIMAL_VARS := LTO=1 CONFIG_YSF_VW=n CONFIG_YSF_WX=n
+# Wires-X rooms stay on in the maximal build: they are on by default here and their 0.7 KB fits beside the hotspot
+# (VW is what goes, and it is the larger of the two)
+MAXIMAL_VARS := LTO=1 CONFIG_YSF_VW=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
 # so that the maximal build keeps satellite tracking and still fits the app region; Chinese too, whose code point index
@@ -58,16 +58,17 @@ BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (d
 # It is on by default here. What it costs is RAM: 4,288 B measured, and this radio has room for exactly one of VW and the
 # hotspot, so the hotspot is the choice instead (below). A platform whose vocoder lends the codec's state block
 # (HAL_VOCODER_LEND_BYTES) spends a few hundred bytes instead (296 B where the vocoder lends); this one lends nothing, so
-# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). 130,960 B of 131,068 with VW on and the hotspot
-# off: 108 B free, which is why nothing else may be added to this build (measured 27 Nov 2026)
+# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). With VW and the rooms (below) on and the
+# hotspot off it is 130,448 B of 131,068: 620 B free, which is why nothing else may be added to this build (measured
+# 2026-12-02, the Chinese build)
 CONFIG_YSF_VW ?= $(CONFIG_YSF)
 
-# Wires-X rooms: the status, connect and room list commands to the node a Fusion channel hears (docs/spec/ysf-modem.md 6).
-# Off by default on this radio: the RAM this build has is spoken for (108 B free with Voice FR on, above), and the rooms'
-# reply parsers want 0.8 KB. On where the radio has the room; here it is a custom build's choice, and turning Voice FR
-# off (CONFIG_YSF_VW=n) frees enough for it on this radio
-CONFIG_YSF_WX ?= n
-BOARD_DEFAULT_OFF += YSF_WX	# works, and needs 0.8 KB of RAM this build gives to Voice FR
+# Wires-X rooms: the status, connect, disconnect, room list and search commands to the node a Fusion channel hears
+# (docs/spec/ysf-modem.md 6, docs/user/14b-fusion.md). On, beside Voice FR: the parser wants 0.7 KB of RAM and this
+# build has 620 B left over after it (130,448 of 131,068, measured 2026-12-02 with the Chinese build: Voice FR on, the
+# hotspot off), so it fits but is the last feature this radio has room for. It was off while that room was not
+# measured (owner, 2026-12-02: "MD-UV380 也要加上")
+CONFIG_YSF_WX ?= y
 
 # The hotspot and Voice FR take the same RAM, and this board has them for one: its buffers are 2,496 B, VW's codec state
 # 4,288 B, and the build has 1,900 B left with neither. A handheld is more often on the air than acting as a modem, so

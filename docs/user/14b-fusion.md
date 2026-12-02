@@ -6,8 +6,8 @@ Yaesu System Fusion, called C4FM on the radio. A Fusion channel carries voice an
 a repeater, or a gateway linked to the Wires-X network — can be asked which room it is in and told to change rooms.
 
 > **Not every radio has this.** The radio reference says which of your radios does
-> ([Radio reference](23-radios.md)). The Rooms page is the part that needs the most room: the MD-UV380's build gives
-> that RAM to Voice FR instead, so its Rooms page is absent.
+> ([Radio reference](23-radios.md)). A radio whose build leaves the rooms out has no Rooms row in Tools; the MD-UV380
+> has it beside Voice FR, with very little RAM to spare.
 
 ## What a Fusion channel is
 

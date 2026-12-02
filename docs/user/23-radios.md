@@ -410,6 +410,10 @@ make BOARD=mduv380 CONFIG_HOTSPOT=y CONFIG_YSF_VW=n
 The hotspot joins the radio to a computer as a modem; VW plays and sends Fusion's full-rate voice. C4FM itself, DN
 voice included, works either way.
 
+**Wires-X rooms** ([Fusion](14b-fusion.md#rooms-wires-x-node-commands), the Tools > Rooms page) are in this radio's
+build beside Voice FR: it fits with about 600 B of RAM left, so it is the last feature this radio has room for. A build
+with the hotspot instead keeps it too.
+
 ### MD-UV380 power levels
 
 Nine levels: 50 mW, 250 mW, 500 mW, 750 mW, 1 W, 2 W, 3 W, 4 W, 5 W. On the MD-UV390 Plus 10 W image the top four are
