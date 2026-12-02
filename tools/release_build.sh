@@ -42,7 +42,11 @@ for b in $(echo "$boards" | tr , ' '); do
 	# the tools read to decide whether Chinese is in the build). Empty: the default configuration
 	rel_words=$("$PY" tools/boards.py builds "$b" --release-make)
 	rel_defines=""
-	for w in $rel_words; do rel_defines="$rel_defines --define $w"; done
+	# Only the CONFIG_ words go to release.py --define: it describes the manifest's switch list, and a setting like
+	# LTO=1 is a make variable it does not take (it refused one and stopped the Arm job, release v26.12.5)
+	for w in $rel_words; do
+		case ${w%%=*} in CONFIG_*) rel_defines="$rel_defines --define $w" ;; esac
+	done
 	# the default image (in its release configuration), then each build option value's ("name VAR=value...",
 	# tools/boards.py builds). A build option's image is that value of the board's default configuration, so the
 	# release words go with the default row alone: in the args column they would reach release.py as --build-option,
