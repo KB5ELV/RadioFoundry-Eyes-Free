@@ -2714,6 +2714,15 @@ class FontPort(unittest.TestCase):
         rc, argv = self.font_argv({"port": "COM7"}, extra=["--port", "COM9"])
         self.assertEqual(argv[0], "COM9", "--port given wins over the probe")
 
+    def test_it_enters_the_stub_over_the_debug_link(self):
+        """The radio is RUNNING RadioFoundry, so the stub has to be loaded over the debug link: without --rfoundry-enter
+        stubtool waits for a boot-ROM stub that is never coming, the radio stays in its firmware and the port never
+        goes away or comes back. Every font write ended in "the stub's USB port did not come back within 20 s" on a
+        radio that was running and answering (owner, 2026-12-02)."""
+        rc, argv = self.font_argv({"port": "COM7"})
+        self.assertEqual(rc, 0)
+        self.assertIn("--rfoundry-enter", argv, argv)
+
     def test_no_radio_is_named_as_such(self):
         """Not stubtool's bare "give PORT": the radio has to be running, and that is what the message says."""
         blob = os.path.join(tempfile.mkdtemp(), "cjk.bin")

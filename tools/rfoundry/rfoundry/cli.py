@@ -1461,7 +1461,12 @@ def cmd_font(args):
     stubtool = serialflash.tool("stubtool")
     # The row's address is the board's and the stub tools take it from the same record, so no range is passed here: one
     # number in two places is one that can disagree
-    argv = ["--board", b.id]
+    #
+    # --rfoundry-enter: the radio is RUNNING RadioFoundry (this command's own check above insists on it), so the stub
+    # has to be loaded over the debug link and jumped to. Without this stubtool waits for a boot-ROM stub that is
+    # never coming: the radio stays in its firmware, its port never goes away and never comes back, and every run
+    # ended in "the stub's USB port did not come back within 20 s" (owner, 2026-12-02)
+    argv = ["--board", b.id, "--rfoundry-enter"]
     if args.check:
         # Read the row back and compare, writing nothing: is this file the one the radio has?
         argv += ["--check-font", what, "--write-font", args.image]
@@ -1577,25 +1582,31 @@ def cmd_prepare(args):
             rc = cmd_flash(fl)
             if rc:
                 return rc
+    # The font rows go through the stub the same way `rfoundry font` does: the radio is running RadioFoundry by now
+    # (the flash above left it there), so --rfoundry-enter loads the stub over the debug link and jumps to it. The port
+    # is looked for here when --port was not given: the window calls prepare with none, and the read-back below needs
+    # the same port, which cannot be found at all while the stub is in charge of the radio
+    port = args.port
+    if fonts and not port and not args.dry_run:
+        found = debuglink.probe(log=None)
+        if found is None:
+            raise UsageError("no radio running RadioFoundry answered, and the glyph rows are written through it: "
+                             "switch the radio on (not in its bootloader), connect the cable, and try again")
+        port = found["port"]
     for what, path, _meta in fonts:
-        argv = ["--board", b.id, "--font-row", what, "--write-font", path]
-        if args.port:
-            argv.insert(0, args.port)
+        argv = ["--board", b.id, "--rfoundry-enter", "--font-row", what, "--write-font", path]
+        if port:
+            argv.insert(0, port)
         if args.dry_run:
             say("dry run   would write %s to the %s row: stubtool.py %s" % (path, what, " ".join(argv)))
             continue
         say("%-9s %s" % (what, path))
+        # The write verifies every sector back by CRC itself (spi_write), so there is no second pass here: the stub
+        # takes the radio over on this call, and a follow-up invocation would have to find the port it came back on
         rc = serialflash.tool("stubtool").main(argv)
         if rc:
             return rc
-        # Read it back: the row is only worth writing if it is the file that was asked for
-        check = ["--board", b.id, "--check-font", what, "--write-font", path]
-        if args.port:
-            check.insert(0, args.port)
-        rc = serialflash.tool("stubtool").main(check)
-        if rc:
-            raise UsageError("the %s row does not read back as %s" % (what, path))
-        say("ok        %s verified" % what)
+        say("ok        %s written and verified" % what)
     if not fonts and not args.image:
         raise UsageError("nothing to do: give an image, --font, or --pinyin")
     say("done      the radio draws Chinese")
