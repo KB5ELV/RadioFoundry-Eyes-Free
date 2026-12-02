@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.4-bi4aoq"
+VERSION_LATEST = "v26.12.5-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,25 @@ VERSION_LATEST = "v26.12.4-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.5-bi4aoq",
+        "title": "修整发布流程（v26.12.4 的镜像和工具相同）",
+        "title_en": "Release build fix (same images and tools as v26.12.4)",
+        "date": "2026-12-02",
+        "notes": [
+            "v26.12.4 的自动发布在打包后失败：发布脚本把中文构建选项当成了固件构建选项，发布文件没能挂上去",
+            "固件和工具与 v26.12.4 完全相同，只是发布流程修好了；已经装了 v26.12.4 的电台不用重刷",
+            "改动仍是：MD-UV380 的 SK1 短按切 VFO、长按监听；烧字库能写入并自动重启",
+        ],
+        "notes_en": [
+            "v26.12.4's automated release failed after packaging: the release script passed the Chinese build "
+            "settings as if they were firmware build options, so the files were never attached",
+            "The images and tools are identical to v26.12.4; only the release process is fixed, so a radio already "
+            "on v26.12.4 needs no reflash",
+            "The changes themselves stay: MD-UV380 SK1 press VFO / hold listen, and the glyph write that enters the "
+            "stub and resets the radio when done",
+        ],
+    },
     {
         "version": "v26.12.4-bi4aoq",
         "title": "SK1 短按切 VFO、长按监听，烧字库修好",
