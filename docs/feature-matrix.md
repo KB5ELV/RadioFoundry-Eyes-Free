@@ -102,7 +102,7 @@ is `tools/bringup.py list --radio <id>`.
 | `ysf` | off | not recorded | not written | not written | not written | not recorded | not written | not written |
 | `ysf_vw` | off | not written | not written | not written | not written | not recorded | not written | not written |
 | `ysf_air` | off | not recorded | off | off | off | not recorded | off | off |
-| `ysf_wx` | off | not recorded | off | off | off | off | off | off |
+| `ysf_wx` | off | not recorded | off | off | off | not recorded | off | off |
 | `aprs` | pass (seed) | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `aprs_afsk` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
 | `aprs_dmr` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | partial, needs re-run |
