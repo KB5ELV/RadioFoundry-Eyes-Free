@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.9-bi4aoq"
+VERSION_LATEST = "v26.12.10-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -26,16 +26,20 @@ VERSION_LATEST = "v26.12.9-bi4aoq"
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
     {
-        "version": "v26.12.9-bi4aoq",
-        "title": "与 v26.12.8 相同的固件，发布流程修好",
-        "title_en": "The same firmware as v26.12.8, with the release gate fixed",
+        "version": "v26.12.10-bi4aoq",
+        "title": "MD-UV380 默认构建的 RAM 修复",
+        "title_en": "The MD-UV380 default build fits its RAM again",
         "date": "2026-12-03",
         "notes": [
+            "修：MD-UV380 的默认构建（英文、卫星跟踪开）打开房间后 RAM 超出 380 字节，链接失败",
+            "房间改为发布配置显式打开（中文构建，卫星跟踪关：130,448/131,068，剩 620 字节）",
             "v26.12.8 的自动发布在文档检查处失败：开关表更新了，同一文件里的\"在电台验证过\"表漏了一格",
             "固件和工具与 v26.12.8 完全相同；已经装了 v26.12.8 的电台不用重刷",
             "v26.12.8 的改动：YSF 房间改名、Room 快捷键直达、中文名上限 5 字、rfoundry log 修复",
         ],
         "notes_en": [
+            "Fix: the MD-UV380 default build (English, satellite tracking on) went 380 bytes over its RAM with the rooms on, so it did not link",
+            "The rooms are now opened by the release configuration (the Chinese build, satellite tracking off: 130,448 of 131,068, 620 B free)",
             "v26.12.8's automated release failed at the generated-docs check: the feature table was updated, and the "
             "'checked on each radio' table in the same file missed one cell",
             "The images and tools are identical to v26.12.8; a radio already on v26.12.8 needs no reflash",
