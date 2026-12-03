@@ -305,7 +305,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `YSF` | ○ | ● | … | … | … | ● | … | … |
 | `YSF_VW` | ○ | … | … | … | … | ● | … | … |
 | `YSF_AIR` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
-| `YSF_WX` | ○ | ● | ○ | ○ | ○ | ○ | ○ | ○ |
+| `YSF_WX` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `APRS` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_AFSK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `APRS_DMR` | ● | ● | ● | ● | ● | ● | ● | ● |

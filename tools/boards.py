@@ -343,7 +343,11 @@ def validate(value, spec, where):
 
 def make_vars(root, board, names, args=()):
     """{name: value} of make variables as the build sees them for BOARD (board.mk, config.mk and their conditionals):
-    the Makefile's print-vars target. args: more make arguments (BAND=vhf, VARIANT=amateur)."""
+    the Makefile's print-vars target. args: more make arguments (BAND=vhf, VARIANT=amateur).
+
+    RFOUNDRY_MAKE_TIMEOUT is the seconds one print-vars may take (default 60). A checkout on a slow mount needs a
+    larger one: there every make start reads the whole include tree, and 65 s a board is what turned a healthy tree
+    into "make print-vars timed out" on the machine that writes these."""
     import subprocess
     # Without the calling make's variables: run from a build's registry rule, MAKEFLAGS would carry its BUILD and
     # CONFIG_ overrides into this make, which then read another build's values and touched its build directory
@@ -352,8 +356,12 @@ def make_vars(root, board, names, args=()):
     env = {k: v for k, v in os.environ.items()
            if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES") and not k.startswith("CONFIG_")}
     try:
+        limit = float(os.environ.get("RFOUNDRY_MAKE_TIMEOUT") or 60)
+    except ValueError:
+        limit = 60.0
+    try:
         r = subprocess.run(["make", "-s", "--no-print-directory", "-C", root, "BOARD=" + board, *args,
-                            "print-vars", "VARS=" + " ".join(names)], capture_output=True, text=True, timeout=60,
+                            "print-vars", "VARS=" + " ".join(names)], capture_output=True, text=True, timeout=limit,
                            env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise RegistryError("make print-vars for %s: %s" % (board, e))
