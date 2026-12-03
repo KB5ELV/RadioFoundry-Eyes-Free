@@ -49,9 +49,12 @@ extra = [
 # The image this radio is released as: Chinese is part of what it ships (the full face in the data flash, which the
 # user writes with rfoundry prepare), so the released image carries it and its manifest says CJK_FONT_IN_FLASH - that is
 # what makes the flasher offer the glyph step. Without this the release build took the board default, which has Chinese
-# off, and the glyph button was grey on a radio whose whole point was Chinese (owner, 2026-12-02)
+# off, and the glyph button was grey on a radio whose whole point was Chinese (owner, 2026-12-02). Pinyin is in the
+# released image too (owner, 2026-12-03): its tables go in the data flash row after the face, and the hotspot gives up
+# the room it takes
 [release]
-make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_SATELLITE_TLE=n"]
+make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_SATELLITE_TLE=n", "CONFIG_PINYIN=y",
+	"CONFIG_PINYIN_IN_FLASH=y", "CONFIG_HOTSPOT=n"]
 
 [flash]
 family = "usb-dfu"

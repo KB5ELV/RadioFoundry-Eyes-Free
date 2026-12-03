@@ -53,15 +53,21 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # the in-image subset the catalogs alone cover (config/features.mk)
 BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
+# Pinyin input for a Chinese build (owner, 2026-12-03): its tables are 32 KB and go in the data flash row
+# after the glyph bitmaps (board.toml [flash.stub] pinyin), so the application region pays only the search
+# code. Both follow CONFIG_LANG_ZH: an English build carries neither the face nor the tables
+CONFIG_PINYIN ?= $(CONFIG_LANG_ZH)
+CONFIG_PINYIN_IN_FLASH ?= $(CONFIG_PINYIN)
 BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (docs/spec/dstar-modem.md 1.1)
 # Voice FR is not a flat-tap feature: it is a codec (core/mbe) on the same C4FM route DN takes, which this board runs.
-# It is on by default here. What it costs is RAM: 4,288 B measured, and this radio has room for exactly one of VW and the
+# It was on by default; off now (owner, 2026-12-03: "YSF_VW 先关了"), because its 3,964 B of RAM are what pinyin needs
+# in the release build. What it costs is RAM: 4,288 B measured, and this radio has room for exactly one of VW and the
 # hotspot, so the hotspot is the choice instead (below). A platform whose vocoder lends the codec's state block
 # (HAL_VOCODER_LEND_BYTES) spends a few hundred bytes instead (296 B where the vocoder lends); this one lends nothing, so
-# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). With VW and the rooms (below) on and the
-# hotspot off it is 130,448 B of 131,068: 620 B free, which is why nothing else may be added to this build (measured
-# 2026-12-02, the Chinese build)
-CONFIG_YSF_VW ?= $(CONFIG_YSF)
+# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). A custom build can still turn it on:
+# CONFIG_YSF_VW=y with CONFIG_HOTSPOT=n
+CONFIG_YSF_VW ?= n
+BOARD_DEFAULT_OFF += YSF_VW	# works; off by default for the RAM pinyin and the rooms take
 
 # Wires-X rooms: the status, connect, disconnect, room list and search commands to the node a Fusion channel hears
 # (docs/spec/ysf-modem.md 6, docs/user/14b-fusion.md). It shares the RAM with satellite tracking, which this board

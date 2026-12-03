@@ -100,7 +100,7 @@ is `tools/bringup.py list --radio <id>`.
 | `sfr_cwid` | not recorded | not recorded | not recorded | not recorded | ✕ | not recorded | pass, needs re-run | pass, needs re-run |
 | `dstar` | off | not written | not written | not written | not written | not written | not written | not written |
 | `ysf` | off | not recorded | not written | not written | not written | not recorded | not written | not written |
-| `ysf_vw` | off | not written | not written | not written | not written | not recorded | not written | not written |
+| `ysf_vw` | off | not written | not written | not written | not written | off | not written | not written |
 | `ysf_air` | off | not recorded | off | off | off | not recorded | off | off |
 | `ysf_wx` | off | not recorded | off | off | off | off | off | off |
 | `aprs` | pass (seed) | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
@@ -112,7 +112,7 @@ is `tools/bringup.py list --radio <id>`.
 | `gps_sky` | not recorded | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | off |
+| `hotspot` | pass (seed) | off | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | off |
 | `split_duplex` | pass (seed) | off | pass (seed) | not written | not written | off | partial, needs re-run | not written |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass | partial |
 | `task_stacks` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass |
@@ -251,7 +251,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ |
 | `NET_PPP` | ● | ○ | ● | ● | ○ | ○ | ○ | ○ |
-| `HOTSPOT` | ● | ● | ● | ● | ● | ○ | ● | ○ |
+| `HOTSPOT` | ● | ○ | ● | ● | ● | ○ | ● | ○ |
 | `HOTSPOT_SPLIT` | ● | ○ | ● | … | … | ○ | ● | … |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `CPS_OPENFW` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -303,7 +303,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `BCAST_FM` | ● | ✕ | ● | … | ✕ | ✕ | ✕ | ✕ |
 | `DSTAR` | ○ | … | … | … | … | … | … | … |
 | `YSF` | ○ | ● | … | … | … | ● | … | … |
-| `YSF_VW` | ○ | … | … | … | … | ● | … | … |
+| `YSF_VW` | ○ | … | … | … | … | ○ | … | … |
 | `YSF_AIR` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `YSF_WX` | ○ | ● | ○ | ○ | ○ | ○ | ○ | ○ |
 | `APRS` | ● | ● | ● | ● | ● | ● | ● | ● |

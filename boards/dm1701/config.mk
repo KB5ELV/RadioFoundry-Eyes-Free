@@ -53,6 +53,11 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # font whose character count is not this build's (tools/rfoundry, docs/user/02b-chinese-pack.md)
 BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
+# Pinyin input for a Chinese build (owner, 2026-12-03): its tables are 32 KB and go in the data flash row
+# after the glyph bitmaps (board.toml [flash.stub] pinyin), so the application region pays only the search
+# code. Both follow CONFIG_LANG_ZH: an English build carries neither the face nor the tables
+CONFIG_PINYIN ?= $(CONFIG_LANG_ZH)
+CONFIG_PINYIN_IN_FLASH ?= $(CONFIG_PINYIN)
 
 # The boot splash stays up 2.5 s here, against the 1 s default (config/features.mk CONFIG_SPLASH_MS). This board's
 # start-up is slower than the others on the platform: the AT1846S asks for 360 ms of datasheet waits in its own init and
@@ -78,3 +83,9 @@ BOARD_NOT_WRITTEN += YSF_VW	# Voice FR wants the flat tap's full-rate voice path
 CONFIG_YSF ?= $(CONFIG_DMR)
 CONFIG_YSF_AIR ?= $(CONFIG_YSF)
 CONFIG_HOTSPOT_SPLIT ?= n
+# The hotspot is off (owner, 2026-12-03): this radio is a handheld on the air, and the room it takes is what the
+# Chinese release gives to pinyin (its tables in the data flash, its search tables in the application region). It
+# still builds when a custom build asks for it: CONFIG_HOTSPOT=y. Not BOARD_UNSUPPORTED (the hardware can) and not
+# BOARD_NOT_WRITTEN (the code is written and works on this board's chip)
+CONFIG_HOTSPOT ?= n
+BOARD_DEFAULT_OFF += HOTSPOT	# works; the default build leaves it out (pinyin's room)
