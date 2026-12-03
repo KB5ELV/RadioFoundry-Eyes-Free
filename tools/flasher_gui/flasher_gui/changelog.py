@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.10-bi4aoq"
+VERSION_LATEST = "v26.12.11-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,28 @@ VERSION_LATEST = "v26.12.10-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.11-bi4aoq",
+        "title": "拼音输入、关热点、MD-UV380 关 Voice FR",
+        "title_en": "Pinyin input, no hotspot, and Voice FR off on the MD-UV380",
+        "date": "2026-12-03",
+        "notes": [
+            "中文固件带上拼音输入法：名字输入框里按数字键打拼音，横条里选字，用的是数据 flash 里的 32 KB 拼音表",
+            "热点（MMDVM）两台都关：手持机是在空中用，那块 RAM 给了拼音",
+            "MD-UV380 的 Fusion Voice FR（VW）先关掉，释放 3,964 B RAM（发布版 RAM 余量从 620 B 到 4,908 B）",
+            "MD-380 的卫星跟踪保持开启",
+            "烧录时除了字库，还要写拼音表：rfoundry prepare 或窗口的「烧字库」会一起做",
+        ],
+        "notes_en": [
+            "Pinyin input in the Chinese build: number keys spell the reading in a name field, and the bar above "
+            "offers the characters; the tables are 32 KB in the data flash",
+            "The hotspot is off on both radios: a handheld is on the air, and that RAM is pinyin's now",
+            "Voice FR (VW) is off on the MD-UV380 for now, freeing 3,964 B of RAM (the release image goes from "
+            "620 B of margin to 4,908 B)",
+            "The MD-380 keeps satellite tracking",
+            "The glyph step writes the pinyin tables too: rfoundry prepare, or the window's glyph button",
+        ],
+    },
     {
         "version": "v26.12.10-bi4aoq",
         "title": "MD-UV380 默认构建的 RAM 修复",
