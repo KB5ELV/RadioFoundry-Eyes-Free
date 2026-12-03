@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.8-bi4aoq"
+VERSION_LATEST = "v26.12.9-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,24 @@ VERSION_LATEST = "v26.12.8-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.9-bi4aoq",
+        "title": "与 v26.12.8 相同的固件，发布流程修好",
+        "title_en": "The same firmware as v26.12.8, with the release gate fixed",
+        "date": "2026-12-03",
+        "notes": [
+            "v26.12.8 的自动发布在文档检查处失败：开关表更新了，同一文件里的\"在电台验证过\"表漏了一格",
+            "固件和工具与 v26.12.8 完全相同；已经装了 v26.12.8 的电台不用重刷",
+            "v26.12.8 的改动：YSF 房间改名、Room 快捷键直达、中文名上限 5 字、rfoundry log 修复",
+        ],
+        "notes_en": [
+            "v26.12.8's automated release failed at the generated-docs check: the feature table was updated, and the "
+            "'checked on each radio' table in the same file missed one cell",
+            "The images and tools are identical to v26.12.8; a radio already on v26.12.8 needs no reflash",
+            "What v26.12.8 changed: YSF Rooms renamed, the Room tile opens it, five Chinese characters per name, and "
+            "rfoundry log works again",
+        ],
+    },
     {
         "version": "v26.12.8-bi4aoq",
         "title": "YSF 房间、Room 快捷键直达、中文名上限、读日志修复",
