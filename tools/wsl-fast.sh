@@ -5,12 +5,12 @@
 # Run a build of this checkout on WSL's own filesystem instead of the Windows drive.
 #
 # WSL2 reaches C: and D: through 9p: every stat and every file read crosses the VM boundary, and a checkout that
-# spends one second of CPU in `make` waits about a hundred seconds for it (measured: `make BOARD=dm1701 print-config`,
+# spends one second of CPU in `make` waits about a hundred seconds for it (measured: one `make ... print-config`,
 # 0.14 s on the WSL disk, 1 min 42 s on /mnt/d). Copying the tracked files to ~/RadioFoundry and building there is
 # what makes tools/ci.sh, boards.py and the host tests usable at all.
 #
 #   tools/wsl-fast.sh sync                 mirror the tracked files (and third_party) to ~/RadioFoundry
-#   tools/wsl-fast.sh make BOARD=dm1701     run make in the mirror
+#   tools/wsl-fast.sh make BOARD=<board>   run make in the mirror
 #   tools/wsl-fast.sh sh -c 'tools/ci.sh'   run any command in the mirror
 #   tools/wsl-fast.sh pull                 copy build output and the docs back into this checkout
 #
