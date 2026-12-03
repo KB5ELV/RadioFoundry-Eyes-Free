@@ -1079,11 +1079,15 @@ class DebugLink:
         return struct.unpack_from("<I", self.request(RESET_COUNTERS)[1])[0]
 
     def view_section(self, section):
-        """(firmware ms, next section, dict)"""
+        """(firmware ms, next section, dict)
+
+        A name's bytes go out as they are stored, and a Chinese name is UTF-8, so the reply decodes as UTF-8 with
+        replacement: the bytes that are valid decode and the rest (a Latin-1 name's, say) become U+FFFD. Decoding as
+        ASCII turned every Chinese character into one replacement marker a byte, which read as a broken name."""
         idx = VIEW_SECTIONS.index(section) if isinstance(section, str) else section
         _, r = self.request(GET_VIEW, bytes([idx]))
         ms, nxt = struct.unpack_from("<IB", r)
-        return ms, nxt, parse_kv(r[5:].decode("ascii", "replace"))
+        return ms, nxt, parse_kv(r[5:].decode("utf-8", "replace"))
 
     def view(self, sections=None):
         """All sections (or the named ones) merged into one dict; 'section' keys dropped, 'ms' added."""
