@@ -107,8 +107,9 @@ through a nearby iGate. They appear under the sender's callsign, and the acknowl
 When a station's position is decoded, the screen shows it for about 3 seconds: the callsign in the top strip and
 large, how far away it is, which way (a word and its bearing), a compass rose with a needle pointing at it, and its
 latitude and longitude. On a 128-pixel panel the rose is left out and both coordinates share one line. The distance
-needs a fix of your own (your GPS, or the fixed position in Settings > Location); without one only the coordinates are
-shown. The same station is in **Stations heard** afterwards, with its distance, direction and how long ago it was heard.
+needs a fix of your own (your GPS, or the fixed position in Settings > Location); without one the panel says
+**No fix: no range** instead. The same station is in **Stations heard** afterwards, with its distance, direction and
+how long ago it was heard.
 
 When a message arrives, a banner ("APRS message from &lt;callsign&gt;") appears on the home screen for about 8 seconds.
 The home screen's last-activity area also shows the sender's callsign and how long ago the message came in, in place

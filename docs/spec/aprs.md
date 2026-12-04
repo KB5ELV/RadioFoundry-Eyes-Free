@@ -487,11 +487,15 @@ doesn't ring. `ui_app_tick` polls `pos_serial` next to the unread count, and on 
 `ui_draw_position_popup` takes the whole panel for those seconds, clearing it over the screen beneath, and
 `ui_app_tick` clears the state when its time is up. The layout, top to bottom: a strip with the source and the
 callsign, the callsign large, the source again, the distance (`sb_range_short`, no compass point), the way as a
-translated word and its bearing (`sb_compass_word` + the degrees), then the two coordinates (`sb_coord`, a hemisphere
-letter after each). On a panel 160 px wide and up a compass rose sits at the right of the middle block (rim, half ring,
-the four cardinal ticks, "N", and a needle toward the bearing), its radius from the height left and capped at a third
-of the panel. On a 128 px panel there is no rose and no second callsign line (the strip has it), the distance and the
-way drop a size, and both coordinates share one line at four decimals: 64 rows leave no more.
+translated word and its bearing (`sb_compass_word` + the degrees), then the two coordinates. On a panel whose visible
+width is 150 px and up (the 160 px class, its insets included) a compass rose sits at the right of the middle block
+(rim, half ring, the four cardinal ticks, "N", and a needle toward the bearing), its radius from the height left and
+capped at a third of the panel. A translated compass word longer than the column beside the rose (`Northeast`) drops
+to the small size rather than running under the rim. The coordinates use `sb_coord` (a hemisphere letter after each)
+on two lines when the rows left allow it, else one line at four decimals (`sb_degrees`) in the column clear of the
+rim, dropping to the tiny size when the small one is a few pixels too wide. On a 128 px panel there is no rose and no
+second callsign line (the strip has it), the distance and the way drop a size, and both coordinates share one line at
+four decimals: 64 rows leave no more.
 
 **The source is the mode it came from**: `APRS` for a packet on RF, `DMR` for a caller's GPS Info — a position panel
 that said APRS on a DMR channel named a frequency the radio was not on. Both are the same panel otherwise, and

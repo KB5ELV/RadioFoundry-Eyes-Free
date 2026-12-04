@@ -1126,16 +1126,16 @@ static const flow_t flows[] = {
 	{ "A station's rows follow its position page", "aprsfreq long:ok", "ok", "screen=aprs-station", 1, false },
 	{ "A # on the heard list opens the newest station's position", "aprsfreq ctx", "ctx", "screen=aprs-station-pos", 1, false },
 	{ "A position popup shows the station, its range and the way", "aprs:position", "",
-	  "shows=Q1SIM-9 shows=18.5_km shows=North_000", 0, false },
+	  "shows=Q1SIM-9 shows=14.5_km shows=Northeast_040", 0, false },
 	// A DMR caller's GPS Info is the same panel, titled DMR: the operator is on DMR, and "APRS" there named a
 	// frequency the radio was not on
 	{ "A DMR position popup says DMR", "aprs:dmr", "",
-	  "shows=DMR shows=Q1SIM-9 shows=18.5_km", 0, false },
+	  "shows=DMR shows=Q1SIM-9 shows=14.5_km", 0, false },
 	// No fix of our own: the panel says so where the distance and the way would be, instead of leaving them out as if
 	// the station had no range
 	{ "A popup with no fix of ours says so", "aprs:nopos aprs:position", "",
-	  "shows=No_fix shows=no_range hides=18.5_km hides=North_000", 0, false },
-	{ "A position popup goes by itself", "aprs:position", "wait:5500", "hides=Q1SIM-9 hides=18.5_km", 0, false },
+	  "shows=No_fix shows=no_range hides=14.5_km hides=Northeast_040", 0, false },
+	{ "A position popup goes by itself", "aprs:position", "wait:5500", "hides=Q1SIM-9 hides=14.5_km", 0, false },
 	{ "A send via DMR", "", "ok 6 8 9", "aprs_via=1", 4, false },
 	// Settings > Location: what every position report sends (the position service; ui_position.c). The page opens on
 	// Answer GPS requests (no GPS here: the rows above are dimmed); the position rows follow it
