@@ -565,6 +565,25 @@ static void test_beacon_on_air(void)
 	CHECK(wait_start(2, 8000));
 }
 
+// A beacon carries the position in use, not a snapshot: with a GPS fix younger than 60 s the packet has the GPS
+// position, not the fixed one the settings also hold
+static void test_beacon_gps(void)
+{
+	const char *rmc = "$GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A";
+	reset();
+	aprs_set_test_call("Q1TST");
+	configure(60, false);	// the fixed position is 49 03.50 N 072 01.75 W
+	position_nmea(rmc, strlen(rmc), true, now);
+	run(100);
+	aprs_view_t v;
+	aprs_get_view(&v);
+	CHECK(v.pos_valid && v.pos_src == POSITION_SRC_GPS && v.lat == 481173000);
+	CHECK(aprs_send_now());
+	CHECK(wait_start(1, 5000));
+	CHECK(nframes == 1 && strstr(frames[0], ":!4807.04N/01131.00E[084/022") != NULL);
+	wait_idle();
+}
+
 // The test TX limit refuses a beacon whose frequency isn't on its list at key-up (APRS_RF_NO_KEY): nothing keyed, the
 // radio back on the channel. With the APRS frequency on it, the beacon goes
 static void test_tx_limit(void)
@@ -2187,6 +2206,7 @@ int main(void)
 {
 	test_defaults();
 	test_beacon_on_air();
+	test_beacon_gps();
 	test_tx_limit();
 	test_min_interval();
 	test_busy_channel();
