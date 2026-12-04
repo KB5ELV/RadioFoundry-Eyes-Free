@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.11-bi4aoq"
+VERSION_LATEST = "v26.12.12-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,29 @@ VERSION_LATEST = "v26.12.11-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.12-bi4aoq",
+        "title": "APRS 位置面板：短屏罗盘与完整坐标；调试链路中文名",
+        "title_en": "APRS position panels on short screens, and Chinese names over the debug link",
+        "date": "2026-12-04",
+        "notes": [
+            "160×120 屏幕（DM-1701，左右各 5 px 安全区）的 APRS 位置弹窗和台站页面也画罗盘和呼号大字；"
+            "方位词过长时自动缩小，两个坐标分两行完整显示",
+            "文档和网站上的 APRS 位置截图现在按双方坐标计算距离和方向，不再显示固定的 18.5 km、正北",
+            "调试链路读到的区域名、信道名按 UTF-8 解码，中文名不再显示成问号",
+            "新增 tools/zone_order.py：通过调试链路读出一个分区里信道的实际顺序",
+        ],
+        "notes_en": [
+            "The APRS position popup and a station's page on 160x120 panels (DM-1701, 5 px inset each side) draw "
+            "the compass rose and the large callsign; a long compass word drops a size, and both coordinates "
+            "stay whole",
+            "The APRS position screenshots now measure the range and way from the coordinates instead of a fixed "
+            "18.5 km at north",
+            "Region and channel names read over the debug link decode as UTF-8, so Chinese names no longer come "
+            "out as question marks",
+            "New tools/zone_order.py: reads a zone's channel order over the debug link",
+        ],
+    },
     {
         "version": "v26.12.11-bi4aoq",
         "title": "拼音输入、关热点、MD-UV380 关 Voice FR",
