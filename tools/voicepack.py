@@ -159,6 +159,19 @@ def apply_say(text, rules):
 	return re.sub(pat, lambda m: table[m.group(1)], text)
 
 
+# A lone capital A is the letter: spelled out by the say list ("A P R S"), a label ("Talk on A", "category A"), the
+# vocabulary's letter. A voice reads it as the word "a", so it is written as the letter's sound: Kokoro's markup gives
+# it exactly, other engines get "eh", which an audition found sounds the same. The one exception is the word "a" at
+# the start of a text, before a lower-case word ("A zone")
+LONE_A = re.compile(r"(?<![\w'])A(?![\w'-])")
+
+
+def spell_letter_a(text, engine):
+	sound = "[A](/\u02c8A/)" if engine == "kokoro" else "eh"
+	return LONE_A.sub(lambda m: m.group(0) if m.start() == 0 and re.match(r"\s+[a-z]", text[m.end():]) else sound,
+			  text)
+
+
 def read_vocab(path):
 	out = []
 	for line in path.read_text(encoding="utf-8").splitlines():
@@ -329,6 +342,7 @@ class Engine:
 	def say(self, text, voice):
 		"""Speech as (samples, rate), or None."""
 		e = self.args.engine
+		text = spell_letter_a(text, e)
 		if e == "kokoro":
 			return self._kokoro(text, voice)
 		with tempfile.TemporaryDirectory() as d:

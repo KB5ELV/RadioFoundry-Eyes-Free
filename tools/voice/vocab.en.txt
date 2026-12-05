@@ -43,7 +43,7 @@ minus
 plus
 
 # Letters by name
-a | ay
+a | A
 b | bee
 c | see
 d | dee

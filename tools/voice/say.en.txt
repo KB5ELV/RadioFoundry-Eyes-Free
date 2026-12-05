@@ -4,7 +4,9 @@
 # How English voice prompts say what the screen writes (docs/spec/voice-prompts.md 7, step 2). One rule a line:
 #     WRITTEN = spoken
 # WRITTEN is matched as a whole word, case sensitive, wherever it appears in a prompt's text. The longest match wins.
-# Add a line when a voice reads a term wrong; tools/voicepack.py audition --say lets you hear the fix at once.
+# Add a line when a voice reads a term wrong; tools/voicepack.py audition --phrases lets you hear the fix at once.
+# Spell letters as capitals with spaces between ("A P R S"). A lone capital A is read as the letter, not the word "a",
+# by voicepack.py itself (spell_letter_a), so write it here as plain A.
 
 # Modes and digital voice
 DMR = D M R
