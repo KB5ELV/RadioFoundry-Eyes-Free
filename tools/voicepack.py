@@ -37,11 +37,16 @@ import struct
 import subprocess
 import sys
 import tempfile
+import warnings
 import wave
 import zlib
 from pathlib import Path
 
 import numpy as np
+
+# Kokoro's model calls torch.jit.script, which PyTorch has deprecated; the warning repeats for every entry and says
+# nothing about the speech
+warnings.filterwarnings("ignore", message=r".*torch\.jit\.script.*", category=FutureWarning)
 
 ROOT = Path(__file__).resolve().parent.parent
 VOICE_DIR = ROOT / "tools" / "voice"
