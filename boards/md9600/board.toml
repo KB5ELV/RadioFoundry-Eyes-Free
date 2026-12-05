@@ -38,12 +38,17 @@ inbound voice frames."""
 release = "stable"
 
 # This board's own switches (config.mk, config_md9600.h) aren't feature switches, so ci's per-switch builds don't cover
-# them: a receive-only image, and a single-revision image
+# them: a receive-only image, a single-revision image, and the Chinese image (the 8 px full face; config.mk turns the
+# hotspot and satellite tracking off when CONFIG_LANG_ZH is on so it fits)
 [ci]
 extra = [
 	{ name = "no-tx", make = ["CONFIG_MD9600_TX=n", "CONFIG_MD9600_DMR_TX=n"] },
 	{ name = "v5-only", make = ["CONFIG_MD9600_V1V3=n", "CONFIG_MD9600_V4=n"] },
+	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y"] },
 ]
+
+[release]
+make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y"]
 
 [flash]
 family = "usb-dfu"

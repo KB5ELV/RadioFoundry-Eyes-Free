@@ -579,12 +579,12 @@ spec = "docs/spec/ui.md"
 [feature.cjk_glyphs]
 switch = "CJK_GLYPHS"
 spec = "docs/spec/ui.md"
-source = ["core/ui/cjk_font.c", "core/ui/cjk_font_data.c"]
+source = ["core/ui/cjk_font.c", "core/ui/cjk_font_data.c", "core/ui/cjk_font_data_full.c", "core/ui/cjk_font_data_8.c"]
 
 [feature.cjk_font_in_flash]
 switch = "CJK_FONT_IN_FLASH"
 spec = "docs/dev/translating.md"
-source = ["core/ui/cjk_font.c", "core/ui/cjk_font_data.c"]
+source = ["core/ui/cjk_font.c", "core/ui/cjk_font_data.c", "core/ui/cjk_font_data_full.c", "core/ui/cjk_font_data_8.c"]
 
 [feature.pinyin]
 switch = "PINYIN"

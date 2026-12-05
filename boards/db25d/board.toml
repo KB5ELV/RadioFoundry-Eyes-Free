@@ -68,6 +68,17 @@ FM and DMR voice both ways, the hotspot, the DMR VFO, the PPP network services, 
 storage work on the radio. The older FD6818 batches run the same image, untested on a radio. Open: the Retevis RT73."""
 release = "stable"
 
+# Chinese is part of what this radio ships: the full GB2312 face and the pinyin tables are in the image (config.mk
+# BOARD_CJK_FACE, LTO), which leaves no room for satellite tracking (the config turns it off when CONFIG_LANG_ZH is
+# on); the hotspot stays.
+[ci]
+extra = [
+	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_PINYIN=y"] },
+]
+
+[release]
+make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_PINYIN=y"]
+
 # The vendor IAP loader (0x03000000..0x0300BFFF) is never written. RadioFoundry's first stage fills the sector at 0x0300C000
 # (board.mk BOOT_*), the application follows it, the codec slot is the other HR_C7000 boards' (boards/db25d/memory.ld). The web flasher (IAP
 # loader, or the stub from RadioFoundry) and stub/stubtool.py flash it

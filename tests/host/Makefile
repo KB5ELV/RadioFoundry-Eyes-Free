@@ -751,10 +751,11 @@ uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese.
 # Its generated table is the 12 px one the Chinese boards build (CONFIG_CJK_CELL=12): the 16 px default would read its
-# rows at the wrong stride and draw garbage
+# rows at the wrong stride and draw garbage. CJK_CELL=8 with CJK=...cjk_font_data_8.c renders what a 128x64 panel draws
+CJK_CELL ?= 12
 UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z A-Z)=1)
 uiSim: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_CJK_CELL=12 -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_CJK_CELL=$(CJK_CELL) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on

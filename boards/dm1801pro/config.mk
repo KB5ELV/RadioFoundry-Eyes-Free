@@ -28,9 +28,13 @@ BOARD_NOT_WRITTEN += DSTAR	# no flat FM paths in board.audio_tap (docs/spec/dsta
 BOARD_NOT_WRITTEN += YSF	# the same flat FM paths Fusion runs on (docs/spec/ysf-modem.md 1.1)
 BOARD_NOT_WRITTEN += YSF_VW	# Voice FR rides on Fusion, not written here either
 
-# Chinese needs a hand-tuned CJK bitmap face shorter than 16 px and a layout that gives its lines that glyph's
-# height: the generated 16x16 face is clipped by the 5x8 words here (core/ui/gfx.c, docs/spec/ui.md 2.5,
-# tools/cjkfont.py). Until one with a suitable license exists the switch stays unsupported. This is a font and layout
-# gap, not a build-switch or flash one
-BOARD_UNSUPPORTED += LANG_ZH	# a Chinese line needs 16 px; this layout draws its words in a smaller font
-BOARD_UNSUPPORTED += LANG_DEFAULT_ZH	# needs LANG_ZH
+# Chinese on this radio: every line of the 128x64 layout is at least 8 px high, so the 8 px face
+# (BOARD_CJK_FACE := 8, core/ui/cjk_font_data_8.c) fits without moving a line, and the 880 KB region has room for the
+# whole GB2312 face and the pinyin tables in the image. The 16 px face this comment used to wait for is not needed
+CONFIG_CJK_CELL ?= 8
+BOARD_CJK_FACE := 8
+BOARD_UNSUPPORTED += CJK_FONT_IN_FLASH	# the board's flash map names no font row: the face is in the image
+BOARD_UNSUPPORTED += PINYIN_IN_FLASH	# the board's flash map names no pinyin row: the tables are in the image
+# The maximal build turns every switch on, where the Chinese face does not fit beside all of them; the [ci] extra
+# "chinese" build checks the released configuration instead
+MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH

@@ -49,6 +49,9 @@ MCU_DEFS += -DHRC_STUB_BASE=0x00030000u -DHRC_STUB_SIZE=0x00020000u
 endif
 # ci's maximal configuration (CONFIG_DMR on) builds the DMR transmitter too
 MAXIMAL_VARS := DB25D_DMR_TX=1
+# The maximal build turns every switch on; the full Chinese face beside them exceeds app flash, so Chinese is left out
+# of it and the [ci] extra "chinese" build checks the released configuration instead
+MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH
 # Bench sweep of the reference trim: make BOARD=db25d DB25D_TX_CENTER=116 replaces the page's TX center byte (the bias the C7000
 # modem drives into the TCXO, hardware-db25d.md 4.6). Unset: the page's value
 DB25D_TX_CENTER ?=
@@ -90,7 +93,16 @@ BOARD_NOT_WRITTEN += YSF_VW	# Voice FR rides on Fusion, not written here either
 # DMR needs the codec merged for voice, so FM stays the one mode every configuration needs
 BOARD_REQUIRED := FM
 
-# A Chinese character is 16 px tall (core/ui/cjk_font.h) and these layouts draw their words in the 6x12 font:
-# there is no room for a 16 px line, and the CJK face must not be built in (docs/build-config.md)
-BOARD_UNSUPPORTED += LANG_ZH	# a Chinese line needs 16 px; this layout draws its words in a smaller font
-BOARD_UNSUPPORTED += LANG_DEFAULT_ZH	# needs LANG_ZH
+# Chinese on this radio: the 160 px layout draws its words in the 6x12 font, so a 12 px cell needs no line to move,
+# and the 876 KB application region holds the whole GB2312 face and the pinyin tables in the image (BOARD_CJK_FACE :=
+# full) with link time optimization, beside the hotspot. A Chinese build gives up satellite tracking for that room;
+# without CONFIG_LANG_ZH it stays on. The old 16 px note described the face before the 12 px pixel font
+# (docs/dev/translating.md)
+CONFIG_CJK_CELL ?= 12
+BOARD_CJK_FACE := full
+ifeq ($(CONFIG_LANG_ZH),y)
+CONFIG_SATELLITE_TLE ?= n
+LTO ?= 1
+endif
+BOARD_UNSUPPORTED += CJK_FONT_IN_FLASH	# the board's flash map names no font row: the face is in the image
+BOARD_UNSUPPORTED += PINYIN_IN_FLASH	# the board's flash map names no pinyin row: the tables are in the image

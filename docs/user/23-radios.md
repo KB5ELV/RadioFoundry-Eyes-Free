@@ -218,10 +218,10 @@ manual are this size.
 
 ### DM-1701 languages
 
-The default image is English and Spanish. Chinese needs a build of its own, and the glyphs go in the radio's data
-flash rather than the image: the app region is sectors 3-9, 720 KB, which holds the catalogs' characters but not the
-whole GB2312 face (176 KB of bitmaps). Every Chinese build of this radio carries the whole face: any character
-GB2312 codes draws, so a name you type never comes out as a box. Build and write it in one step:
+The released image is Chinese. Its glyphs go in the radio's data flash rather than the image, because the app region
+is sectors 3-9, 720 KB, which holds the catalogs' characters but not the whole GB2312 face (176 KB of bitmaps). Every
+Chinese build of this radio carries the whole face: any character GB2312 codes draws, so a name you type never comes
+out as a box. The flasher writes the image and both rows in one step. From a checkout, build and write it with:
 
 ```
 make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y \
@@ -237,9 +237,9 @@ font against the firmware's own table first ([a Chinese build, from a pack](02b-
 files). Without the rows burned, Chinese draws boxes. The build turns satellite tracking off: Fusion takes the room
 it needs, and Fusion is on by default here.
 
-The CI build (`board.toml [ci] extra`) builds the same image. A Chinese line is 12 pixels high, the height of the
-6x12 font this layout already draws its words in, so the layout stays as it is in English: Chinese screens keep their
-7 list rows and Home its zone line, while English and Spanish draw unchanged.
+The CI build (`board.toml [ci] extra`) builds the same image. The 12 px cell matches the 6x12 words this layout
+already draws, so the layout stays as it is in English: Chinese screens keep their 7 list rows and Home its zone line,
+while English and Spanish draw unchanged. An English image (`CONFIG_LANG_ZH=n`) keeps satellite tracking.
 
 ### What the DM-1701 lacks
 
@@ -432,6 +432,14 @@ As on the DM-1701: the switch is on the volume knob, and RadioFoundry sees it tu
 
 A 160 x 128 color screen, every row visible.
 
+### MD-UV380 languages
+
+The released image is Chinese, with the layout as it is in English: the 12 px cell matches the 6x12 words this class
+draws, so no line moves and lists keep their rows. Its application region cannot hold the whole face, so the glyphs
+and the pinyin tables live in the data flash: flash it with `rfoundry prepare` and both blobs as
+[a Chinese build, from a pack](02b-chinese-pack.md) describes. The 10 W image is the same build with `POWER=10w`. For
+English and Spanish, build the image with `CONFIG_LANG_ZH=n` (the board default).
+
 ### What the MD-UV380 lacks
 
 - No vibration motor: **Settings > Sound > Vibrate** isn't in the image.
@@ -495,6 +503,14 @@ The volume control works on the audio amplifier directly. RadioFoundry doesn't r
 ### DM-32UV display
 
 A 240 x 320 color screen. RadioFoundry uses its full resolution, with smooth (anti-aliased) bold text one size larger than on other 240 x 320 radios.
+
+### DM-32UV languages
+
+The released image is Chinese. The 12 px cell fits the 8x16 words this screen draws, so the layout stays as it is in
+English, and the image carries the whole GB2312 face beside the hotspot: no step after flashing it. For the room, a
+Chinese build leaves out satellite tracking, SNMP and mDNS; an English image (built with `CONFIG_LANG_ZH=n`, the board
+default) keeps all of them. The pinyin tables do not fit beside the face and the hotspot, so names are typed in a
+codeplug, not on the radio.
 
 ### What the DM-32UV lacks
 
@@ -612,6 +628,13 @@ voltage, so nothing warns about it.
 
 A 1.77" color screen, 160 x 128.
 
+### DB25-D PRO languages
+
+The released image is Chinese. The 12 px cell matches the 6x12 words this class draws, so the layout stays as it is in
+English, and the image carries the whole GB2312 face and the pinyin tables: no step after flashing it. For the room, a
+Chinese build leaves out satellite tracking (the hotspot stays); an English image (built with `CONFIG_LANG_ZH=n`, the
+board default) keeps it.
+
 There is no volume knob. Press **VOL/SQL**, turn the front knob (or press Up and Down) to set the volume from 0 (mute)
 to 16, and press OK or Back, or wait 3 seconds, to close it. The screen shows the step as a large number over a bar of
 16 segments. The level is also in Settings > Sound > Volume. RadioFoundry sets it at the receiver chip's audio output and
@@ -712,6 +735,10 @@ set from L and haven't been measured. A channel without a power in the codeplug 
 until RadioFoundry can read its factory calibration. The battery
 reading is scaled from a measurement on one radio. The screen is monochrome; the backlight is on or off.
 The radio vibrates for messages, call alerts and emergencies (**Settings > Sound > Vibrate**).
+
+The released image is Chinese. The 128 x 64 screen's words are 5 and 6 pixels high, so this radio uses an 8 px CJK
+face: it matches those lines, nothing moves, and the image carries the whole GB2312 face and the pinyin tables, so
+there is no step after flashing it. For English and Spanish, build with `CONFIG_LANG_ZH=n` (the board default).
 
 ### What the DM-1801 Pro lacks today
 
@@ -830,6 +857,12 @@ instead of a battery level and never warns about a low battery. The voltage's sc
 ### MD-9600 display
 
 A 128 x 64 monochrome screen.
+
+The released image is Chinese, in an 8 px face: the layout's words are 5 and 6 pixels high and nothing moves. The
+full GB2312 face leaves no room for satellite tracking or the hotspot in 720 KB, so a Chinese build leaves both out.
+The pinyin tables do not fit beside the face, so names are typed in a codeplug, not on the radio. For the full
+feature set, build with `CONFIG_LANG_ZH=n` (the board default): that image is English and has the hotspot and
+satellite tracking.
 
 ### What the MD-9600 lacks today
 
