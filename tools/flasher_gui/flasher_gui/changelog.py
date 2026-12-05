@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.15-bi4aoq"
+VERSION_LATEST = "v26.12.16-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,25 @@ VERSION_LATEST = "v26.12.15-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.16-bi4aoq",
+        "title": "双守模式下 YSF 信道显示成 P25 的修复",
+        "title_en": "A YSF channel in dual watch said P25",
+        "date": "2026-12-05",
+        "notes": [
+            "修：双守模式下，YSF 信道的模式显示成 P25（D-STAR 也是）。现在状态条、双守面板和 B 选择列表按信道"
+            "类型显示：YSF、DV、P25、NXDN 等，和 Home 一致",
+            "这类信道的记录只是 DMR 占位记录，以前从它推断模式就落到了 P25；现在按类型映射",
+            "双守下这类信道也不再显示音调/带宽行（由各自的引擎控制静噪）",
+        ],
+        "notes_en": [
+            "Fix: in dual watch, a YSF channel showed P25 as its mode (a D-STAR one did too). The status strip, "
+            "the panes and the B picker now show the kind's short name as Home does: YSF, DV, P25, NXDN",
+            "The record under such a channel is a DMR stand-in, and deriving the mode from it fell back to P25; "
+            "the kind now picks the mode",
+            "These channels also show no tone or width row in dual watch: their engine opens the squelch",
+        ],
+    },
     {
         "version": "v26.12.15-bi4aoq",
         "title": "APRS 菜单数字键选错行",
