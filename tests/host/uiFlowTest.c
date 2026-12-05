@@ -1103,9 +1103,13 @@ static const flow_t flows[] = {
 	{ "A path: the next choice", "", "ok 6 8 5", "aprs_path=3 shows=WIDE2-1", 4, false },
 	{ "A path: WIDE2-2 then none", "ok 6 8 5 5", "5", "aprs_path=0 shows=None", 1, false },
 	{ "A path wraps to WIDE1-1", "ok 6 8 5 5 5", "5", "aprs_path=1", 1, false },
-	// Interval: Off, 1, 2, 5, 10, 15, 30. Auto starts it at 10; five rows down from the mode row is Interval
-	{ "A interval: 15 minutes", "ok 6 8 2 2", "down down down down down ok", "aprs_interval=900 shows=15_min", 6, false },
-	{ "A interval: 15 then 30", "ok 6 8 2 2 down down down down down ok", "ok", "aprs_interval=1800 shows=30_min", 1, false },
+	// Interval: Off, 1, 2, 5, 10, 15, 30. Auto starts it at 10; four rows down from the mode row is Interval
+	{ "A interval: 15 minutes", "ok 6 8 2 2", "down down down down ok", "aprs_interval=900 shows=15_min", 5, false },
+	{ "A interval: 15 then 30", "ok 6 8 2 2 down down down down ok", "ok", "aprs_interval=1800 shows=30_min", 1, false },
+	// The digit is the row's number on screen, not its enum value: picking 6 must step the interval, and picking 7 must
+	// toggle PTT, not both land on the interval (the rows list skips some ids)
+	{ "A digit 6 steps the interval", "ok 6 8 2 2", "6", "aprs_interval=900 shows=15_min", 1, false },
+	{ "A digit 7 toggles PTT, not the interval", "ok 6 8 2 2", "7", "aprs_interval=600 aprs_after_ptt=0", 1, false },
 	// The rate rows are Auto's: with the mode on Off or PTT they are dimmed and change nothing (aprs.md 6.1). Each test
 	// starts from aprs:auto, the mode that has them live
 	// The rate rows are Auto's: with the mode on Off or PTT they are dimmed and change nothing (aprs.md 6.1). What the

@@ -308,7 +308,8 @@ static void aprs_select(uint16_t i, bool hold)
 		return;
 	}
 	ui_svc_aprs_cfg(&c);
-	switch (i < N_ROWS ? rows[i] : AP_COUNT) {
+	uint8_t row = i < N_ROWS ? rows[i] : AP_COUNT;	// the row's id, not its place in the list (rows[] skips some)
+	switch (row) {
 	case AP_SEND:
 		if (ui_svc_aprs_send_now()) {
 			ui_toast(TR(APRS_TOAST_SENDING_POSITION, "Sending position"));
@@ -358,9 +359,9 @@ static void aprs_select(uint16_t i, bool hold)
 		if (send_mode(&c) != APRS_SEND_AUTO) {
 			return;
 		}
-		if (i == AP_INTERVAL) {
+		if (row == AP_INTERVAL) {
 			c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS];
-		} else if (i == AP_PTT) {
+		} else if (row == AP_PTT) {
 			c.after_ptt = !c.after_ptt;
 		} else {
 			c.smart = !c.smart;
