@@ -4724,6 +4724,7 @@ static void dual_keep_save(radio_sm_t *sm, uint8_t i)
 	k->temp_ts = sm->temp_ts;
 	k->bw = ch->bw;
 	k->mode = ch->mode;
+	k->kind = ch->kind;	// a mode chosen for now sets or drops the tag the mode's engine reads
 	k->color_code = ch->color_code;
 	k->timeslot = ch->timeslot;
 	k->rx_tone = ch->rx_tone;
@@ -4757,6 +4758,10 @@ static void dual_keep_load(radio_sm_t *sm, uint8_t i)
 		channel_t *ch = &sm->view.ch;
 		ch->bw = k->bw;
 		ch->mode = k->mode;
+		// The tag with it: mode_request set or dropped it, and a Fusion engine starts only on a channel whose kind is
+		// Fusion. Without it, a mode chosen for now came back as its own mode with the codeplug's tag, and its PTT
+		// went out as FM
+		ch->kind = k->kind;
 		ch->color_code = k->color_code;
 		ch->timeslot = k->timeslot;
 		ch->rx_tone = k->rx_tone;

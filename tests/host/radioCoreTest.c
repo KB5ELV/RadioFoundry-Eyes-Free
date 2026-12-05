@@ -4525,6 +4525,25 @@ static void test_ui_dual(void)
 	CHECK(ui_svc_dual(pair, 0));		// a request saves the position
 	boot();
 	CHECK(!sm.view.vfo && sm.view.zone_index == 0 && sm.view.zone_pos == 0);
+#if CONFIG_P25
+	// A mode chosen for now keeps its kind across a hop. mode_request sets it, and a Fusion engine starts only on a
+	// channel whose kind is Fusion: without the kind, the pane came back as its mode with the codeplug's tag, and its
+	// PTT went out as FM
+	req(RREQ_MODE, RADIO_MODE_P25);
+	CHECK(sm.view.ch.mode == RADIO_MODE_P25 && sm.view.ch.kind == CODEPLUG_KIND_P25);
+	CHECK(ui_svc_dual(pair, 0));
+	for (int i = 0; i < 1000 && sm.dual_at != 1; i++) {
+		poll_for(RADIO_POLL_MS);
+	}
+	CHECK(sm.dual_at == 1);
+	for (int i = 0; i < 1000 && sm.dual_at != 0; i++) {
+		poll_for(RADIO_POLL_MS);
+	}
+	CHECK(sm.dual_at == 0 && sm.view.ch.mode == RADIO_MODE_P25 && sm.view.ch.kind == CODEPLUG_KIND_P25);
+	req(RREQ_MODE, RADIO_MODE_FM);
+	CHECK(sm.view.ch.kind == CODEPLUG_KIND_NONE && (sm.view.temp & RADIO_TEMP_MODE) == 0);
+	CHECK(ui_svc_dual(NULL, 0));
+#endif
 }
 
 // Two VFOs: dual watch gives each channel its own; each keeps its frequency, both come back at power on, and Copy to

@@ -17,8 +17,9 @@ or the VFO: dual watch is two frequencies, not the two timeslots of one DMR freq
   the knob, digits, Quick settings, the talk target and the menus act on it, as they act on the one channel of the
   normal Home, even while the receiver is on the other channel. A quick setting changed on the selected channel keeps
   the watch on.
-- Each channel keeps its changes for now (power, squelch, width, tones, timeslot, color code, talk target, hear all)
-  while the receiver goes back and forth. A changed channel loses its changes when it is replaced or the watch stops.
+- Each channel keeps its changes for now (power, squelch, width, mode and its tag, tones, timeslot, color code, talk
+  target, hear all) while the receiver goes back and forth. A changed channel loses its changes when it is replaced or
+  the watch stops.
 - **Only the user stops it** (section 5).
 - A radio with one receiver (every radio today) alternates between A and B, so a call on one can be missed while it
   is on the other. Home doesn't say so: the mode in the strip implies it, and the user guide has the caveat. A radio

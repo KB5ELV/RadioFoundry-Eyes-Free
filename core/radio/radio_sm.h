@@ -261,7 +261,7 @@ typedef struct {
 	bool valid;
 	bool temp_power, temp_squelch;
 	uint8_t power, squelch, temp_ts;
-	uint8_t bw, mode, color_code, timeslot;
+	uint8_t bw, mode, kind, color_code, timeslot;
 	subtone_t rx_tone, tx_tone;
 	bool manual, manual_private, hear_all_latch;	// DMR: a talk target for now, hear all latched
 	uint8_t manual_ts;
