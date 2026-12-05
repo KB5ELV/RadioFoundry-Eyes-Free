@@ -210,11 +210,15 @@ A second long press during the readout stops it. With level Brief, only items 1-
 2. Rewrites each menu text for speech from `tools/voice/say.<lang>.txt`, a committed list of spoken forms: `VFO` -> "V F
    O", `CTCSS` -> "C T C S S", `TX` -> "transmit", `dBm` -> "D B M", `Hz` -> "hertz", `C4FM` -> "C four F M". Rules run
    in one pass, longest first, so one rule's output is never rewritten by another. Vocabulary entries give their spoken
-   form themselves and aren't rewritten.
+   form themselves and aren't rewritten. Rules also cover symbols (`*` -> "star", `/` -> "or", the share arrows
+   dropped) and abbreviations (`Prev`, `Vol`, `10s/dim`); number ranges are read as ranges ("0-9" -> "zero to nine"); a
+   lone capital A is read as the letter; and Kokoro's markup, `[word](/phonemes/)`, fixes a word no spelling can
+   ("denied"), read as the plain word by other engines.
 3. Renders each one with a TTS engine on the host (7.1). A directory of human recordings named by text or key
    (`--recorded DIR`) overrides the TTS one by one, so a volunteer can replace the voice gradually.
-4. Resamples to 8 kHz, band-limits to 300-3,400 Hz, trims silence to 60 ms at each end, and sets the RMS of each
-   entry's speech (its 10 ms windows within 40 dB of the loudest) to -20 dBFS, so menus don't jump in loudness.
+4. Resamples to 8 kHz, band-limits to 300-3,400 Hz, keeps 80 ms before the speech and 150 ms after it (its 10 ms
+   windows within 50 dB of the loudest), fades the outer 15 ms, and sets the speech's RMS to -20 dBFS, so menus don't
+   jump in loudness. A tighter cut let the vocoder smear a word's ending into an extra sound ("herdn" for "heard").
 5. Encodes with `core/mbe/imbe_enc.c` built for the host (as `tests/host` already builds it), and writes the pack.
 6. `--audition DIR` also decodes every entry back through `imbe_dec_frame` and writes WAVs: what the radio will play,
    to listen to before flashing. `audition` (without `build`) renders a few sample prompts in several voices, one WAV

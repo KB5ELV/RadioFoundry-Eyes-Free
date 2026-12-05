@@ -3,7 +3,10 @@
 #
 # How English voice prompts say what the screen writes (docs/spec/voice-prompts.md 7, step 2). One rule a line:
 #     WRITTEN = spoken
-# WRITTEN is matched as a whole word, case sensitive, wherever it appears in a prompt's text. The longest match wins.
+# WRITTEN is matched case sensitive wherever it appears in a prompt's text: as a whole word when it starts or ends with
+# a letter or digit, anywhere when it is symbols (/, *). The longest match wins, and an empty spoken form drops it.
+# Comments are whole lines only, so # can be a rule. Number ranges (0-9) are read "zero to nine" by voicepack.py.
+# Kokoro's markup, [word](/phonemes/), fixes a word no spelling can: other engines read the plain word.
 # Add a line when a voice reads a term wrong; tools/voicepack.py audition --phrases lets you hear the fix at once.
 # Spell letters as capitals with spaces between ("A P R S"). A lone capital A is read as the letter, not the word "a",
 # by voicepack.py itself (spell_letter_a), so write it here as plain A.
@@ -76,3 +79,48 @@ ms = milliseconds
 km = kilometers
 mi = miles
 % = percent
+
+# Symbols
+* = star
++/- = plus or minus
++ = plus
+& = and
+> = , then
+/ = or
+⤒ =
+⤓ =
+↑ in = rises in
+↓ in = sets in
+
+# Abbreviations
+Up/Dn = up or down
+Dn = down
+Prev = previous
+prev = previous
+Vol = volume
+Freq = frequency
+freq = frequency
+Priv = privacy
+Reg. = registration
+Ch = channel
+Chs = channels
+Deg min sec = degrees, minutes, seconds
+Lat = latitude
+Lon = longitude
+Alt = altitude
+Sats = satellites
+RPT = repeater
+ppm = P P M
+IDs = I Ds
+TLE = T L E
+TLEs = T L Es
+24h = 24 hours
+10s/dim = 10 seconds, then dim
+30s/dim = 30 seconds, then dim
+1m/dim = 1 minute, then dim
+2m/dim = 2 minutes, then dim
+
+# Words the voice says wrong
+deny = [deny](/dɪnˈI/)
+denied = [denied](/dɪnˈId/)
+Denied = [Denied](/dɪnˈId/)

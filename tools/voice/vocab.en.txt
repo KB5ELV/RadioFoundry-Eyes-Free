@@ -68,7 +68,7 @@ v | vee
 w | double you
 x | ex
 y | why
-z | zee
+z | zed
 
 # The phonetic alphabet
 alfa | alpha

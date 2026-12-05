@@ -63,7 +63,9 @@ RATE = 8000
 FRAME = 160			# samples per vocoder frame, 20 ms
 FRAME_BYTES = 11
 MAX_FRAMES = 4095		# an entry's frame count is 12 bits: 81.9 s
-PAD_S = 0.060			# silence kept at each end of an entry
+PAD_LEAD = 0.080		# sound kept before an entry's speech starts and after it ends: the vocoder smears a word cut
+PAD_TAIL = 0.150		# close at either edge into an extra sound ("herdn" for "heard")
+FADE_S = 0.015			# raised-cosine fade at the outer edges, so neither starts or stops on a step
 TARGET_RMS = 0.10		# the speech level of every entry, -20 dBFS
 BAND = (300.0, 3400.0)
 
@@ -142,34 +144,54 @@ def read_say(lang):
 	rules = []
 	if path.exists():
 		for line in path.read_text(encoding="utf-8").splitlines():
-			line = line.split("#", 1)[0].strip() if not line.lstrip().startswith("#") else ""
-			if "=" in line:
-				w, s = line.split("=", 1)
+			line = "" if line.lstrip().startswith("#") else line.strip()	# whole-line comments only: # can be a rule
+			if " =" in line or line.endswith("="):
+				w, s = line.split("=", 1) if not line.startswith("= ") else ("=", line[2:])
 				rules.append((w.strip(), s.strip()))
 	rules.sort(key=lambda r: -len(r[0]))
 	return rules
 
 
+DIGIT_WORDS = "zero one two three four five six seven eight nine".split()
+
+
+def say_range(m):
+	"""0-9 is "zero to nine": a voice reads the dash as nothing, and drops a 0 that starts a text."""
+	a, b = m.group(1), m.group(2)
+	return f"{DIGIT_WORDS[int(a)] if len(a) == 1 else a} to {DIGIT_WORDS[int(b)] if len(b) == 1 else b}"
+
+
 def apply_say(text, rules):
-	"""Every rule in one pass, longest first, so a rule's output is never rewritten by another (C W stays C W)."""
-	if not rules:
-		return text
-	table = dict(rules)
-	pat = r"(?<![\w-])(" + "|".join(re.escape(w) for w, _ in rules) + r")(?![\w-])"
-	return re.sub(pat, lambda m: table[m.group(1)], text)
+	"""Every rule in one pass, longest first, so a rule's output is never rewritten by another (C W stays C W). A rule
+	that starts or ends with a letter or digit matches whole words only; one of symbols (/, +/-, *) matches anywhere.
+	Then number ranges (1-9) are read as ranges."""
+	if rules:
+		table = dict(rules)
+		alts = []
+		for w, _ in rules:
+			alts.append(("(?<![\\w-])" if re.match(r"\w", w) else "") + re.escape(w) +
+				    ("(?![\\w-])" if re.search(r"\w$", w) else ""))
+		# a symbol's spoken form is a word of its own: TX/RX is "transmit or receive", not "transmitorreceive"
+		text = re.sub("(" + "|".join(alts) + ")",
+			      lambda m: table[m.group(1)] if re.match(r"\w", m.group(1)) else f" {table[m.group(1)]} ", text)
+		text = re.sub(r"\s+([,.;:])", r"\1", re.sub(r"\s{2,}", " ", text)).strip()
+	return re.sub(r"(?<![\w.])(\d+)-(\d+)(?![\w.])", say_range, text)
 
 
-# A lone capital A is the letter: spelled out by the say list ("A P R S"), a label ("Talk on A", "category A"), the
-# vocabulary's letter. A voice reads it as the word "a", so it is written as the letter's sound: Kokoro's markup gives
-# it exactly, other engines get "eh", which an audition found sounds the same. The one exception is the word "a" at
-# the start of a text, before a lower-case word ("A zone")
+# A lone capital A is the letter: spelled out by the say list ("A P R S"), a label ("Talk on A", "category A", "A
+# zone": side A's zone), the vocabulary's letter. A voice reads it as the word "a", so it is written as the letter's
+# sound: Kokoro's markup gives it exactly, other engines get "eh", which an audition found sounds the same
 LONE_A = re.compile(r"(?<![\w'])A(?![\w'-])")
 
 
 def spell_letter_a(text, engine):
 	sound = "[A](/\u02c8A/)" if engine == "kokoro" else "eh"
-	return LONE_A.sub(lambda m: m.group(0) if m.start() == 0 and re.match(r"\s+[a-z]", text[m.end():]) else sound,
-			  text)
+	return LONE_A.sub(sound, text)
+
+
+def strip_markup(text):
+	"""Kokoro's pronunciation markup, [word](/phonemes/), as the plain word, for an engine that would read it aloud."""
+	return re.sub(r"\[([^\]]+)\]\(/[^)]*/\)", r"\1", text)
 
 
 def read_vocab(path):
@@ -283,23 +305,29 @@ def to_8k(x, sr):
 
 
 def trim_and_level(x):
-	"""Silence trimmed to PAD_S at each end, and the speech brought to TARGET_RMS."""
+	"""Silence trimmed to PAD_LEAD before the speech and PAD_TAIL after it (windows within 50 dB of the loudest count
+	as speech, so a word's quiet ending stays), edges faded, and the speech brought to TARGET_RMS."""
 	win = RATE // 100
 	n = len(x) // win
 	if n == 0:
 		return x
 	rms = np.sqrt((x[:n * win].reshape(n, win) ** 2).mean(axis=1))
-	thr = max(rms.max() * 10 ** (-40 / 20), 1e-4)
+	thr = max(rms.max() * 10 ** (-50 / 20), 1e-5)
 	act = np.nonzero(rms > thr)[0]
 	if len(act) == 0:
 		return np.zeros(0)
-	a = max(act[0] * win - int(PAD_S * RATE), 0)
-	b = min((act[-1] + 1) * win + int(PAD_S * RATE), len(x))
+	a = act[0] * win - int(PAD_LEAD * RATE)
+	b = (act[-1] + 1) * win + int(PAD_TAIL * RATE)
+	y = np.concatenate([np.zeros(max(-a, 0)), x[max(a, 0):min(b, len(x))], np.zeros(max(b - len(x), 0))])
+	f = int(FADE_S * RATE)
+	ramp = 0.5 - 0.5 * np.cos(np.pi * np.arange(f) / f)
+	y[:f] *= ramp
+	y[-f:] *= ramp[::-1]
 	speech = rms[act]
-	gain = TARGET_RMS / max(np.sqrt((speech ** 2).mean()), 1e-6)
-	y = x[a:b] * gain
+	y *= TARGET_RMS / max(np.sqrt((speech ** 2).mean()), 1e-6)
 	peak = np.abs(y).max()
 	return y * (0.95 / peak) if peak > 0.95 else y
+
 
 # ---- the vocoder ----------------------------------------------------------------------------------------------------
 
@@ -343,6 +371,8 @@ class Engine:
 		"""Speech as (samples, rate), or None."""
 		e = self.args.engine
 		text = spell_letter_a(text, e)
+		if e != "kokoro":
+			text = strip_markup(text)
 		if e == "kokoro":
 			return self._kokoro(text, voice)
 		with tempfile.TemporaryDirectory() as d:
