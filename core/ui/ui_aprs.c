@@ -110,9 +110,9 @@ static void set_send_mode(aprs_cfg_t *c, uint8_t mode)
 	}
 }
 
-static const uint16_t intervals[] = { 0, 60, 120, 300, 600, 1800 };
+static const uint16_t intervals[] = { 0, 60, 120, 300, 600, 900, 1800 };
 static const tr_id_t interval_names[] = { TRN(VALUE_OFF, "Off"), TRN(VALUE_1_MIN, "1 min"), TRN(VALUE_2_MIN, "2 min"),
-	TRN(VALUE_5_MIN, "5 min"), TRN(VALUE_10_MIN, "10 min"), TRN(VALUE_30_MIN, "30 min") };
+	TRN(VALUE_5_MIN, "5 min"), TRN(VALUE_10_MIN, "10 min"), TRN(VALUE_15_MIN, "15 min"), TRN(VALUE_30_MIN, "30 min") };
 #define N_INTERVALS	(sizeof(intervals) / sizeof(intervals[0]))
 static const tr_id_t mode_names[APRS_SEND_COUNT] = { TRN(VALUE_OFF, "Off"),
 	TRN(APRS_VALUE_SEND_PTT, "PTT"), TRN(APRS_VALUE_SEND_AUTO, "Auto") };

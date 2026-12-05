@@ -848,6 +848,11 @@ msgid "10 min"
 msgstr "10 min"
 
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_15_MIN"
+msgid "15 min"
+msgstr "15 min"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 min"
@@ -3881,11 +3886,6 @@ msgstr "Grados"
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
 msgid "Deg min sec"
 msgstr "Gra min seg"
-
-#: core/ui/ui_menus.c
-msgctxt "VALUE_15_MIN"
-msgid "15 min"
-msgstr "15 min"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_NOTHING"

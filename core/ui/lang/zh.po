@@ -850,6 +850,11 @@ msgid "10 min"
 msgstr "10 分钟"
 
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_15_MIN"
+msgid "15 min"
+msgstr "15 分钟"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 分钟"
@@ -3883,11 +3888,6 @@ msgstr "度"
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
 msgid "Deg min sec"
 msgstr "度分秒"
-
-#: core/ui/ui_menus.c
-msgctxt "VALUE_15_MIN"
-msgid "15 min"
-msgstr "15 分钟"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_NOTHING"
