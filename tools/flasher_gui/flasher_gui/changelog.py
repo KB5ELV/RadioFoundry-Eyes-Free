@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.12-bi4aoq"
+VERSION_LATEST = "v26.12.13-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,22 @@ VERSION_LATEST = "v26.12.12-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.13-bi4aoq",
+        "title": "双守下 YSF 模式发送修复",
+        "title_en": "YSF transmit fixed in dual watch",
+        "date": "2026-12-05",
+        "notes": [
+            "修：在普通信道上用 Mode 键临时切到 YSF，再开双守；接收机换到另一路再回来后 YSF 引擎没有启动，"
+            "PTT 实际发出去的是 FM 语音。现在临时切换的模式和它的标签一起保留",
+            "标成 YSF 的信道本来就不受影响；只有“临时切到 YSF”的信道会出现这个问题",
+        ],
+        "notes_en": [
+            "Fix: a channel switched to YSF for now with the Mode key, watched in dual watch, came back without its "
+            "Fusion tag: the YSF engine did not start and PTT sent FM voice. The tag is now kept with the mode",
+            "A channel stored as a YSF one was not affected; only a mode chosen for now was",
+        ],
+    },
     {
         "version": "v26.12.12-bi4aoq",
         "title": "APRS 位置面板：短屏罗盘与完整坐标；调试链路中文名",
