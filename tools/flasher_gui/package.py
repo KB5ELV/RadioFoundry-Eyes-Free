@@ -85,8 +85,8 @@ def fail(msg):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--board", required=True,
-                    help="the radio id(s) the images are for, comma separated (dm1701, or dm1701,mduv380): each needs its "
-                         "own rfoundry-<id>-<version>.bin and .json in --dist")
+                    help="the image id(s) to carry, comma separated (dm1701, or dm1701,mduv380,md380-vhf): each needs "
+                         "its own rfoundry-<id>-<version>.bin and .json in --dist; the manifest names the board")
     ap.add_argument("--version", required=True, help="the release version the image carries")
     ap.add_argument("--dist", default=os.path.join(ROOT, "dist"), help="where release.py wrote the image (default dist)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"), help="where the executable goes (default dist)")
@@ -101,18 +101,22 @@ def main(argv=None):
 
     entries = []
     datas = []
-    for board_id in [x.strip() for x in a.board.split(",") if x.strip()]:
-        image = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.bin" % (board_id, a.version)))
-        manifest = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.json" % (board_id, a.version)))
+    for image_id in [x.strip() for x in a.board.split(",") if x.strip()]:
+        # A release image id: the board's id, plus the option values release.py puts in a variant's name (md380-vhf,
+        # mduv380-10w). The manifest names the board the image is flashed with; the id only names the file.
+        image = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.bin" % (image_id, a.version)))
+        manifest = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.json" % (image_id, a.version)))
         for p in (image, manifest):
             if not os.path.isfile(p):
                 return fail("%s is missing: run tools/release.py --board %s --version %s --out %s first"
-                            % (p, board_id, a.version, a.dist))
+                            % (p, image_id, a.version, a.dist))
 
         with open(manifest, encoding="utf-8") as f:
             man = json.load(f)
-        if man.get("board") != board_id:
-            return fail("%s is a %s manifest, not a %s one" % (manifest, man.get("board"), board_id))
+        try:
+            b = boards.get(man.get("board"))
+        except KeyError:
+            return fail("%s names no board this rfoundry knows (%r)" % (manifest, man.get("board")))
         if man.get("version") != a.version:
             return fail("%s carries version %s, not %s" % (manifest, man.get("version"), a.version))
         if (man.get("codec") or {}).get("included"):
@@ -120,19 +124,25 @@ def main(argv=None):
             # release.py enforces, checked again because the payload is what a user actually runs.
             return fail("%s carries the codec: the flasher must ship the codec-less image" % image)
 
-        b = boards.get(board_id)
         # the image is what gets written; check it against its manifest here too, so a mismatch never reaches a radio
         with open(image, "rb") as f:
             data = f.read()
         try:
-            mf.verify(mf.load(manifest), data, board_id)
+            mf.verify(mf.load(manifest), data, b.id)
         except Exception as e:
             return fail("%s does not match %s: %s" % (image, manifest, e))
+        # The label the screen shows: the board and the option values that tell two builds of it apart (the MD-380's
+        # VHF and UHF versions, the MD-UV380's 5 W and 10 W)
+        board_name = b.name
+        for opt, val in (man.get("build_options") or {}).items():
+            v = b.build_option(opt, val)
+            if v and v.get("title"):
+                board_name = "%s %s" % (board_name, v["title"])
         gi = (man.get("git") or "")[:8]
         entries.append({"image": os.path.basename(image), "manifest": os.path.basename(manifest),
-                        "board": board_id, "board_name": b.name, "version": a.version, "git": gi})
+                        "board": b.id, "board_name": board_name, "version": a.version, "git": gi})
         datas += [image, manifest]
-        print("package: %-28s %s %s %s (%d bytes)" % (b.name, a.version, gi, board_id, len(data)))
+        print("package: %-32s %s %s %s (%d bytes)" % (board_name, a.version, gi, image_id, len(data)))
 
     # The full face, when this build has one: default build/cjk.bin, which tools/cjkfont.py --out-bin writes. An
     # English-only build has no such file and the window says so instead of offering the button.

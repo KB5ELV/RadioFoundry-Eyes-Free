@@ -44,21 +44,22 @@ def _tree_root():
 
 
 class Build:
-    """One image this executable carries."""
+    """One image this executable carries, or one the user chose from disk."""
 
-    def __init__(self, image, manifest, board, board_name, version, git):
+    def __init__(self, image, manifest, board, board_name, version, git, custom=False):
         self.image = image
         self.manifest = manifest
         self.board = board
         self.board_name = board_name
         self.version = version
         self.git = git
+        self.custom = custom	# chosen in the window, not carried in the payload
 
     def label(self):
         return "%s - %s" % (self.board_name, self.version)
 
     def exists(self):
-        return os.path.isfile(self.image) and os.path.isfile(self.manifest)
+        return os.path.isfile(self.image) and (self.manifest is None or os.path.isfile(self.manifest))
 
 
 def builds():

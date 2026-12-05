@@ -75,7 +75,24 @@ TEXT = {
     "subtitle.multi": ("This program carries %d radios' firmware, all %s",
                        "这个程序带了 %d 个型号的固件，都是 %s"),
     "subtitle.one": ("Firmware inside: %s %s (git %s)", "内置固件：%s %s（git %s）"),
+    "subtitle.custom": ("Firmware file: %s (%s)", "固件文件：%s（%s）"),
     "model.label": ("Which radio:", "烧录哪个型号："),
+    "button.custom": ("Firmware file...", "自定义固件…"),
+    "custom.entry": ("Custom: %s (%s)", "自定义：%s（%s）"),
+    "custom.dialog": ("Choose a firmware image", "选择固件文件"),
+    "custom.filter": ("RadioFoundry images (*.bin);;All files (*)", "RadioFoundry 镜像 (*.bin);;所有文件 (*)"),
+    "custom.model.title": ("Which radio is this image for?", "这个固件是给哪个型号的？"),
+    "custom.model.prompt": ("%s has no .json manifest next to it, so this tool cannot tell which radio it is for.\n\n"
+                            "Choose the model the image was built for. The flash cannot verify the image against a "
+                            "manifest.",
+                            "%s 旁边没有 .json 清单，工具无法判断它是哪个型号的。\n\n"
+                            "请选择这个固件对应的型号。刷写时无法用清单校验这个镜像。"),
+    "custom.bad": ("That firmware file cannot be used:\n\n%s", "这个固件文件不能用：\n\n%s"),
+    "custom.mismatch": ("the image does not match its .json manifest (the SHA-256 differs)",
+                        "镜像和它的 .json 清单对不上（SHA-256 不一致）"),
+    "custom.stock.title": ("That is an official firmware file", "这是原厂固件文件"),
+    "custom.stock.body": ("This is not a RadioFoundry image. Use it below, as the stock file the DMR codec comes from.",
+                          "这不是 RadioFoundry 镜像。请在下面把它当作原厂固件，用来取 DMR 码片。"),
 
     # --- the radio's state, one line, coloured ---
     "state.unchecked": ("Radio: not checked yet", "电台：尚未检查"),
