@@ -282,6 +282,16 @@ static void init(void)
 	ready = true;
 }
 
+#if CONFIG_DISPLAY_MONO
+// The 1-bit frame buffer (CONFIG_DISPLAY_MONO): white ink on black, the dark theme's text on its background
+static void flush_mono(const void *fb, uint16_t y0, uint16_t y1)
+{
+	if (!ready || fb == NULL) {
+		return;
+	}
+	st7735_write_rows_mono(&panel, (const uint8_t *)fb, 0xFFFFu, 0x0000u, y0, y1);
+}
+#else
 static void flush(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t y1)
 {
 	if (!ready || fb == NULL) {
@@ -289,6 +299,7 @@ static void flush(const void *fb, const uint16_t *palette, uint16_t y0, uint16_t
 	}
 	st7735_write_rows_indexed(&panel, (const uint8_t *)fb, palette, y0, y1);
 }
+#endif
 
 // What init chose the panel's type from (the support info): the factory byte as read, nothing from the bus
 static void panel_info(hal_display_panel_t *p)
@@ -304,9 +315,15 @@ const hal_display_t uvf_display = {
 	.inset_left = CONFIG_DISPLAY_INSET_LEFT, .inset_right = CONFIG_DISPLAY_INSET_RIGHT,
 	.width = VISIBLE_W,
 	.height = VISIBLE_H,
+#if CONFIG_DISPLAY_MONO
+	.bpp = 1,
+	.init = init,
+	.flush = flush_mono,
+#else
 	.bpp = 4,
 	.init = init,
 	.flush_indexed = flush,
+#endif
 	.set_backlight = set_backlight,
 	.panel = panel_info,
 };
