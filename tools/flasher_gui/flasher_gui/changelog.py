@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.14-bi4aoq"
+VERSION_LATEST = "v26.12.15-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,24 @@ VERSION_LATEST = "v26.12.14-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.15-bi4aoq",
+        "title": "APRS 菜单数字键选错行",
+        "title_en": "APRS menu: a digit picked the wrong row",
+        "date": "2026-12-05",
+        "notes": [
+            "修：工具 > APRS 里按数字键选行时，从第 6 行起选中的行和改动的行错开一位。按 6 改的是“智能信标”，"
+            "按 7 改的是“间隔”",
+            "原因是菜单里的行号按配置跳过了一些项（没有 AFSK 时没有 SSID 行），代码却按下标去对应设置项。"
+            "现在数字键改的就是屏幕上标着这个数字的那一行",
+        ],
+        "notes_en": [
+            "Fix: in Tools > APRS, picking a row by its number changed the row above it from the sixth row on. 6 "
+            "stepped SmartBeaconing and 7 stepped the interval",
+            "The list skips rows a build does not have (no SSID row without AFSK), and the code matched the list "
+            "position against the wrong ids. A digit now changes the row it numbers on screen",
+        ],
+    },
     {
         "version": "v26.12.14-bi4aoq",
         "title": "APRS 定时发送增加 15 分钟",
