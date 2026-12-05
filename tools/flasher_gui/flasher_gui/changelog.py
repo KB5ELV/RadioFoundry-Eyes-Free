@@ -35,6 +35,8 @@ RELEASES = [
             "类型显示：YSF、DV、P25、NXDN 等，和 Home 一致",
             "这类信道的记录只是 DMR 占位记录，以前从它推断模式就落到了 P25；现在按类型映射",
             "双守下这类信道也不再显示音调/带宽行（由各自的引擎控制静噪）",
+            "Windows 包：图形烧录器带本版全部 10 个型号的镜像（含 MD-380 VHF、MD-UV380 10 W），"
+            "并支持「自定义固件…」选择任意 .bin",
         ],
         "notes_en": [
             "Fix: in dual watch, a YSF channel showed P25 as its mode (a D-STAR one did too). The status strip, "
@@ -42,6 +44,8 @@ RELEASES = [
             "The record under such a channel is a DMR stand-in, and deriving the mode from it fell back to P25; "
             "the kind now picks the mode",
             "These channels also show no tone or width row in dual watch: their engine opens the squelch",
+            "Windows pack: the flasher carries all 10 radios of this release (including the MD-380 VHF and the "
+            "MD-UV380 10 W) and takes any .bin through \"Firmware file...\"",
         ],
     },
     {
