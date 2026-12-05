@@ -447,6 +447,16 @@ static const flow_t flows[] = {
 	{ "11 dual watch modes: NXDN call", "nxdn chkind:3,nxdn up down quick 7 tune:a", "fmrx",
 	  "dual=1 shows=NXDN_call hides=FM_signal hides=DMR_call", 0, false },
 #endif
+#if CONFIG_YSF
+	// A kinded channel's dual watch word is its kind's short name, as Home's mode word: a Fusion record keeps DMR in
+	// the stand-in record, and the mode shown must not come from there
+	{ "11 dual watch modes: Fusion channel", "c4fm chkind:3,ysf up down quick 7", "",
+	  "dual=1 sel=A shows=YSF hides=P25 hides=No_tone", 0, false },
+#endif
+#if CONFIG_DSTAR
+	{ "11 dual watch modes: D-STAR channel", "chkind:3,dstar up down quick 7", "",
+	  "dual=1 sel=A shows=DV hides=P25 hides=No_tone", 0, false },
+#endif
 	// Settings > Advanced > Hardware (last row): OK steps a choice without storing ("*"), holding OK stores it
 	{ "S hardware options open", "hwopt", "ok 7 up ok up ok", "screen=hwopt shows=Not_set", 6, false },
 	{ "S hardware option stepped, not stored", "hwopt ok 7 up ok up ok", "ok ok", "shows=V2*", 2, false },
