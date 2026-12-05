@@ -382,19 +382,24 @@ This repo: [hardware-dm1701.md](hardware-dm1701.md) (sections cited) and [codec-
 
 ## Voice prompts
 
-The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio, with Fusion and Voice FR on. Figures from
-this fork's board notes (boards/mduv380/config.mk, measured 2026-11-27, before the December changes; to be measured
-again):
+The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio, with Fusion, Voice FR, P25 and GPS on, built
+2026-12-05 with arm-none-eabi-gcc 13.3.rel1:
 
-| | RAM | Application region (720 KB, 737,280 B) |
+| Build | RAM (131,068 B) | Application region (737,280 B) |
 |---|---|---|
-| Standard build | 130,960 of 131,068 B: 108 B free | 705,264 B: about 31 KB free |
-| 1 bpp frame buffer (160 x 128) | -7,680 B | small |
-| GPS off (commit 7d4cccda8, later reverted for the standard build: 664,992 -> 623,300 B) | | about -41,700 B |
-| The player | about +2,400 B | +4-8 KB, estimated; the decoder is already in for Voice FR |
-| **Voice profile** | **about 5 KB free** | **about 60 KB free, to be measured** |
+| Standard | 130,936 B: 132 B free | 664,980 B: 72,300 B free |
+| `CONFIG_DISPLAY_MONO=y CONFIG_UI_COLOR=n` | 123,184 B: 7,884 B free | 663,568 B |
+| The same with `CONFIG_VOICE=y` (the voice area only, no player yet) | 123,184 B | 663,656 B |
 
-The panel is the ST7735 driven at 4 bpp today; the profile adds its 1-bit row writer. Two MBE decoders in one 20 ms
-block on the STM32F405 are unmeasured, so a prompt suspends Voice FR's decode until they are. The voice key at power-on
-is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before RadioFoundry runs.
+The largest thing in RAM is the 4 bpp frame buffer (10,240 B); at 1 bpp it is 2,560 B, shown white on black. GPS
+stays: flash has room for it.
 
+The voice pack's area (`voice_addr`, `voice_size` in boards/uv380_family/flash_uvf.c, board.toml `[flash.stub]
+voice`) is 0xC00000-0xDFFFFF in a voice build: the open-firmware area's top 2 MB, so `openfw_end` is 0xC00000 there
+and the DMR ID database keeps 11.5 MB. An English pack is about 1 MB. `rfoundry voice write` burns it through the stub.
+The board tooling reads the voice build's map, so the codeplug editor offers the ID database 11.5 MB on any build.
+
+The panel is the ST7735 driven at 4 bpp in the standard build; `st7735_write_rows_mono` writes the 1-bit rows. Two MBE
+decoders in one 20 ms block on the STM32F405 are unmeasured, so a prompt suspends Voice FR's decode until they are.
+The voice key at power-on is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before
+RadioFoundry runs.

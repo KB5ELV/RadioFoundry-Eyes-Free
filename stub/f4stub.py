@@ -1109,8 +1109,9 @@ def run(a, port, reopen, log=print):
             raise F4Error("no board or no %s row: --board and a board.toml [flash.stub] %s are needed" % (what, what))
         lo, hi = row
         if not a.write_font:
-            raise F4Error("give the file in --write-font (tools/%s --out-bin wrote it)"
-                          % ("pinyin_table.py" if what == "pinyin" else "cjkfont.py"))
+            raise F4Error("give the file in --write-font (tools/%s wrote it)"
+                          % {"pinyin": "pinyin_table.py --out-bin", "voice": "voicepack.py build"}.get(
+                              what, "cjkfont.py --out-bin"))
         data = open(a.write_font, "rb").read()
         if not data or len(data) % BLOCK or len(data) > hi - lo:
             raise F4Error("%s is %d bytes: the %s row 0x%X-0x%X holds a whole number of 4 KB sectors, up to %d"

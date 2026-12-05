@@ -275,6 +275,9 @@
 #ifndef CONFIG_LANG_DEFAULT_ZH
 #define CONFIG_LANG_DEFAULT_ZH		0
 #endif
+#ifndef CONFIG_VOICE
+#define CONFIG_VOICE			0
+#endif
 #ifndef CONFIG_DISPLAY_MONO
 #define CONFIG_DISPLAY_MONO		0
 #endif

@@ -3240,9 +3240,10 @@ def main(argv=None, raise_errors=False):
     ap.add_argument("--verify-q128", metavar="FILE", help="compare the data flash with FILE by CRC")
     ap.add_argument("--write-q128", metavar="FILE", help="STM32 radios: write FILE into the SPI flash from --q128-range's "
                     "start (default 0), changed 4 KB sectors only, each verified by CRC")
-    ap.add_argument("--font-row", choices=("font", "pinyin"), default="font", metavar="{font,pinyin}",
-                    help="with --write-font: the row to write (default font, the glyph bitmaps)")
-    ap.add_argument("--check-font", choices=("font", "pinyin"), metavar="{font,pinyin}",
+    ap.add_argument("--font-row", choices=("font", "pinyin", "voice"), default="font", metavar="{font,pinyin,voice}",
+                    help="with --write-font: the row to write (default font, the glyph bitmaps; voice: the voice "
+                         "pack, tools/voicepack.py)")
+    ap.add_argument("--check-font", choices=("font", "pinyin", "voice"), metavar="{font,pinyin,voice}",
                     help="STM32 radios: read the board's font (or pinyin) row back and compare it with --write-font's "
                          "file, writing nothing")
     ap.add_argument("--write-font", metavar="FILE", help="STM32 radios: write the CJK glyph bitmaps FILE (tools/cjkfont.py "

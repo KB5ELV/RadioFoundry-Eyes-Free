@@ -16,7 +16,9 @@ static const hal_flash_map_t map = {
 	.journal_addr = 0x019000u,	// 2 sectors
 	.openfw_eeprom = 0x000000u,
 	.openfw_flash = 0x020000u,
-	.openfw_end = 0xE00000u,
+	// With voice prompts the pack takes the open-firmware area's top 2 MB (an English pack is about 1 MB): the DMR ID
+	// database keeps 11.5 MB, room for the whole RadioID list (docs/spec/voice-prompts.md 3.3)
+	.openfw_end = CONFIG_VOICE ? 0xC00000u : 0xE00000u,
 	.calibration_addr = 0x010000u,
 	.calibration_size = 0x200u,
 	.native_addr = 0xE00000u,
@@ -25,6 +27,8 @@ static const hal_flash_map_t map = {
 	.staging_size = CONFIG_SATELLITE_TLE ? 0x03D000u : 0x040000u,
 	.satellite_addr = CONFIG_SATELLITE_TLE ? 0xF3D000u : 0u,
 	.satellite_size = CONFIG_SATELLITE_TLE ? 0x003000u : 0u,
+	.voice_addr = CONFIG_VOICE ? 0xC00000u : 0u,
+	.voice_size = CONFIG_VOICE ? 0x200000u : 0u,
 };
 
 static const stm32_spi_flash_cfg_t cfg = {

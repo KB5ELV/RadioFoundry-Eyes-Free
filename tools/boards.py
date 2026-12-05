@@ -85,7 +85,7 @@ RFOUNDRY_JSON = "tools/rfoundry/rfoundry/registry.json"	# the flashing tools' vi
 # (docs/spec/cps-fast.md)
 FLASH_MAP_FIELDS = ("settings_addr", "settings_size", "journal_addr", "openfw_eeprom", "openfw_flash", "openfw_end",
                     "calibration_addr", "calibration_size", "native_addr", "native_size", "staging_addr", "staging_size",
-                    "satellite_addr", "satellite_size")
+                    "satellite_addr", "satellite_size", "voice_addr", "voice_size")
 OPENFW_FLASH_OFFSET = 0x20000
 APP_SLOT = "app+slot"		# [flash] sectors: one sector for the application, one for the codec slot (no geometry)
 NAND_DRIVER = "drivers/flash/spi_nand"	# in BOARD_DIRS: the board's data memory is SPI NAND (the stub's nand flag)
@@ -243,6 +243,9 @@ BOARD_SCHEMA = {
                       # the pinyin tables' row (CONFIG_PINYIN_ADDR), tools/pinyin_table.py --out-bin
                       "pinyin": _opt(int),
                       "pinyin_size": _opt(int),
+                      # the voice pack's row (CONFIG_VOICE): the flash map's voice area, tools/voicepack.py build
+                      "voice": _opt(int),
+                      "voice_size": _opt(int),
                       # where the factory calibration is, for a backup: in a data flash, the 4 KB page of the stock
                       # codeplug area [0, area) whose last byte is page_id; on a radio whose data memory is a NAND,
                       # the 4 KB sectors of the program flash (progmem) and the NAND (nand) that each hold a copy
@@ -786,6 +789,8 @@ class Board:
             out["font"] = [s["font"], s["font"] + s.get("font_size", 0)]
             if "pinyin" in s:
                 out["pinyin"] = [s["pinyin"], s["pinyin"] + s.get("pinyin_size", 0)]
+        if "voice" in s:
+            out["voice"] = [s["voice"], s["voice"] + s.get("voice_size", 0)]
         return out
 
     def map_areas(self):
@@ -803,7 +808,8 @@ class Board:
                             ("calibration", m.get("calibration_addr", 0), m.get("calibration_size", 0)),
                             ("native codeplug", m.get("native_addr", 0), m.get("native_size", 0)),
                             ("staging", m.get("staging_addr", 0), m.get("staging_size", 0)),
-                            ("satellite data", m.get("satellite_addr", 0), m.get("satellite_size", 0))):
+                            ("satellite data", m.get("satellite_addr", 0), m.get("satellite_size", 0)),
+                            ("voice pack", m.get("voice_addr", 0), m.get("voice_size", 0))):
             if n > 0:
                 out.append((lo, lo + n, name))
         return out
@@ -1397,6 +1403,20 @@ def check(root=ROOT):
                                                    [p for p in b.protect if p["mem"] == "data"], b.write_floor,
                                                    stub["pinyin_size"]):
                         bad("flash.stub pinyin 0x%X: %s" % (pn, why))
+                vn = stub.get("voice")
+                if ("voice_size" in stub) != (vn is not None):
+                    bad("flash.stub voice and voice_size go together (the voice pack's row)")
+                if vn is not None and "voice_size" in stub:
+                    # The row is the flash map's voice area, nothing else: the firmware reads the pack there
+                    va = [a for a in b.map_areas() if a[2] == "voice pack"]
+                    if not va or (va[0][0], va[0][1]) != (vn, vn + stub["voice_size"]):
+                        bad("flash.stub voice 0x%X-0x%X is not the flash map's voice area (voice_addr, voice_size)"
+                            % (vn, vn + stub["voice_size"]))
+                    for why in write_test_problems(vn, b.nand, b.data["flash"]["backup"]["spi_size"],
+                                                   [a for a in b.map_areas() if a[2] != "voice pack"],
+                                                   [p for p in b.protect if p["mem"] == "data"], b.write_floor,
+                                                   stub["voice_size"]):
+                        bad("flash.stub voice 0x%X: %s" % (vn, why))
                 cal = stub.get("calibration")
                 if cal is not None and set(cal) not in ({"area", "page_id"}, {"data"}, {"progmem", "nand", "magic"}):
                     bad("flash.stub calibration is {area, page_id} or {data} (a data flash) or {progmem, nand, magic} (a NAND)")
