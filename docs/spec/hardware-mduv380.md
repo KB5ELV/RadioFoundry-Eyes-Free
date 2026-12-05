@@ -379,3 +379,22 @@ This repo: [hardware-dm1701.md](hardware-dm1701.md) (sections cited) and [codec-
 ## Receive past the rated bands
 
 134-136, 200-260 and 480-520 MHz: the AT1846S data sheet. Receive only, FM, off by default ([radio-features.md](radio-features.md) 6.2). Not measured on the radio.
+
+## Voice prompts
+
+The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio, with Fusion and Voice FR on. Figures from
+this fork's board notes (boards/mduv380/config.mk, measured 2026-11-27, before the December changes; to be measured
+again):
+
+| | RAM | Application region (720 KB, 737,280 B) |
+|---|---|---|
+| Standard build | 130,960 of 131,068 B: 108 B free | 705,264 B: about 31 KB free |
+| 1 bpp frame buffer (160 x 128) | -7,680 B | small |
+| GPS off (commit 7d4cccda8, later reverted for the standard build: 664,992 -> 623,300 B) | | about -41,700 B |
+| The player | about +2,400 B | +4-8 KB, estimated; the decoder is already in for Voice FR |
+| **Voice profile** | **about 5 KB free** | **about 60 KB free, to be measured** |
+
+The panel is the ST7735 driven at 4 bpp today; the profile adds its 1-bit row writer. Two MBE decoders in one 20 ms
+block on the STM32F405 are unmeasured, so a prompt suspends Voice FR's decode until they are. The voice key at power-on
+is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before RadioFoundry runs.
+

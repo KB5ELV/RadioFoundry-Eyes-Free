@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+#
+# How English voice prompts say what the screen writes (docs/spec/voice-prompts.md 7, step 2). One rule a line:
+#     WRITTEN = spoken
+# WRITTEN is matched as a whole word, case sensitive, wherever it appears in a prompt's text. The longest match wins.
+# Add a line when a voice reads a term wrong; tools/voicepack.py audition --say lets you hear the fix at once.
+
+# Modes and digital voice
+DMR = D M R
+FM = F M
+AM = A M
+NFM = narrow F M
+WFM = wide F M
+USB = U S B
+LSB = L S B
+CW = C W
+P25 = P twenty five
+NXDN = N X D N
+YSF = Y S F
+C4FM = C four F M
+DN = D N
+VW = voice wide
+D-STAR = D star
+DSTAR = D star
+M17 = M seventeen
+APRS = A P R S
+AFSK = A F S K
+GPS = G P S
+DTMF = D T M F
+CTCSS = C T C S S
+DCS = D C S
+CDCSS = C D C S S
+CC = color code
+TS = timeslot
+TG = talkgroup
+TG/ID = talkgroup or I D
+ID = I D
+RX = receive
+TX = transmit
+Rx = receive
+Tx = transmit
+PTT = push to talk
+VFO = V F O
+VOX = vox
+SQL = squelch
+RSSI = R S S I
+BER = bit error rate
+SFR = single frequency repeater
+DMO = direct mode
+TOT = time out timer
+RF = R F
+USB-C = U S B C
+CPS = C P S
+LED = L E D
+LCD = L C D
+UI = U I
+SMS = text message
+QSO = Q S O
+OK = okay
+
+# Units
+MHz = megahertz
+kHz = kilohertz
+Hz = hertz
+dB = decibels
+dBm = D B M
+mW = milliwatts
+W = watts
+V = volts
+mA = milliamps
+mAh = milliamp hours
+ms = milliseconds
+km = kilometers
+mi = miles
+% = percent

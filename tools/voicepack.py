@@ -1,0 +1,529 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+"""Voice prompt clips for the radio (docs/spec/voice-prompts.md 7): pick a voice by ear, then build the pack.
+
+    tools/voicepack.py audition                     a few sample prompts in several Kokoro voices, each through the
+                                                    radio's own vocoder, one WAV per voice in voice-audition/; each
+                                                    file starts with the voice saying its own name
+    tools/voicepack.py audition --voices am_michael,bf_emma --phrases my_phrases.txt
+    tools/voicepack.py audition --clean             also write each voice before the vocoder, to hear what it costs
+    tools/voicepack.py build --voice am_michael     every menu string and the vocabulary, as voice-en.rfvp: the file
+                                                    `rfoundry voice write` puts on the radio
+    tools/voicepack.py build --lang es              the Spanish pack, from core/ui/lang/es.po
+    tools/voicepack.py build --audition out/        also every entry as the radio will play it, one WAV each
+    tools/voicepack.py check voice-en.rfvp --say Settings --say "Power high"
+                                                    read a pack back as the radio will, and write those entries as
+                                                    WAVs to listen to
+    tools/voicepack.py build --recorded mine/       a WAV in mine/ named like an entry's key (spaces as _) replaces
+                                                    the synthesized one: a recorded voice, one clip at a time
+
+Engines (--engine):
+    kokoro      default. pip install kokoro soundfile (Apache 2.0 code and weights). The first run downloads the model.
+    espeak      espeak-ng on the PATH. Robotic, but quick to install, for trying the tools.
+    cmd         any command: --tts 'piper -m en_US-hfc_male-medium.onnx -f {out}' reads the text on stdin and writes
+                the WAV {out}; {text} in the command is replaced by the text too. A voice's license must allow the pack
+                to be redistributed before CI ships it (7.1).
+
+Needs Python 3.9+, numpy, and a C compiler (cc, gcc or clang) to build tools/voice/imbe_tool from core/mbe, which this
+does by itself the first time.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+import zlib
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+VOICE_DIR = ROOT / "tools" / "voice"
+LANG_DIR = ROOT / "core" / "ui" / "lang"
+BUILD_DIR = ROOT / "build" / "voice"
+
+RATE = 8000
+FRAME = 160			# samples per vocoder frame, 20 ms
+FRAME_BYTES = 11
+MAX_FRAMES = 4095		# an entry's frame count is 12 bits: 81.9 s
+PAD_S = 0.060			# silence kept at each end of an entry
+TARGET_RMS = 0.10		# the speech level of every entry, -20 dBFS
+BAND = (300.0, 3400.0)
+
+# Kokoro's language codes and a voice to start from, by the firmware's language code
+KOKORO_LANG = {"en": "a", "en-gb": "b", "es": "e", "fr": "f", "it": "i", "pt": "p", "hi": "h", "ja": "j", "zh": "z"}
+KOKORO_DEFAULT = {"en": "af_heart", "en-gb": "bf_emma", "es": "ef_dora", "fr": "ff_siwis", "it": "if_sara",
+		  "pt": "pf_dora", "hi": "hf_alpha", "ja": "jf_alpha", "zh": "zf_xiaobei"}
+# Voices worth comparing first in English: women's and men's, US and UK. --voices picks any others
+AUDITION_EN = ["af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george"]
+
+AUDITION_PHRASES_EN = [
+	"Voice prompts, menus",
+	"Settings",
+	"Sound",
+	"Zone Local. Channel 3, Houston repeater",
+	"DMR, talkgroup 3100, timeslot 2, color code 1",
+	"four four four point nine two five",
+	"plus five megahertz",
+	"FM, CTCSS tone one zero three point five",
+	"Power high",
+	"Battery 72 percent",
+	"Kilo Bravo Five Echo Lima Victor",
+	"Scan on",
+	"Saved",
+]
+
+# ---- text -----------------------------------------------------------------------------------------------------------
+
+
+def normalize(text):
+	"""The key the firmware looks a text up by (3.1): lower case, spaces collapsed, trailing : ... > . removed."""
+	t = " ".join(text.split()).lower()
+	t = re.sub(r"[\s:.>…]+$", "", t)
+	return t
+
+
+def fnv1a(text):
+	h = 0x811C9DC5
+	for b in text.encode("utf-8"):
+		h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
+	return h
+
+
+def read_po(path):
+	"""(msgid, msgstr) pairs of a gettext catalog; the header entry and obsolete entries are left out."""
+	pairs, cur, field = [], {}, None
+
+	def unq(s):
+		return bytes(s[1:-1], "utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8")
+
+	def flush():
+		if cur.get("msgid"):
+			pairs.append((cur["msgid"], cur.get("msgstr", "")))
+		cur.clear()
+
+	for line in path.read_text(encoding="utf-8").splitlines():
+		line = line.strip()
+		if not line or line.startswith("#"):
+			if not line:
+				flush()
+			continue
+		m = re.match(r'^(msgctxt|msgid|msgstr)\s+(".*")$', line)
+		if m:
+			if m.group(1) == "msgctxt" or (m.group(1) == "msgid" and "msgid" in cur):
+				flush()
+			field = m.group(1)
+			cur[field] = unq(m.group(2))
+		elif line.startswith('"') and field:
+			cur[field] = cur.get(field, "") + unq(line)
+	flush()
+	return pairs
+
+
+def read_say(lang):
+	path = VOICE_DIR / f"say.{lang}.txt"
+	rules = []
+	if path.exists():
+		for line in path.read_text(encoding="utf-8").splitlines():
+			line = line.split("#", 1)[0].strip() if not line.lstrip().startswith("#") else ""
+			if "=" in line:
+				w, s = line.split("=", 1)
+				rules.append((w.strip(), s.strip()))
+	rules.sort(key=lambda r: -len(r[0]))
+	return rules
+
+
+def apply_say(text, rules):
+	"""Every rule in one pass, longest first, so a rule's output is never rewritten by another (C W stays C W)."""
+	if not rules:
+		return text
+	table = dict(rules)
+	pat = r"(?<![\w-])(" + "|".join(re.escape(w) for w, _ in rules) + r")(?![\w-])"
+	return re.sub(pat, lambda m: table[m.group(1)], text)
+
+
+def read_vocab(path):
+	out = []
+	for line in path.read_text(encoding="utf-8").splitlines():
+		line = line.strip()
+		if not line or line.startswith("#"):
+			continue
+		key, _, spoken = line.partition("|")
+		out.append((key.strip(), spoken.strip() or key.strip()))
+	return out
+
+
+def alternates(text):
+	"""A text alternate {a|b|c} (docs/dev/translating.md): the radio shows the first choice that fits, the same choice
+	for every group of the string. Every version the screen can show, fullest first."""
+	grp = r"\{([^{}]*\|[^{}]*)\}"
+	groups = re.findall(grp, text)
+	if not groups:
+		return [text]
+	out = []
+	for i in range(max(g.count("|") + 1 for g in groups)):
+		v = re.sub(grp, lambda m: m.group(1).split("|")[min(i, m.group(1).count("|"))], text)
+		if v not in out:
+			out.append(v)
+	return out
+
+
+def collect(lang, words=None):
+	"""Every entry the pack carries, as (keys, spoken text): the menu strings, with say.<lang>.txt applied, and the
+	vocabulary, whose spoken forms are used as written. A string with text alternates has a key for each version the
+	screen can show, all spoken as the fullest. English comes from a catalog's msgids, which are the source's English."""
+	rules = read_say(lang.split("-")[0])
+	po = LANG_DIR / f"{'es' if lang.startswith('en') else lang}.po"
+	if not po.exists():
+		sys.exit(f"no catalog {po}")
+	texts = []
+	for msgid, msgstr in read_po(po):
+		shown = msgid if lang.startswith("en") else (msgstr or msgid)
+		for piece in shown.split("%"):	# a format string: each fixed piece is an entry
+			if not re.search(r"[A-Za-zÀ-￿]", re.sub(r"\{[a-z_]+\}", "", piece)):
+				continue
+			versions = alternates(piece)
+			texts.append((versions, apply_say(versions[0].strip(" :>.…"), rules)))
+	base = lang.split("-")[0]
+	for path in [VOICE_DIR / f"vocab.{base}.txt"] + ([Path(words)] if words else []):
+		if path.exists():
+			texts += [([k], s) for k, s in read_vocab(path)]
+		elif path.name.startswith("vocab."):
+			print(f"note: no {path.name}: numbers and letters will be missing", file=sys.stderr)
+	entries, seen = [], {}
+	for shown, spoken in texts:
+		keys = []
+		for key in dict.fromkeys(normalize(t) for t in shown):
+			if not key:
+				continue
+			h = fnv1a(key)
+			if h in seen:
+				if seen[h] != key:
+					sys.exit(f"hash collision: {seen[h]!r} and {key!r}")
+				continue
+			seen[h] = key
+			keys.append(key)
+		if keys:
+			entries.append((keys, spoken))
+	return entries
+
+# ---- audio ----------------------------------------------------------------------------------------------------------
+
+
+def read_wav(path):
+	with wave.open(str(path), "rb") as w:
+		ch, width, sr, n = w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()
+		raw = w.readframes(n)
+	if width == 1:
+		x = (np.frombuffer(raw, np.uint8).astype(np.float64) - 128) / 128
+	elif width == 2:
+		x = np.frombuffer(raw, "<i2").astype(np.float64) / 32768
+	elif width == 3:
+		b = np.frombuffer(raw, np.uint8).reshape(-1, 3).astype(np.int32)
+		x = ((b[:, 0] | b[:, 1] << 8 | b[:, 2] << 16) << 8 >> 8).astype(np.float64) / 8388608
+	else:
+		x = np.frombuffer(raw, "<i4").astype(np.float64) / 2147483648
+	return x.reshape(-1, ch).mean(axis=1), sr
+
+
+def write_wav(path, x, sr=RATE):
+	pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2")
+	with wave.open(str(path), "wb") as w:
+		w.setnchannels(1)
+		w.setsampwidth(2)
+		w.setframerate(sr)
+		w.writeframes(pcm.tobytes())
+
+
+def to_8k(x, sr):
+	"""Resample to 8 kHz and band-limit to the radio's 300-3400 Hz in one FFT, with soft band edges."""
+	pad = int(0.1 * sr)
+	x = np.concatenate([np.zeros(pad), x, np.zeros(pad)])
+	n_out = int(round(len(x) * RATE / sr))
+	X = np.fft.rfft(x)
+	Y = np.zeros(n_out // 2 + 1, complex)
+	k = min(len(X), len(Y))
+	Y[:k] = X[:k]
+	f = np.arange(len(Y)) * RATE / n_out
+	lo = np.clip((f - BAND[0] + 100) / 200, 0, 1)		# 200-400 Hz ramp up
+	hi = np.clip((BAND[1] + 200 - f) / 400, 0, 1)		# 3200-3600 Hz ramp down
+	y = np.fft.irfft(Y * lo * hi, n_out) * (n_out / len(x))
+	p = int(round(pad * RATE / sr))
+	return y[p:len(y) - p]
+
+
+def trim_and_level(x):
+	"""Silence trimmed to PAD_S at each end, and the speech brought to TARGET_RMS."""
+	win = RATE // 100
+	n = len(x) // win
+	if n == 0:
+		return x
+	rms = np.sqrt((x[:n * win].reshape(n, win) ** 2).mean(axis=1))
+	thr = max(rms.max() * 10 ** (-40 / 20), 1e-4)
+	act = np.nonzero(rms > thr)[0]
+	if len(act) == 0:
+		return np.zeros(0)
+	a = max(act[0] * win - int(PAD_S * RATE), 0)
+	b = min((act[-1] + 1) * win + int(PAD_S * RATE), len(x))
+	speech = rms[act]
+	gain = TARGET_RMS / max(np.sqrt((speech ** 2).mean()), 1e-6)
+	y = x[a:b] * gain
+	peak = np.abs(y).max()
+	return y * (0.95 / peak) if peak > 0.95 else y
+
+# ---- the vocoder ----------------------------------------------------------------------------------------------------
+
+
+def imbe_tool():
+	exe = BUILD_DIR / ("imbe_tool.exe" if os.name == "nt" else "imbe_tool")
+	# the full-rate codec only, as tests/host/Makefile builds it: imbe*.c and the MBE core (mbe_*.c), not mbe2400*.c
+	mbe = ROOT / "core" / "mbe"
+	srcs = [VOICE_DIR / "imbe_tool.c"] + sorted(mbe.glob("imbe*.c")) + sorted(mbe.glob("mbe_*.c"))
+	if exe.exists() and exe.stat().st_mtime >= max(s.stat().st_mtime for s in srcs):
+		return exe
+	cc = os.environ.get("CC") or next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)
+	if not cc:
+		sys.exit("need a C compiler (cc, gcc or clang) to build the vocoder from core/mbe")
+	BUILD_DIR.mkdir(parents=True, exist_ok=True)
+	cmd = [cc, "-O2", "-I", str(ROOT / "core" / "mbe"), "-I", str(ROOT / "core"), "-o", str(exe)] + \
+		[str(s) for s in srcs] + ["-lm"]
+	r = subprocess.run(cmd, capture_output=True, text=True)
+	if r.returncode:
+		sys.exit("building the vocoder failed:\n" + r.stderr)
+	return exe
+
+
+def encode(x):
+	pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2").tobytes()
+	return subprocess.run([str(imbe_tool()), "enc"], input=pcm, capture_output=True, check=True).stdout
+
+
+def decode(frames):
+	out = subprocess.run([str(imbe_tool()), "dec"], input=frames, capture_output=True, check=True).stdout
+	return np.frombuffer(out, "<i2").astype(np.float64) / 32768
+
+# ---- engines --------------------------------------------------------------------------------------------------------
+
+
+class Engine:
+	def __init__(self, args, lang):
+		self.args, self.lang, self.kokoro = args, lang, {}
+
+	def say(self, text, voice):
+		"""Speech as (samples, rate), or None."""
+		e = self.args.engine
+		if e == "kokoro":
+			return self._kokoro(text, voice)
+		with tempfile.TemporaryDirectory() as d:
+			out = Path(d) / "out.wav"
+			if e == "espeak":
+				exe = shutil.which("espeak-ng") or shutil.which("espeak")
+				if not exe:
+					sys.exit("espeak-ng is not on the PATH")
+				cmd = [exe, "-v", voice or self.lang, "-w", str(out), text]
+				r = subprocess.run(cmd, capture_output=True)
+			else:
+				if not self.args.tts:
+					sys.exit("--engine cmd needs --tts 'command ... {out}'")
+				cmd = self.args.tts.replace("{out}", str(out)).replace("{text}", text.replace("'", ""))
+				r = subprocess.run(cmd, shell=True, input=text.encode("utf-8"), capture_output=True)
+			if r.returncode or not out.exists():
+				print(f"  failed: {text!r}: {r.stderr.decode(errors='replace').strip()[:200]}", file=sys.stderr)
+				return None
+			return read_wav(out)
+
+	def _kokoro(self, text, voice):
+		code = KOKORO_LANG.get(self.lang) or KOKORO_LANG.get(self.lang.split("-")[0])
+		if not code:
+			sys.exit(f"Kokoro has no language {self.lang}")
+		if code not in self.kokoro:
+			try:
+				from kokoro import KPipeline
+			except ImportError:
+				sys.exit("Kokoro isn't installed: pip install kokoro soundfile (or --engine espeak / cmd)")
+			self.kokoro[code] = KPipeline(lang_code=code)
+		parts = [np.asarray(a, dtype=np.float64) for _, _, a in self.kokoro[code](text, voice=voice, speed=self.args.speed)]
+		return (np.concatenate(parts), 24000) if parts else None
+
+
+def clip(engine, spoken, voice):
+	r = engine.say(spoken, voice)
+	if r is None:
+		return None
+	return trim_and_level(to_8k(*r))
+
+# ---- commands -------------------------------------------------------------------------------------------------------
+
+
+def cmd_audition(args):
+	lang = args.lang
+	rules = read_say(lang.split("-")[0])
+	if args.voices:
+		voices = args.voices.split(",")
+	elif args.engine == "kokoro":
+		voices = AUDITION_EN if lang.startswith("en") else [KOKORO_DEFAULT.get(lang, "")]
+	else:
+		voices = [args.voice or ""]
+	phrases = AUDITION_PHRASES_EN
+	if args.phrases:
+		phrases = [l.strip() for l in Path(args.phrases).read_text(encoding="utf-8").splitlines() if l.strip()]
+	out = Path(args.out)
+	out.mkdir(parents=True, exist_ok=True)
+	engine = Engine(args, lang)
+	gap = np.zeros(int(0.4 * RATE))
+	for v in voices:
+		name = v or args.engine
+		print(f"{name}:")
+		radio, clean = [], []
+		intro = "Voice " + name.replace("_", " ")
+		for text in [intro] + phrases:
+			x = clip(engine, apply_say(text, rules), v)
+			if x is None:
+				continue
+			frames = encode(x)
+			radio += [decode(frames), gap]
+			clean += [x, gap]
+			print(f"  {len(frames) // FRAME_BYTES * 20 / 1000:4.1f} s  {text}")
+		if not radio:
+			print("  nothing came out: is the voice name right?", file=sys.stderr)
+			continue
+		write_wav(out / f"{name}.wav", np.concatenate(radio))
+		if args.clean:
+			write_wav(out / f"{name}-clean.wav", np.concatenate(clean))
+	print(f"in {out.resolve()}")
+
+
+def write_pack(path, lang, entries, phonetic):
+	"""The pack image (3.2), little endian: header, index sorted by hash, frames. entries: (hashes, frames); every hash
+	of an entry points at the same frames. An index word: bits 0-19 the first frame's number, bits 20-31 the count."""
+	data, index, at = bytearray(), [], 0
+	for hashes, frames in entries:
+		n = len(frames) // FRAME_BYTES
+		index += [(h, at | n << 20) for h in hashes]
+		data += frames
+		at += n
+	if at >= 1 << 20:
+		sys.exit("pack too large: over 1,048,575 frames")
+	index.sort()
+	body = b"".join(struct.pack("<II", h, w) for h, w in index) + bytes(data)
+	header = b"RFVP" + struct.pack("<HH", 1, len(index)) + lang.encode("ascii")[:8].ljust(8, b"\0") + \
+		struct.pack("<II", 1 if phonetic else 0, zlib.crc32(body))
+	Path(path).write_bytes(header + body)
+	return len(header) + len(body), len(index)
+
+
+def cmd_build(args):
+	lang = args.lang
+	voice = args.voice or (KOKORO_DEFAULT.get(lang) if args.engine == "kokoro" else "")
+	entries = collect(lang, args.words)
+	if args.limit:
+		entries = entries[:args.limit]
+	engine = Engine(args, lang)
+	rec = Path(args.recorded) if args.recorded else None
+	aud = Path(args.audition) if args.audition else None
+	if aud:
+		aud.mkdir(parents=True, exist_ok=True)
+	packed, failed, long_, secs, recorded = [], [], [], 0.0, 0
+	for i, (keys, spoken) in enumerate(entries, 1):
+		key = keys[0]
+		fname = re.sub(r"[^\w-]+", "_", key).strip("_")[:80] or f"entry{i}"
+		x = None
+		if rec and (rec / f"{fname}.wav").exists():
+			x = trim_and_level(to_8k(*read_wav(rec / f"{fname}.wav")))
+			recorded += 1
+		if x is None:
+			x = clip(engine, spoken, voice)
+		if x is None or len(x) == 0:
+			failed.append(key)
+			continue
+		frames = encode(x)
+		if len(frames) // FRAME_BYTES > MAX_FRAMES:
+			long_.append(key)
+			continue
+		packed.append(([fnv1a(k) for k in keys], frames))
+		secs += len(frames) // FRAME_BYTES * 0.02
+		if aud:
+			write_wav(aud / f"{fname}.wav", decode(frames))
+		if i % 50 == 0 or i == len(entries):
+			print(f"{i}/{len(entries)}", file=sys.stderr)
+	out = args.out or f"voice-{lang}.rfvp"
+	size, nkeys = write_pack(out, lang, packed, phonetic=any(k[0] == "bravo" for k, _ in entries))
+	print(f"{out}: {len(packed)} recordings under {nkeys} keys, {secs:.0f} s of speech, {size / 1024:.0f} KB"
+	      + (f", {recorded} recorded" if recorded else ""))
+	if failed:
+		print(f"not spoken ({len(failed)}): " + ", ".join(failed[:20]) + (" ..." if len(failed) > 20 else ""))
+	if long_:
+		print(f"over 81.9 s, left out ({len(long_)}): " + ", ".join(long_[:20]))
+
+
+def cmd_check(args):
+	"""Read a pack back as the radio does: header, CRC, a binary search by hash; --say writes an entry's audio."""
+	b = Path(args.pack).read_bytes()
+	if len(b) < 24 or b[:4] != b"RFVP":
+		sys.exit("not a voice pack")
+	ver, n = struct.unpack_from("<HH", b, 4)
+	lang = b[8:16].rstrip(b"\0").decode("ascii")
+	flags, crc = struct.unpack_from("<II", b, 16)
+	ok = zlib.crc32(b[24:]) == crc
+	data = 24 + 8 * n
+	frames = (len(b) - data) // FRAME_BYTES
+	print(f"version {ver}, language {lang}, {n} keys, {frames * 0.02:.0f} s of speech, {len(b) / 1024:.0f} KB, "
+	      f"phonetic {'yes' if flags & 1 else 'no'}, CRC {'OK' if ok else 'BAD'}")
+	if not ok:
+		sys.exit(1)
+	for text in args.say or []:
+		h, lo, hi = fnv1a(normalize(text)), 0, n - 1
+		while lo <= hi:
+			mid = (lo + hi) // 2
+			mh, w = struct.unpack_from("<II", b, 24 + 8 * mid)
+			if mh == h:
+				break
+			lo, hi = (mid + 1, hi) if mh < h else (lo, mid - 1)
+		else:
+			print(f"  {text!r}: not in the pack (the radio would spell it or use the vocabulary)")
+			continue
+		first, count = w & 0xFFFFF, w >> 20
+		raw = b[data + first * FRAME_BYTES:data + (first + count) * FRAME_BYTES]
+		out = Path(args.out or ".") / (re.sub(r"[^\w-]+", "_", normalize(text)).strip("_") + ".wav")
+		out.parent.mkdir(parents=True, exist_ok=True)
+		write_wav(out, decode(raw))
+		print(f"  {text!r}: {count * 0.02:.2f} s -> {out}")
+
+
+def main():
+	ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+	sub = ap.add_subparsers(dest="cmd", required=True)
+	for name in ("audition", "build"):
+		p = sub.add_parser(name)
+		p.add_argument("--lang", default="en", help="the firmware's language code: en, en-gb, es, fr, it, zh")
+		p.add_argument("--engine", default="kokoro", choices=["kokoro", "espeak", "cmd"])
+		p.add_argument("--tts", help="for --engine cmd: a command that writes the WAV {out}; the text is on stdin")
+		p.add_argument("--voice", help="the engine's voice name")
+		p.add_argument("--speed", type=float, default=1.0, help="Kokoro's speaking rate, 1.0 normal")
+	a = sub.choices["audition"]
+	a.add_argument("--voices", help="comma-separated voices to compare")
+	a.add_argument("--phrases", help="a text file, one phrase a line, instead of the built-in samples")
+	a.add_argument("--clean", action="store_true", help="also write each voice before the vocoder")
+	a.add_argument("--out", default="voice-audition")
+	b = sub.choices["build"]
+	b.add_argument("--out", help="the pack file (default voice-<lang>.rfvp)")
+	b.add_argument("--words", help="a file of extra words to carry whole (place names, club names), vocab format")
+	b.add_argument("--recorded", help="a directory of recorded WAVs that replace synthesized entries")
+	b.add_argument("--audition", help="also write every entry, as the radio plays it, to this directory")
+	b.add_argument("--limit", type=int, help="only the first N entries: a quick trial")
+	c = sub.add_parser("check")
+	c.add_argument("pack")
+	c.add_argument("--say", action="append", help="a text to look up and write as a WAV; give it more than once")
+	c.add_argument("--out", help="where the WAVs go (default here)")
+	args = ap.parse_args()
+	{"audition": cmd_audition, "build": cmd_build, "check": cmd_check}[args.cmd](args)
+
+
+if __name__ == "__main__":
+	main()

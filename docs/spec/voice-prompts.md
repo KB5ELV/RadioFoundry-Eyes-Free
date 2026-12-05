@@ -1,0 +1,359 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 The RadioFoundry Authors -->
+
+# Voice prompts
+
+Status: proposal, 2026-12-04. The firmware side isn't written yet; the pack tools (section 7) are. Today the firmware
+has only placeholders: `UI_SET_VOICE_PROMPTS` (a dimmed toggle in Settings > Sound), the Actions row "Speak status"
+(`A_SPEAK`) and long USER_3 on Home. All three show the toast "Voice prompts: not in this build".
+
+## 1. Goals
+
+| Goal | What the operator hears |
+|---|---|
+| Menus | On entering a screen: its title, then the focused row. On moving the focus: the row's label and value. On changing a value: the new value |
+| Status on demand | One key (long USER_3, and Actions > Speak status) reads the current operating parameters (section 6) |
+| Events | Optional: channel, zone and talk target changes, scan stopping on a signal, low battery, a call's caller after the call ends |
+| Radios without a display | A radio with no display becomes usable without a programming cable for everything the keys can reach |
+
+Non-goals: text-to-speech on the radio, and speaking free text typed by other people (messages). Messages can be
+spelled on request.
+
+## 2. The codec: full-rate MBE, already in the tree
+
+Prompts are stored as full-rate MBE frames (TIA-102.BABA, 88 bits = 11 bytes per 20 ms) and decoded by `core/mbe`, the
+decoder P25 already uses on `main` (`CONFIG_IMBE` follows `CONFIG_P25`). Fusion's Voice FR uses it too, in the
+experimental Fusion pull requests (#999, #1358), which aren't merged yet.
+
+| Option | Bytes / s | Codec on the radio | Verdict |
+|---|---|---|---|
+| Full-rate MBE (`core/mbe`) | 550 | already built with `CONFIG_P25` (default on with DMR); ISC and MIT | **Use this** |
+| AMBE+2 (the OpenGD77 voice prompt file, open-firmware-cps.md 7.6) | 450 | the stock codec, which releases don't ship; making the files needs an AMBE encoder | Rejected as the native format (section 9) |
+| IMA ADPCM, 8 kHz | 4,000 | ~1 KB of new code | 7x the flash; no better on a radio speaker |
+| 16-bit PCM | 16,000 | none | Far too large |
+| eSpeak-class synthesis on the radio | 0 | ~200 KB+ code and a voice, GPL | Doesn't fit, and is GPL |
+
+Why it fits:
+
+- **No proprietary codec.** It plays on a radio with no stock codec loaded, and an FM-only build can carry it.
+- **The encoder is in the tree too** (`core/mbe/imbe_enc.c`), so the host tool builds packs from any WAV with no
+  outside codec.
+- **CPU.** The Fusion work (ysf-modem.md 4.3 in its pull requests, not on `main` yet) measured the decoder on the
+  CK803S at 8.7 % of 168 MHz on average and 3.8 ms for the worst frame of a 20 ms block. The Cortex-M4 radios have a
+  32 x 32 -> 64 multiply and should do better (to be measured).
+- **Code size.** Close to zero wherever `CONFIG_IMBE` is already on. A build without P25 (or, once merged, Voice FR)
+  pulls in `core/mbe`, about 16 KB.
+
+## 3. The voice pack
+
+A pack is a separate image written to the data flash, as the CJK font is (`rfoundry font`). It is not part of the
+firmware image, so one firmware serves every language and voice.
+
+### 3.1 Keyed by text, not by string index
+
+A `tr_id_t` is an index in a translated build and the English text itself in an English-only build
+(i18n.h). Its number also changes whenever the catalog changes. So a pack is keyed by a 32-bit FNV-1a hash of the
+**normalized text it speaks**: lower case, spaces collapsed, trailing `:` `…` `>` and `.` removed, font alternates
+removed.
+
+What that gets us:
+
+- The menu hook (section 5) needs only the strings a row shows, not the `tr_id_t` behind them. No screen needs a
+  change.
+- A pack keeps working across firmware versions. A string that changed is no longer found and falls back to spelling
+  (section 4).
+- A language pack is keyed by its own translated texts (from `core/ui/lang/<lang>.po`). The radio looks up whatever it
+  shows, in whatever language it shows it.
+
+### 3.2 Layout
+
+| Offset | Size | Content |
+|---|---|---|
+| 0 | 4 | Magic `RFVP` |
+| 4 | 2 | Format version (1) |
+| 6 | 2 | Key count N |
+| 8 | 8 | Language tag, ASCII, zero-padded (`en`, `es`, `zh`) |
+| 16 | 4 | Flags: bit 0 the pack has the phonetic alphabet |
+| 20 | 4 | CRC-32 (zlib's) of everything after the header |
+| 24 | 8 x N | Index, sorted by hash: hash (u32), then a u32 whose bits 0-19 are the first frame's number from the data start and bits 20-31 the frame count (max 4,095 = 81.9 s) |
+| 24 + 8N | 11 x F | The frames, 11 bytes each, as `imbe_dec_frame` takes them |
+
+All fields are little endian. Several keys can point at the same frames: a string with text alternates (`{a|b}`,
+docs/dev/translating.md) has a key for each version the screen can show, all spoken as the fullest version.
+
+The radio finds an entry with a binary search over the index, read in pieces from flash. 1,300 keys cost about 11
+reads of 8 bytes each. No RAM table is needed. `tools/voicepack.py check` does the same search on the host.
+
+### 3.3 Size
+
+The catalog has 1,243 strings (3,762 words). At about 1.1 s per string after silence is trimmed, plus about 150
+vocabulary entries (section 4):
+
+| | Estimate |
+|---|---|
+| Speech | ~1,550 s |
+| Frames, at 11 B / 20 ms | ~850 KB |
+| Index | ~11 KB |
+| **One language** | **~0.9 MB** |
+
+Radios with 16 MB of NOR or with NAND have room for several languages. A 2 MB data flash has room for one pack after
+its other areas, which needs checking against the board's map. Each board adds a `voice_addr` / `voice_size` area to
+its `hal_flash_map_t` (settings-store.md); a board without the area dims the setting as today.
+
+## 4. Speaking text that can't be prerecorded
+
+The vocabulary entries are in every pack:
+
+| Group | Entries |
+|---|---|
+| Digits and numbers | 0-19, 20-90 by tens, hundred, thousand, point, minus, plus |
+| Letters | A-Z by name; with the phonetic flag, Alfa-Zulu too |
+| Units | megahertz, kilohertz, hertz, watts, milliwatts, volts, percent, decibels, seconds, minutes, kilometers, miles |
+| Radio words | channel, zone, VFO, talkgroup, private, timeslot, color code, FM, DMR, P25, NXDN, Fusion, D-STAR, simplex, repeater, offset, receive, transmit, scan, battery, low, high, on, off |
+| Symbols | star, hash, slash, dash, dot |
+
+`voice_say_text(const char *s)` turns a string into prompts in this order:
+
+1. The whole normalized string, if the pack has it (every menu label, value and title).
+2. Otherwise word by word: a number is spoken as a number ("438.500" says "four three eight point five"; trailing
+   zeros are dropped after the point, as operators read frequencies); a word the pack has is spoken whole; anything
+   else is spelled letter by letter.
+3. Callsigns (a letter-digit mix such as `KB5ELV`) are always spelled: by letter name ("kay bee five ee ell vee"), or
+   with the phonetic alphabet ("Kilo Bravo Five Echo Lima Victor") if Settings > Sound > Phonetic spelling is on. Digits
+   are always plain ("five", "nine"), never the ITU forms ("fife", "niner").
+
+So a channel named "Houston Repeater" is spoken "Houston" (spelled, unless the pack has the word), "repeater". A pack
+built with a list of extra words (local place names, club names) speaks them whole.
+
+## 5. Where it plugs in
+
+| Layer | New or changed | What it does |
+|---|---|---|
+| `core/radio/voice.c`, `voice.h` (new, `CONFIG_VOICE`) | new | The player. A queue of up to 32 entries (a hash or a single frame range). `voice_say*` from the UI task; `voice_service` in the radio task; the decode in the audio callback, one frame per 20 ms block |
+| `core/radio/voice_text.c` (new) | new | The string to prompts layer of section 4 |
+| `core/radio/beep.c` | small change | Prompts follow the beep player's stream ownership: their own stream when idle, mixed in through `ambeVoiceSetMixer` while DMR voice streams, and the prompt FIFO in FM on boards with `prompt_fifo`. A beep and a prompt share one mixer, the prompt after the beep |
+| `core/ui/ui.c` | small change | After each input event, compare (screen, focus, row label, row value) with what was last spoken, and speak only what changed (section 5.1) |
+| `core/ui/ui_app.c`, `ui_menus.c` | small change | Long USER_3 and `A_SPEAK` call `voice_say_status()` instead of the toast; the toast stays for builds without `CONFIG_VOICE` |
+| Screens with their own `draw` (Home, Info, Dual) | per screen | A `speak` callback in the screen table, next to `draw`, for what the list rows don't cover |
+| `core/settings` | append | `voice_level`, `voice_flags` (phonetic, speak on boot), appended to the UI page as the store's rules require |
+| `hal/hal_flash.h`, each board's map | append | `voice_addr`, `voice_size` |
+| `core/debuglink/debuglink_view*.c` | append | View keys `voice.level`, `voice.pack` (language, entries, CRC OK), `voice.last` (the last text queued), `voice.missing` (lookups that fell back to spelling), `voice.dec_max_us` |
+| `tools/rfoundry` | new subcommand | `rfoundry voice write pack.rfvp`, as `rfoundry font`; the web installer gets the same step |
+| `tools/voicepack.py` (new) | new | Builds packs (section 7) |
+
+### 5.1 Speaking menus with no per-screen work
+
+Every list screen fills a `ui_item_t` (`label`, `value`) through its `item` function, so the UI can do it all in one
+place, after the key has been handled:
+
+| What changed since the last event | Queued, after flushing what was still playing |
+|---|---|
+| The screen | the title (`prefix`, `name`), then the focused row |
+| The focus | the row: its label, then its value; with Verbose, also "3 of 12" |
+| Only the value | the value |
+| Nothing | nothing (a redraw from a radio event never speaks) |
+
+Any key press flushes the queue first (barge-in), so a fast operator is never behind the speech. The list's `empty`
+text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmation screen speaks its body.
+
+### 5.2 Who has the speaker
+
+| State | Prompts |
+|---|---|
+| Idle, FM squelch closed | play |
+| Audio being received | a prompt caused by a key press plays at once, over the received audio ducked by 12 dB (the table below); one not caused by a key press (an event) waits until the call ends |
+| Transmitting (our PTT) | never; the queue is flushed at PTT |
+
+Ducking is the goal on every path; where a path can't do it yet, the prompt interrupts instead: the received audio is
+muted, the prompt plays, then the received audio comes back. Either way only the speaker changes. The receiver, the
+demodulator and the call layer keep running, so the call's source, talkgroup and timers stay correct and the radio
+doesn't lose the call or a scan hold.
+
+| Received audio | Ducking | Fallback |
+|---|---|---|
+| DMR, NXDN, Fusion DN (the vocoder's PCM passes through the MCU) | the vocoder's block is scaled by 1/4 and the prompt added (`ambe_voice_mixer_t`, which already adds beeps). Nothing new in the audio path | |
+| P25, and Fusion VW once its pull requests are merged (decoded by `core/mbe` on the CPU) | the call and the prompt each have a decoder, and both run in the same block: about twice one decoder's CPU. Needs the player's own scratch (2 KB), and `voice.dec_max_us` plus `ysf.vw_dec_max_us` measured together under the block | the call's decode is suspended and its frames dropped; the decoder restarts from `imbe_dec_init` on the next frame |
+| FM, where the board's FM audio passes through the MCU | the received block scaled and the prompt added | |
+| FM on an HR_C6000 board, whose FM audio goes from the chip to the speaker without the MCU (modem-hrc6000.md 8) | for the prompt, the MCU takes over the FM audio: it reads the chip's FM receive RAM (two 32 ms halves of 8 kHz samples, the source the FM copy reads, 10.6, with the receive filters left on), scales it, adds the prompt and plays the mix through the prompt FIFO, the route beeps and NXDN's FM copy already use. Afterward the chip's feed-through (0x36) comes back. The switches each way shift the audio by about one half (32 ms) | beeps' behavior today: the feed-through is off while the prompt plays, so the two take turns |
+
+The HR_C6000 FM path is the one to prove on a radio: the receive RAM is documented as measured with the filters on
+(8.1), but nothing plays from it as speech yet.
+
+The decoder state is ~140 B kept plus 2 KB scratch. On radios with RAM to spare the player gets its own scratch; on a
+tight one (a build with ~100 B free) it borrows the mode area while no MBE mode is decoding.
+
+## 6. The status readout
+
+Long USER_3 (and the Actions row) reads the current state in a fixed order and skips what doesn't apply:
+
+| Order | Item | Example |
+|---|---|---|
+| 1 | Zone and channel, or VFO | "Zone Local. Channel 3, Houston repeater" |
+| 2 | Mode | "DMR" |
+| 3 | Receive frequency | "four four four point nine two five" |
+| 4 | Transmit offset, if split | "plus five megahertz" (or the TX frequency if it isn't a standard offset) |
+| 5 | Digital: talk target, timeslot, color code. FM: CTCSS or DCS | "talkgroup 3100, timeslot 2, color code 1" / "tone 103 point 5" |
+| 6 | Power | "power high" |
+| 7 | Scan or dual watch, if on | "scan on" |
+| 8 | Battery | "battery 72 percent" |
+
+A second long press during the readout stops it. With level Brief, only items 1-3 and 5 are read.
+
+## 7. Making packs
+
+`tools/voicepack.py` (written: `audition`, `build` and `check`, with the vocoder built for the host from `core/mbe` by
+`tools/voice/imbe_tool.c`):
+
+1. Collects the texts: every msgid (English) or msgstr of the language's `.po`, and `tools/voice/vocab.<lang>.txt`
+   (section 4) and an optional `--words` file. Format strings are split at their placeholders, and each fixed piece
+   becomes an entry. Text alternates get a key for each version, spoken as the fullest (3.2).
+2. Rewrites each menu text for speech from `tools/voice/say.<lang>.txt`, a committed list of spoken forms: `VFO` -> "V F
+   O", `CTCSS` -> "C T C S S", `TX` -> "transmit", `dBm` -> "D B M", `Hz` -> "hertz", `C4FM` -> "C four F M". Rules run
+   in one pass, longest first, so one rule's output is never rewritten by another. Vocabulary entries give their spoken
+   form themselves and aren't rewritten.
+3. Renders each one with a TTS engine on the host (7.1). A directory of human recordings named by text or key
+   (`--recorded DIR`) overrides the TTS one by one, so a volunteer can replace the voice gradually.
+4. Resamples to 8 kHz, band-limits to 300-3,400 Hz, trims silence to 60 ms at each end, and sets the RMS of each
+   entry's speech (its 10 ms windows within 40 dB of the loudest) to -20 dBFS, so menus don't jump in loudness.
+5. Encodes with `core/mbe/imbe_enc.c` built for the host (as `tests/host` already builds it), and writes the pack.
+6. `--audition DIR` also decodes every entry back through `imbe_dec_frame` and writes WAVs: what the radio will play,
+   to listen to before flashing. `audition` (without `build`) renders a few sample prompts in several voices, one WAV
+   a voice, each starting with the voice saying its own name, to choose a voice by ear. `check PACK --say TEXT` reads
+   a pack back as the radio will and writes the entries asked for.
+
+Measured with a stand-in voice (2026-12-04): the English pack has 1,272 recordings under 1,308 keys, and every entry
+comes back from the decoder within 1 dB of the -20 dBFS target. Real voices' timing, so the pack's size, is to be
+measured with Kokoro.
+
+Hard rule 2 (no committed audio recordings) stands: packs and their WAVs are build outputs. CI builds the English pack
+and attaches it to releases with the firmware, with the engine, model version and SHA-256 recorded in the pack's
+release notes so the same pack can be built again. A recorded human voice is published only as a release asset, under
+a license its speaker gives.
+
+### 7.1 The voice
+
+What the operator hears has been through 8 kHz, a 4.4 kbit/s vocoder and a small speaker, so a voice is chosen for
+clear consonants, a steady mid-range pitch and an even pace, not for natural expression, most of which the vocoder
+removes. A voice is chosen by listening to `--audition` output, not to the engine's own samples.
+
+The voice's **license** decides what CI can ship. A pack is redistributed with every release, so the model weights,
+and the recordings they were trained on, must allow that.
+
+| Engine | Engine license | Voices | For CI's pack |
+|---|---|---|---|
+| Kokoro (82M, StyleTTS 2) | Apache 2.0 (the `kokoro` Python package) | Apache 2.0 weights, trained on permissive and public domain audio (its model card); natural sounding; English US and UK and 7 other languages | **Default** |
+| Piper | GPL-3.0 since its move to OHF-Voice/piper1-gpl; the old MIT rhasspy/piper is archived | each voice has its own license, and many (lessac and the voices fine-tuned from it) are non-commercial only | Only a voice whose MODEL_CARD is CC0 or CC BY and not fine-tuned from a non-commercial checkpoint |
+| Cloud voices (paid AI TTS services) | proprietary | terms vary by service and plan, and change | Not in CI: it would need a paid key, and the pack couldn't be rebuilt by anyone else. Allowed for a personal pack (`--tts`) |
+| Human recordings | | the speaker's own license | As an override, or a whole voice, released by its speaker |
+
+The engines are only run by `voicepack.py` on the host, as a compiler is; none of their code is in the tree or the
+firmware, so the GPL of Piper (or of espeak-ng, which some engines use for words their dictionary lacks) doesn't reach
+RadioFoundry's code. Any command that reads text and writes a WAV can be plugged in with `--tts`.
+
+## 8. Settings
+
+| Setting (Settings > Sound) | Values | Default |
+|---|---|---|
+| Voice prompts | Off; Status (the status key and events only); Menus (+ every menu move); Verbose (+ row numbers, hints and dimmed reasons) | Off, or Menus on a board without a display |
+| Phonetic spelling | On, Off | Off |
+| Speak on power-up | On, Off | Off; On without a display: "RadioFoundry, battery 80 percent, channel ..." |
+| Prompt volume | the existing tone volume (`UI_SET_TONE_VOLUME`) | |
+
+Without a pack in flash, the level row explains why: "No voice pack: install one with rfoundry voice".
+
+### 8.1 Setting the level with no screen and no computer: a key held at power-on
+
+The operator can always set the level without seeing the screen, the same way every time, on any radio with a pack:
+
+1. Hold the board's voice key (`BOARD_VOICE_BOOT_KEY`) and switch the radio on.
+2. If the key is still held 1 s after start, the radio says the first level: "Voice prompts, menus".
+3. Keep holding: every 2 s it says the next level, in the order Menus, Verbose, Status, Off, then Menus again.
+4. Release the key: the level last spoken is stored, and the radio says "Saved" and starts as usual.
+
+| Radio | Voice key | Why that key |
+|---|---|---|
+| A radio with a keypad | `#` | Bottom right of the keypad, easy to find by touch. Never part of the board's bootloader entry (each radio's hardware page gives it), which the bootloader checks before RadioFoundry runs; RadioFoundry implements none of the stock firmwares' other power-on combinations |
+| A radio with no keypad | the side key the board names, never one used with PTT for its bootloader | |
+
+Details:
+
+- The key is read from the keypad's raw state during start-up, after the settings load and before the input engine
+  runs, so the held key never also acts as a key press. PTT held at the same time cancels it, so the bootloader's
+  combination and this one can't be confused.
+- The levels are spoken even when the stored level is Off: that is the point. Without a pack, each level is a count
+  of beeps (one for Menus, two for Verbose, three for Status, one long for Off), and "Saved" is the confirmation beep.
+- A key pressed by accident while switching on (a hand gripping the radio) does nothing unless it is still held a
+  second later, and even then the radio says what it is doing, so nothing changes without the operator hearing it.
+- Resetting the settings (Settings > Advanced > Reset settings, and `codeplug_start_new`) keeps the voice level and
+  flags, so a blind operator isn't left with a silent radio after a reset.
+- The same setting can be written from a computer: `rfoundry voice level menus`, and the CPS's settings page.
+
+## 9. OpenGD77 voice prompt files
+
+open-firmware-cps.md 7.6 left open whether to read the OpenGD77 file. This design doesn't depend on it:
+
+- Its frames are AMBE+2 and need the stock codec on the radio. Releases don't ship the codec, and an FM-only build has
+  none.
+- Entries 88 onward follow another firmware's string order, which is interop data we don't have under the clean-room
+  rules (docs/CLEANROOM.md).
+
+A later, optional reader could play its first 88 fixed entries (digits, letters, units) on a radio whose codec is
+loaded. That is a separate decision, not part of this.
+
+## 10. Tests
+
+| Test | Checks |
+|---|---|
+| `tests/host/voicePackTest.c` | header and CRC, binary search, a missing hash, a truncated pack, an entry at the flash area's end |
+| `tests/host/voiceTextTest.c` | frequencies, numbers, callsigns (phonetic and not), mixed names, the fallback to spelling |
+| `uiFlowTest` flows | menu moves queue the expected texts (`said=` from `voice.last`); a redraw queues nothing; a key flushes; PTT flushes |
+| SIL | a pack built by `voicepack.py` decodes through `imbe_dec_frame` to PCM whose level matches the target |
+| HIL `test_voice.py` (`feature("voice")`) | `voice.pack` reports the installed pack; the status key queues the readout; `voice.dec_max_us` stays under 5,000 on each platform |
+
+## 11. Order of work
+
+1. Player, pack reader and `rfoundry voice write`; digits and the status readout on one HR_C6000 radio and one HR_C7000
+   radio. This alone gives the button readout.
+2. `voicepack.py` with Piper, and the English pack in CI.
+3. The menu hook (5.1), the settings (8) and the power-on key (8.1).
+4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call).
+5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
+
+## 12. Making room on a full radio: the voice profile
+
+The player needs about 2.4 KB of RAM and 4-8 KB of flash (estimated). A board whose build has less free than that gets
+a `voice` build profile that keeps its digital voice modes and takes the room from the display's colors and from
+GPS. Each board's measured figures and choices go on its hardware page.
+
+| Change | RAM | Flash | What the operator loses |
+|---|---|---|---|
+| Frame buffer at 1 bpp instead of 4 (`GFX_INDEXED=0`, `GFX_FB_BYTES` = width x height / 8) | three quarters of the 4 bpp buffer: -7,680 B at 160 x 128 | small: the palette code goes, a mono row writer comes | colors; the screen is two-tone text, as on the monochrome radios |
+| `CONFIG_UI_COLOR=n` | | saves the theme and highlight color settings | Theme, Highlight color and Filled status bar rows |
+| `CONFIG_GPS=n`, `CONFIG_GPS_SKY=n`, `CONFIG_DMR_GPS=n`, `CONFIG_DMR_LRRP=n` | | about -42 KB measured on one board | GPS on a radio with a module; APRS still sends a position set by hand (Settings > My radio) |
+| `CONFIG_VOICE=y` | about +2,400 B (own decoder scratch) | +4-8 KB, estimated; less where `CONFIG_IMBE` is already on | |
+
+GPS goes in this profile because its room is better spent on speech for the people it is built for. An operator who
+wants it builds the profile with `CONFIG_GPS=y CONFIG_GPS_SKY=y`; it costs flash, not RAM.
+
+The screen stays readable for a sighted helper: gfx already draws at 1 bpp (the monochrome radios run that way,
+[feature-matrix.md](../feature-matrix.md)), and the UI's monochrome look is the one those radios show. A color panel's
+driver needs one addition: a row writer that turns 1-bit rows into two RGB565 colors (`st7735_write_rows_mono`, beside
+`st7735_write_rows_indexed`), and the board's display with `.bpp = 1` under the profile.
+
+With RAM to spare, the player gets its own 2 KB scratch, so a prompt can be ducked over a P25 or Voice FR call (5.2).
+Whether two decoders fit in one 20 ms block on the board's MCU is measured before that is turned on; until then the
+prompt suspends the call's decode. If RAM runs short, the player borrows the call's scratch (5.2) and saves its own
+2 KB. If flash runs short, the diagnostics page (`CONFIG_DIAG=n`) and the crash log screen (`CONFIG_CRASH_SCREEN=n`;
+the debug link still reads the record) go next.
+
+Build: `make BOARD=<board> PROFILE=voice`, a board.toml extra like `chinese`, built by CI so its size is checked on
+every pull request.
+
+## 13. Open questions
+
+- A board with a 2 MB data flash: where 0.9 MB goes in its map, or whether its pack has fewer entries.
+- Some radios have a stock voice prompt chip (their hardware pages): what it is, and whether it is worth driving. This
+  design doesn't need it.
+- Decode time on the STM32F4 radios, which hasn't been measured.
+- On HR_C6000 radios, ducking FM (5.2): whether the FM receive RAM sounds right as speech with the receive filters
+  on, and whether the switch to and from the MCU's mix clicks.
