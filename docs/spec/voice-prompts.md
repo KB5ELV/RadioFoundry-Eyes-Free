@@ -219,7 +219,8 @@ A second long press during the readout stops it. With level Brief, only items 1-
 6. `--audition DIR` also decodes every entry back through `imbe_dec_frame` and writes WAVs: what the radio will play,
    to listen to before flashing. `audition` (without `build`) renders a few sample prompts in several voices, one WAV
    a voice, each starting with the voice saying its own name, to choose a voice by ear. `check PACK --say TEXT` reads
-   a pack back as the radio will and writes the entries asked for.
+   a pack back as the radio will and writes the entries asked for; `check --all` writes every recording, 100 to a WAV,
+   with `list.txt` giving each one's start time and text, to proofread a whole pack by ear.
 
 Measured with a stand-in voice (2026-12-04): the English pack has 1,272 recordings under 1,308 keys, and every entry
 comes back from the decoder within 1 dB of the -20 dBFS target. Real voices' timing, so the pack's size, is to be
@@ -245,6 +246,10 @@ and the recordings they were trained on, must allow that.
 | Piper | GPL-3.0 since its move to OHF-Voice/piper1-gpl; the old MIT rhasspy/piper is archived | each voice has its own license, and many (lessac and the voices fine-tuned from it) are non-commercial only | Only a voice whose MODEL_CARD is CC0 or CC BY and not fine-tuned from a non-commercial checkpoint |
 | Cloud voices (paid AI TTS services) | proprietary | terms vary by service and plan, and change | Not in CI: it would need a paid key, and the pack couldn't be rebuilt by anyone else. Allowed for a personal pack (`--tts`) |
 | Human recordings | | the speaker's own license | As an override, or a whole voice, released by its speaker |
+
+Kokoro reads each voice in its own accent: the voice name's first letter is its language code (`bf_emma`: British
+English), and `voicepack.py` takes the pronunciation rules from it. The English default is `bf_emma`, chosen by
+listening to `audition` output: the higher voices kept their consonants best through the vocoder.
 
 The engines are only run by `voicepack.py` on the host, as a compiler is; none of their code is in the tree or the
 firmware, so the GPL of Piper (or of espeak-ng, which some engines use for words their dictionary lacks) doesn't reach

@@ -8,13 +8,16 @@
                                                     file starts with the voice saying its own name
     tools/voicepack.py audition --voices am_michael,bf_emma --phrases my_phrases.txt
     tools/voicepack.py audition --clean             also write each voice before the vocoder, to hear what it costs
-    tools/voicepack.py build --voice am_michael     every menu string and the vocabulary, as voice-en.rfvp: the file
+    tools/voicepack.py build                        every menu string and the vocabulary, as voice-en.rfvp: the file
                                                     `rfoundry voice write` puts on the radio
     tools/voicepack.py build --lang es              the Spanish pack, from core/ui/lang/es.po
     tools/voicepack.py build --audition out/        also every entry as the radio will play it, one WAV each
     tools/voicepack.py check voice-en.rfvp --say Settings --say "Power high"
                                                     read a pack back as the radio will, and write those entries as
                                                     WAVs to listen to
+    tools/voicepack.py check voice-en.rfvp --all    the whole pack as the radio plays it: voice-listen/part01.wav and
+                                                    on, 100 recordings each, and list.txt with each one's start time
+                                                    and text, to proofread by ear
     tools/voicepack.py build --recorded mine/       a WAV in mine/ named like an entry's key (spaces as _) replaces
                                                     the synthesized one: a recorded voice, one clip at a time
 
@@ -63,7 +66,7 @@ BAND = (300.0, 3400.0)
 
 # Kokoro's language codes and a voice to start from, by the firmware's language code
 KOKORO_LANG = {"en": "a", "en-gb": "b", "es": "e", "fr": "f", "it": "i", "pt": "p", "hi": "h", "ja": "j", "zh": "z"}
-KOKORO_DEFAULT = {"en": "af_heart", "en-gb": "bf_emma", "es": "ef_dora", "fr": "ff_siwis", "it": "if_sara",
+KOKORO_DEFAULT = {"en": "bf_emma", "en-gb": "bf_emma", "es": "ef_dora", "fr": "ff_siwis", "it": "if_sara",
 		  "pt": "pf_dora", "hi": "hf_alpha", "ja": "jf_alpha", "zh": "zf_xiaobei"}
 # Voices worth comparing first in English: women's and men's, US and UK. --voices picks any others
 AUDITION_EN = ["af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george"]
@@ -180,7 +183,7 @@ def alternates(text):
 
 
 def collect(lang, words=None):
-	"""Every entry the pack carries, as (keys, spoken text): the menu strings, with say.<lang>.txt applied, and the
+	"""Every entry the pack carries, as (keys, spoken text, text as shown): the menu strings, with say.<lang>.txt applied, and the
 	vocabulary, whose spoken forms are used as written. A string with text alternates has a key for each version the
 	screen can show, all spoken as the fullest. English comes from a catalog's msgids, which are the source's English."""
 	rules = read_say(lang.split("-")[0])
@@ -194,15 +197,15 @@ def collect(lang, words=None):
 			if not re.search(r"[A-Za-zÀ-￿]", re.sub(r"\{[a-z_]+\}", "", piece)):
 				continue
 			versions = alternates(piece)
-			texts.append((versions, apply_say(versions[0].strip(" :>.…"), rules)))
+			texts.append((versions, apply_say(versions[0].strip(" :>.…"), rules), versions[0].strip()))
 	base = lang.split("-")[0]
 	for path in [VOICE_DIR / f"vocab.{base}.txt"] + ([Path(words)] if words else []):
 		if path.exists():
-			texts += [([k], s) for k, s in read_vocab(path)]
+			texts += [([k], s, k) for k, s in read_vocab(path)]
 		elif path.name.startswith("vocab."):
 			print(f"note: no {path.name}: numbers and letters will be missing", file=sys.stderr)
 	entries, seen = [], {}
-	for shown, spoken in texts:
+	for shown, spoken, label in texts:
 		keys = []
 		for key in dict.fromkeys(normalize(t) for t in shown):
 			if not key:
@@ -215,7 +218,7 @@ def collect(lang, words=None):
 			seen[h] = key
 			keys.append(key)
 		if keys:
-			entries.append((keys, spoken))
+			entries.append((keys, spoken, label))
 	return entries
 
 # ---- audio ----------------------------------------------------------------------------------------------------------
@@ -344,7 +347,11 @@ class Engine:
 			return read_wav(out)
 
 	def _kokoro(self, text, voice):
+		# A Kokoro voice's first letter is its accent's language code (bf_emma: b, British English); speaking it in
+		# another code's pronunciation rules reads every word in the wrong accent. Otherwise the pack's language decides
 		code = KOKORO_LANG.get(self.lang) or KOKORO_LANG.get(self.lang.split("-")[0])
+		if voice and re.match(r"^[a-z][fm]_", voice) and voice[0] in KOKORO_LANG.values():
+			code = voice[0]
 		if not code:
 			sys.exit(f"Kokoro has no language {self.lang}")
 		if code not in self.kokoro:
@@ -435,7 +442,7 @@ def cmd_build(args):
 	if aud:
 		aud.mkdir(parents=True, exist_ok=True)
 	packed, failed, long_, secs, recorded = [], [], [], 0.0, 0
-	for i, (keys, spoken) in enumerate(entries, 1):
+	for i, (keys, spoken, _) in enumerate(entries, 1):
 		key = keys[0]
 		fname = re.sub(r"[^\w-]+", "_", key).strip("_")[:80] or f"entry{i}"
 		x = None
@@ -458,13 +465,49 @@ def cmd_build(args):
 		if i % 50 == 0 or i == len(entries):
 			print(f"{i}/{len(entries)}", file=sys.stderr)
 	out = args.out or f"voice-{lang}.rfvp"
-	size, nkeys = write_pack(out, lang, packed, phonetic=any(k[0] == "bravo" for k, _ in entries))
+	size, nkeys = write_pack(out, lang, packed, phonetic=any(k[0] == "bravo" for k, _, _ in entries))
 	print(f"{out}: {len(packed)} recordings under {nkeys} keys, {secs:.0f} s of speech, {size / 1024:.0f} KB"
 	      + (f", {recorded} recorded" if recorded else ""))
 	if failed:
 		print(f"not spoken ({len(failed)}): " + ", ".join(failed[:20]) + (" ..." if len(failed) > 20 else ""))
 	if long_:
 		print(f"over 81.9 s, left out ({len(long_)}): " + ", ".join(long_[:20]))
+
+
+def listen_all(b, n, data, lang, args):
+	"""Every recording in the pack, as the radio plays it, in WAVs of --per entries, with a list of what each says and
+	when it starts: a whole pack proofread by ear. The pack holds hashes, not texts, so the texts come from the same
+	catalog and vocabulary a build reads (with --words if the build had it)."""
+	names = {}
+	for keys, _, label in collect(lang, args.words):
+		for k in keys:
+			names.setdefault(fnv1a(k), label)
+	recs = {}
+	for i in range(n):
+		h, w = struct.unpack_from("<II", b, 24 + 8 * i)
+		first, count = w & 0xFFFFF, w >> 20
+		if first not in recs:
+			recs[first] = (count, names.get(h, f"(not in this tree's catalog: hash {h:08x})"))
+		elif h in names and recs[first][1].startswith("(not"):
+			recs[first] = (count, names[h])
+	out = Path(args.out or "voice-listen")
+	out.mkdir(parents=True, exist_ok=True)
+	gap = np.zeros(int(0.6 * RATE))
+	order = sorted(recs.items())
+	lines = []
+	for part in range(0, len(order), args.per):
+		name = f"part{part // args.per + 1:02d}.wav"
+		audio, t = [], 0.0
+		lines.append(f"{name}")
+		for j, (first, (count, text)) in enumerate(order[part:part + args.per], part + 1):
+			raw = b[data + first * FRAME_BYTES:data + (first + count) * FRAME_BYTES]
+			x = decode(raw)
+			lines.append(f"  {int(t // 60)}:{t % 60:04.1f}  {j}. {text}")
+			audio += [x, gap]
+			t += (len(x) + len(gap)) / RATE
+		write_wav(out / name, np.concatenate(audio))
+	(out / "list.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+	print(f"{len(order)} recordings in {(len(order) + args.per - 1) // args.per} files, and list.txt, in {out.resolve()}")
 
 
 def cmd_check(args):
@@ -482,6 +525,8 @@ def cmd_check(args):
 	      f"phonetic {'yes' if flags & 1 else 'no'}, CRC {'OK' if ok else 'BAD'}")
 	if not ok:
 		sys.exit(1)
+	if args.all:
+		listen_all(b, n, data, lang, args)
 	for text in args.say or []:
 		h, lo, hi = fnv1a(normalize(text)), 0, n - 1
 		while lo <= hi:
@@ -525,7 +570,11 @@ def main():
 	c = sub.add_parser("check")
 	c.add_argument("pack")
 	c.add_argument("--say", action="append", help="a text to look up and write as a WAV; give it more than once")
-	c.add_argument("--out", help="where the WAVs go (default here)")
+	c.add_argument("--out", help="where the WAVs go (default: here, or voice-listen/ with --all)")
+	c.add_argument("--all", action="store_true",
+		       help="every recording, in WAVs of --per entries, with list.txt saying what each says and when")
+	c.add_argument("--per", type=int, default=100, help="recordings in each --all file (default 100)")
+	c.add_argument("--words", help="the extra words file the pack was built with, to name those entries in list.txt")
 	args = ap.parse_args()
 	{"audition": cmd_audition, "build": cmd_build, "check": cmd_check}[args.cmd](args)
 
