@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.13-bi4aoq"
+VERSION_LATEST = "v26.12.14-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,22 @@ VERSION_LATEST = "v26.12.13-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.14-bi4aoq",
+        "title": "APRS 定时发送增加 15 分钟",
+        "title_en": "A 15-minute APRS beacon interval",
+        "date": "2026-12-05",
+        "notes": [
+            "修：工具 > APRS 的间隔列表从 10 分钟直接跳到 30 分钟，漏了 15 分钟。现在依次是 关、1、2、5、10、"
+            "15、30 分钟",
+            "已保存的间隔不受影响；只改了菜单里的选择",
+        ],
+        "notes_en": [
+            "Fix: the Tools > APRS interval list went from 10 minutes straight to 30, with no 15 in between. The "
+            "choices are now Off, 1, 2, 5, 10, 15 and 30 minutes",
+            "A saved interval is not affected; only the menu's choices changed",
+        ],
+    },
     {
         "version": "v26.12.13-bi4aoq",
         "title": "双守下 YSF 模式发送修复",
