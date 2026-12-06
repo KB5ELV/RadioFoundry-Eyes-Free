@@ -1439,14 +1439,20 @@ def cmd_font(args):
             except (OSError, ValueError) as e:
                 raise UsageError("%s: %s" % (meta, e))
             table = None
+            link = None
             try:
-                if args.port:
-                    table = debuglink.Link(args.port).font_table()
-                else:
+                link = debuglink.Link(args.port) if args.port else None
+                if link is None:
                     p = debuglink.probe(log=None)
-                    table = None if p is None else debuglink.Link(p["port"]).font_table()
+                    link = debuglink.Link(p["port"]) if p else None
+                if link is not None:
+                    table = link.font_table()
             except Exception:
                 table = None		# no radio, or one that does not report its table: nothing to compare
+            finally:
+                # Closed before stubtool opens the same port: Windows gives a COM port to one handle at a time
+                if link is not None:
+                    link.close()
             if table and table.get("glyphs") != want.get("glyphs"):
                 raise UsageError(
                     "the radio's firmware was built for %s characters and %s for %s: they come from one run of "
@@ -1543,6 +1549,7 @@ def cmd_prepare(args):
     # What the radio's firmware says it draws with: its cjk view (account only, its own firmware size). Asked before
     # anything is written, so a font for another build stops here
     table = None
+    link = None
     try:
         link = debuglink.Link(args.port) if args.port else None
         if link is None:
@@ -1552,6 +1559,12 @@ def cmd_prepare(args):
             table = link.font_table()
     except Exception:
         table = None		# a radio in its bootloader, or one whose build has no cjk view: nothing to compare
+    finally:
+        # The rows below go through stubtool, which opens the same port itself. Windows gives a COM port to one
+        # handle: leaving this one open made every write fail with PermissionError(13) "access denied" right after
+        # the checks passed (seen on a Windows DM-1701). Linux allows the second open, which is why it went unnoticed
+        if link is not None:
+            link.close()
     if table:
         # The view names the table by its character count and, when the glyphs live in the data flash, the row's
         # address and the index hash; the cell is the build's CONFIG_CJK_CELL and is not reported, so it is not
@@ -1603,12 +1616,22 @@ def cmd_prepare(args):
         port = found["port"]
     for i, (what, path, _meta) in enumerate(fonts):
         # --boot reset on the last row only: the stub has no power switch, so a radio left in it answers no knob
-        # (owner, 2026-12-02), and a reset between two rows would mean entering the stub again for the second
-        argv = ["--board", b.id, "--rfoundry-enter", "--font-row", what, "--write-font", path]
+        # (owner, 2026-12-02), and a reset between two rows would mean entering the stub again for the second.
+        # The first row enters the stub over the debug link; the radio is IN the stub afterwards, so the rows after
+        # it attach to the stub that is running. Asking that stub to answer the debug link's VERSION (what
+        # --rfoundry-enter does first) only times out: the second row of every two-row write failed that way.
+        argv = ["--board", b.id, "--font-row", what, "--write-font", path]
+        if i == 0:
+            argv += ["--rfoundry-enter"]
+            if port:
+                # the debug link's port: that is where the running RadioFoundry answers
+                argv.insert(0, port)
+        else:
+            # No port: the radio is in the stub, which comes back under 1FC9:0094 on a COM name that may differ from
+            # the debug link's, so stubtool finds it (--attach without a port).
+            argv += ["--attach"]
         if i == len(fonts) - 1:
             argv += ["--boot", "reset"]
-        if port:
-            argv.insert(0, port)
         if args.dry_run:
             say("dry run   would write %s to the %s row: stubtool.py %s" % (path, what, " ".join(argv)))
             continue

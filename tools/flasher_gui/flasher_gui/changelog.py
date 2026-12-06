@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.18-bi4aoq"
+VERSION_LATEST = "v26.12.19-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,33 @@ VERSION_LATEST = "v26.12.18-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.19-bi4aoq",
+        "title": "修订：Windows 上「烧字库」能真正写进去了",
+        "title_en": "The glyph write now gets through on Windows",
+        "date": "2026-12-06",
+        "notes": [
+            "修：v26.12.18 的「烧字库」在 Windows 上检查通过后报 "
+            "stubtool: could not open port 'COM16': PermissionError(13, '拒绝访问')。prepare 读字库表时打开的调试链路"
+            "没有关，Windows 的串口是独占的，stubtool 再打开同一个口就被拒绝（Linux 允许重复打开，所以一直没暴露）",
+            "修：字库和拼音表两行的写入，第二行以前用 --rfoundry-enter 再「进入」一次 stub，会超时失败，"
+            "结果只写了字库、没写拼音表。现在第一行进入 stub，第二行接上正在运行的 stub（--attach），"
+            "端口由 stubtool 按 USB 标识自己找",
+            "固件镜像与 v26.12.17 / v26.12.18 完全相同，只换烧录器，不用重刷固件",
+        ],
+        "notes_en": [
+            "Fix: v26.12.18's \"Write the glyphs\" passed its checks on Windows and then failed with "
+            "stubtool: could not open port 'COM16': PermissionError(13, 'access denied'). prepare opened the debug "
+            "link to read the font table and never closed it; Windows gives a COM port to one handle at a time, so "
+            "stubtool's open of the same port was refused (Linux allows the second open, which is why it went unseen)",
+            "Fix: the second of the two rows (the pinyin tables) asked the stub that was already running to enter "
+            "again (--rfoundry-enter) and timed out, so a DM-1701 or MD-UV380 got its glyphs and never its pinyin. "
+            "The first row enters the stub; the next attaches to it (--attach), and stubtool finds its port by USB "
+            "identity",
+            "The firmware images are the same as v26.12.17's and v26.12.18's; only the window changed, so no radio "
+            "needs a reflash",
+        ],
+    },
     {
         "version": "v26.12.18-bi4aoq",
         "title": "修订：「烧字库」不再报错，字形和固件的索引核对回来了",

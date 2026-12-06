@@ -2786,23 +2786,28 @@ class PrepareChecks(unittest.TestCase):
 
     TABLE = {"glyphs": 7447, "in_flash": True, "addr": 0x0F40000, "index_hash": 0x96CF3918}
 
-    def prepare(self, table, meta=None):
-        """Run prepare --dry-run against a radio whose font_table() answers `table`, with a one-sector face. Returns
-        (rc, stdout, stderr, stubtool's argv list)."""
+    def prepare(self, table, meta=None, dry_run=True, pinyin=False):
+        """Run prepare against a radio whose font_table() answers `table`, with a one-sector face. Returns
+        (rc, stdout, stderr, stubtool's argv list, whether the link was open when stubtool ran)."""
         seen = []
+        state = {"closed": False}
 
         class FakeStub:
             @staticmethod
             def main(argv):
                 seen.append(list(argv))
+                state["open_at_write"] = not state["closed"]
                 return 0
 
         class FakeLink:
             def __init__(self, port):
-                pass
+                state["closed"] = False
 
             def font_table(self):
                 return table
+
+            def close(self):
+                state["closed"] = True
 
         folder = tempfile.mkdtemp()
         blob = os.path.join(folder, "cjk.bin")
@@ -2812,37 +2817,73 @@ class PrepareChecks(unittest.TestCase):
             with open(blob + ".json", "w", encoding="utf-8") as f:
                 json.dump(meta, f)
         out, err = io.StringIO(), io.StringIO()
+        argv = ["prepare", "--board", "dm1701", "--font", blob, "--port", "COM7"]
+        if pinyin:
+            # The DM-1701's pinyin row is 0x8000 bytes (board.toml [flash.stub] pinyin)
+            py = os.path.join(folder, "pinyin.bin")
+            with open(py, "wb") as f:
+                f.write(b"\xFF" * 0x8000)
+            argv += ["--pinyin", py]
+        if dry_run:
+            argv.append("--dry-run")
         with mock.patch.object(cli.serialflash, "tool", return_value=FakeStub), \
              mock.patch.object(cli.debuglink, "Link", FakeLink), \
              mock.patch.object(cli.debuglink, "probe", return_value={"port": "COM7"}), \
              contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = cli.main(["prepare", "--board", "dm1701", "--font", blob, "--dry-run"])
-        return rc, out.getvalue(), err.getvalue(), seen
+            rc = cli.main(argv)
+        return rc, out.getvalue(), err.getvalue(), seen, state.get("open_at_write")
 
     def test_a_table_from_the_radio_is_printed_not_crashed_on(self):
-        rc, out, err, _ = self.prepare(self.TABLE)
+        rc, out, err, _, _ = self.prepare(self.TABLE)
         self.assertEqual(rc, 0, err)
         self.assertIn("draws 7447 characters", out)
         self.assertIn("glyphs at 0xF40000", out)
 
     def test_the_face_record_matching_the_radio_writes_the_row(self):
         meta = {"bytes": 0x1000, "cell": 12, "glyphs": 7447, "index_hash": "0x96CF3918"}
-        rc, out, err, _ = self.prepare(self.TABLE, meta)
+        rc, out, err, _, _ = self.prepare(self.TABLE, meta)
         self.assertEqual(rc, 0, err)
         self.assertIn("matches the firmware's index", out)
         self.assertNotIn("has no .json", err)
 
     def test_a_face_from_another_run_is_refused(self):
         meta = {"bytes": 0x1000, "cell": 12, "glyphs": 7447, "index_hash": "0xDEADBEEF"}
-        rc, out, err, _ = self.prepare(self.TABLE, meta)
+        rc, out, err, _, _ = self.prepare(self.TABLE, meta)
         self.assertEqual(rc, 2)
         self.assertIn("index hash", err)
 
     def test_a_face_without_its_record_still_writes(self):
         """The v26.12.17 payload had no .json: the write goes ahead, but the log says the check was skipped."""
-        rc, out, err, _ = self.prepare(self.TABLE)
+        rc, out, err, _, _ = self.prepare(self.TABLE)
         self.assertEqual(rc, 0, err)
         self.assertIn("has no .json", err)
+
+    def test_the_link_is_closed_before_the_row_write(self):
+        """Windows gives a COM port to one handle at a time. prepare opened the debug link to read the table and left
+        it open, so stubtool's open of the same port failed with PermissionError(13) "access denied" right after the
+        checks passed (a Windows DM-UV380, 2026-12-06)."""
+        rc, out, err, seen, open_at_write = self.prepare(self.TABLE, dry_run=False)
+        self.assertEqual(rc, 0, err)
+        self.assertTrue(seen, "stubtool did not run")
+        self.assertFalse(open_at_write, "the debug link was still open when stubtool opened the port")
+
+    def test_the_second_row_attaches_to_the_stub_the_first_one_left(self):
+        """The first row enters the stub; the radio is in it afterwards. The second row used to ask that stub to answer
+        the debug link's VERSION (--rfoundry-enter) and time out, so a DM-1701 or MD-UV380 got its glyphs and never
+        its pinyin tables. Rows after the first attach to the running stub, and only the last sends --boot reset."""
+        rc, out, err, seen, _ = self.prepare(self.TABLE, dry_run=False, pinyin=True)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(len(seen), 2, seen)
+        self.assertEqual(seen[0][0], "COM7", "--rfoundry-enter goes to the debug link's port")
+        self.assertIn("--rfoundry-enter", seen[0], seen[0])
+        self.assertNotIn("--attach", seen[0], seen[0])
+        self.assertEqual(seen[1][0], "--board", "the stub finds its own port: it may return on another COM name")
+        self.assertIn("--attach", seen[1], seen[1])
+        self.assertNotIn("--rfoundry-enter", seen[1], seen[1])
+        self.assertIn("font", seen[0])
+        self.assertIn("pinyin", seen[1])
+        self.assertNotIn("--boot", seen[0], "a reset between the rows would leave the second with no stub")
+        self.assertEqual(seen[1][-2:], ["--boot", "reset"], seen[1])
 
 
 if __name__ == "__main__":

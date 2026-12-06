@@ -3313,7 +3313,10 @@ def main(argv=None, raise_errors=False):
     if a.self_test:
         import f4stub
         return self_test() | f4stub.self_test()
-    if not a.port and a.rfoundry_enter:
+    if not a.port and (a.rfoundry_enter or a.attach):
+        # --rfoundry-enter: the radio is running RadioFoundry. --attach: a stub an earlier run left in charge, which
+        # answers under the same USB identity (1FC9:0094) but may have come back on another COM name; rfoundry prepare
+        # writes its second row (pinyin) this way and cannot know the name the stub re-enumerated on.
         a.port = find_running_radio()
     if not a.port:
         ap.error("give PORT")
