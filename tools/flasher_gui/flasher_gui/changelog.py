@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.19-bi4aoq"
+VERSION_LATEST = "v26.12.20-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,30 @@ VERSION_LATEST = "v26.12.19-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.20-bi4aoq",
+        "title": "修：APRS 的间隔能选 1、2、5 分钟了",
+        "title_en": "APRS: the interval reaches 1, 2 and 5 minutes again",
+        "date": "2026-12-06",
+        "notes": [
+            "修：工具 > APRS 的「间隔」选不到 1、2、5 分钟。间隔从 10 分钟往下走到「关」时，"
+            "「发送开 + PTT 后发送开 + SmartBeaconing 关 + 间隔为 0」正好等于发送方式里的 PTT，"
+            "模式行当场跳成 PTT、间隔行变灰；再切回 Auto 又把间隔写回 10 分钟，所以短间隔永远到不了",
+            "现在「间隔」在 1、2、5、10、15、30 分钟之间循环，30 回到 1，不再经过「关」；长按 OK 往回退，"
+            "1 退回 30。要关掉自动发送，用上一行「发送方式」选关闭",
+            "这一版改了固件：10 个镜像全部重编，需要重刷（上一版 v26.12.19 只改工具，这一版不是）",
+        ],
+        "notes_en": [
+            "Fix: Tools > APRS could not set the interval to 1, 2 or 5 minutes. Stepping it down to Off made the send "
+            "mode read as PTT (transmit on, after-PTT on, SmartBeaconing off and an interval of 0 is exactly that "
+            "shape), so the mode row changed, the interval row went dim, and the way back to Auto wrote 10 minutes "
+            "again: the shorter rates were unreachable",
+            "The interval now counts 1, 2, 5, 10, 15 and 30 minutes, wrapping 30 back to 1 and never through Off; a "
+            "long OK steps back, and 1 wraps to 30. Turning the beacons off is the Send mode row above it",
+            "This release changes the firmware: all 10 images are rebuilt and a radio needs the new one (v26.12.19 "
+            "changed the tools only, this one does not)",
+        ],
+    },
     {
         "version": "v26.12.19-bi4aoq",
         "title": "修订：Windows 上「烧字库」能真正写进去了",
