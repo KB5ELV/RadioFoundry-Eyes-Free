@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.17-bi4aoq"
+VERSION_LATEST = "v26.12.18-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,36 @@ VERSION_LATEST = "v26.12.17-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.18-bi4aoq",
+        "title": "修订：「烧字库」不再报错，字形和固件的索引核对回来了",
+        "title_en": "The glyph button works again, and the face is checked against the firmware",
+        "date": "2026-12-06",
+        "notes": [
+            "修：v26.12.17 的「烧字库」每次都失败，窗口里报 TypeError: not enough arguments for format string。"
+            "rfoundry prepare 在核对字库和固件时打的那行日志少了一个参数，只要电台回答了字库表就必然崩",
+            "修：同一个窗口里「烧字库」可能一个字都不写。打包时只带了 cjk.bin、没带 cjk.bin.json，"
+            "prepare 找不到记录就把字库从待写列表里丢掉，最后报 nothing to do。现在记录随包发布，"
+            "没有记录时也照样写字库，只在日志里说明核对被跳过",
+            "字形和固件的索引核对现在真的会跑：字库的 .json 里有字数和索引哈希，和电台上报的不一致就拒绝写入，"
+            "避免把另一版固件的字库写进去、每个字都画错",
+            "固件镜像与 v26.12.17 完全相同，只是工具修好了；已经刷过 v26.12.17 的电台不用重刷固件，"
+            "装上本版的烧录器点「烧字库」即可",
+        ],
+        "notes_en": [
+            "Fix: v26.12.17's \"Write the glyphs\" failed every time with TypeError: not enough arguments for format "
+            "string. The line rfoundry prepare prints when it compares the face with the firmware had one argument "
+            "fewer than its format slots, so any radio that answered with its font table crashed it",
+            "Fix: the same button could write nothing at all. The pack carried cjk.bin without cjk.bin.json, and "
+            "prepare dropped a font blob that had no record, ending in \"nothing to do\". The record now ships with "
+            "the window, and a blob without one is still written with a note that the check was skipped",
+            "The face is now really checked against the firmware's index: the .json carries the character count and "
+            "the index hash, and a mismatch refuses the write instead of putting another build's glyphs on the radio, "
+            "where every character would draw wrong",
+            "The firmware images are the same as v26.12.17's; only the tools changed. A radio already on v26.12.17 "
+            "needs no reflash: install this window and press \"Write the glyphs\"",
+        ],
+    },
     {
         "version": "v26.12.17-bi4aoq",
         "title": "全型号中文镜像，烧录窗口同时写入拼音表",

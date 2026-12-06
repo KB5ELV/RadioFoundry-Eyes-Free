@@ -1521,7 +1521,10 @@ def cmd_prepare(args):
             raise UsageError("%s is %d bytes: the %s row holds 0x%X bytes in whole 4 KB sectors"
                              % (path, size, what, hi - lo))
         # The font's own record says which index its bitmaps were built for. The firmware reports the index it looks
-        # glyphs up with, and a radio that disagrees draws the wrong character for every one of them
+        # glyphs up with, and a radio that disagrees draws the wrong character for every one of them. A blob without
+        # its record is still written: the row is what the radio lacks, and the warning says the check was skipped.
+        # (It used to be dropped from the list instead, so a payload without the .json -- the v26.12.17 window shipped
+        # one -- flashed nothing and ended in "nothing to do" once the table check was fixed.)
         if what == "font":
             meta = path + ".json"
             if os.path.exists(meta):
@@ -1533,6 +1536,7 @@ def cmd_prepare(args):
             else:
                 warn("%s has no .json: its character count and index hash can't be checked against the firmware"
                      % path)
+                fonts.append((what, path, None))
         else:
             fonts.append((what, path, None))
 
@@ -1549,8 +1553,11 @@ def cmd_prepare(args):
     except Exception:
         table = None		# a radio in its bootloader, or one whose build has no cjk view: nothing to compare
     if table:
-        say("firmware  %s draws %s characters, cell %s, at 0x%X" % (table.get("glyphs"), table.get("cell"),
-                                                                    table.get("addr")))
+        # The view names the table by its character count and, when the glyphs live in the data flash, the row's
+        # address and the index hash; the cell is the build's CONFIG_CJK_CELL and is not reported, so it is not
+        # checked here (a font for another cell fails the index hash or the count first)
+        say("firmware  %s draws %s characters%s" % (b.name, table.get("glyphs"),
+                                                    (", glyphs at 0x%X" % table["addr"]) if table.get("addr") else ""))
         for what, path, meta in fonts:
             if meta is None:
                 continue
@@ -1558,9 +1565,6 @@ def cmd_prepare(args):
                 raise UsageError(
                     "%s draws %s characters and %s holds %s: flash the firmware built with this font (both come from "
                     "one run of tools/cjkfont.py)" % (b.name, table.get("glyphs"), path, meta.get("glyphs")))
-            if int(table.get("cell") or 0) != int(meta.get("cell") or 0):
-                raise UsageError("%s draws a %s px cell and %s is a %s px font (CONFIG_CJK_CELL)"
-                                 % (b.name, table.get("cell"), path, meta.get("cell")))
             if table.get("index_hash") is not None and meta.get("index_hash") is not None and \
                     table["index_hash"] != int(meta["index_hash"], 0):
                 raise UsageError("the radio's index hash is 0x%08X and %s was built with %s: they must come from the "

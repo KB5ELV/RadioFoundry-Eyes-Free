@@ -2778,5 +2778,72 @@ class FontPort(unittest.TestCase):
         self.assertIn("switch the radio on", err.getvalue())
 
 
+class PrepareChecks(unittest.TestCase):
+    """prepare compares the face it is about to write with the table the running firmware reports, before anything is
+    written. That branch runs on every 烧字库 press, and v26.12.17 crashed in it: the "firmware draws ..." line had
+    four format slots and three arguments (a cell key the view never published), so every press died with
+    "TypeError: not enough arguments for format string" after the rows were already checked."""
+
+    TABLE = {"glyphs": 7447, "in_flash": True, "addr": 0x0F40000, "index_hash": 0x96CF3918}
+
+    def prepare(self, table, meta=None):
+        """Run prepare --dry-run against a radio whose font_table() answers `table`, with a one-sector face. Returns
+        (rc, stdout, stderr, stubtool's argv list)."""
+        seen = []
+
+        class FakeStub:
+            @staticmethod
+            def main(argv):
+                seen.append(list(argv))
+                return 0
+
+        class FakeLink:
+            def __init__(self, port):
+                pass
+
+            def font_table(self):
+                return table
+
+        folder = tempfile.mkdtemp()
+        blob = os.path.join(folder, "cjk.bin")
+        with open(blob, "wb") as f:
+            f.write(b"\xFF" * 0x1000)
+        if meta is not None:
+            with open(blob + ".json", "w", encoding="utf-8") as f:
+                json.dump(meta, f)
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli.serialflash, "tool", return_value=FakeStub), \
+             mock.patch.object(cli.debuglink, "Link", FakeLink), \
+             mock.patch.object(cli.debuglink, "probe", return_value={"port": "COM7"}), \
+             contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = cli.main(["prepare", "--board", "dm1701", "--font", blob, "--dry-run"])
+        return rc, out.getvalue(), err.getvalue(), seen
+
+    def test_a_table_from_the_radio_is_printed_not_crashed_on(self):
+        rc, out, err, _ = self.prepare(self.TABLE)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("draws 7447 characters", out)
+        self.assertIn("glyphs at 0xF40000", out)
+
+    def test_the_face_record_matching_the_radio_writes_the_row(self):
+        meta = {"bytes": 0x1000, "cell": 12, "glyphs": 7447, "index_hash": "0x96CF3918"}
+        rc, out, err, _ = self.prepare(self.TABLE, meta)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("matches the firmware's index", out)
+        self.assertNotIn("has no .json", err)
+
+    def test_a_face_from_another_run_is_refused(self):
+        meta = {"bytes": 0x1000, "cell": 12, "glyphs": 7447, "index_hash": "0xDEADBEEF"}
+        rc, out, err, _ = self.prepare(self.TABLE, meta)
+        self.assertEqual(rc, 2)
+        self.assertIn("index hash", err)
+
+    def test_a_face_without_its_record_still_writes(self):
+        """The v26.12.17 payload had no .json: the write goes ahead, but the log says the check was skipped."""
+        rc, out, err, _ = self.prepare(self.TABLE)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("has no .json", err)
+
+
 if __name__ == "__main__":
     unittest.main()

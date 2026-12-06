@@ -155,6 +155,14 @@ def main(argv=None):
         font = None
     elif os.path.getsize(font) % 0x1000:
         return fail("%s is not a whole number of 4 KB sectors: tools/cjkfont.py --out-bin pads it" % font)
+    # The face's own record (tools/cjkfont.py writes it beside the blob): the character count, the cell and the
+    # index hash `rfoundry prepare` compares with what the radio reports before it writes a row. The window passes
+    # the blob's path, prepare looks for <path>.json, and a payload without it wrote the glyphs with no check at all
+    # (v26.12.17 shipped that way: every 烧字库 run warned "has no .json").
+    font_meta = font + ".json" if font else None
+    if font_meta and not os.path.isfile(font_meta):
+        return fail("%s has no .json beside it: the window carries it so prepare can check the face against the "
+                    "firmware's index before writing (tools/cjkfont.py --out-bin writes both)" % font)
     pinyin = os.path.abspath(a.pinyin) if a.pinyin else os.path.join(ROOT, "build", "pinyin.bin")
     if not os.path.isfile(pinyin):
         pinyin = None
@@ -172,6 +180,8 @@ def main(argv=None):
     print("package: wrote %s (%d build(s))" % (os.path.join(pkg, "BUILD.py"), len(entries)))
     if font:
         print("package: glyphs   %s (%d bytes)" % (os.path.basename(font), os.path.getsize(font)))
+    if font_meta:
+        print("package: glyphs   %s" % os.path.basename(font_meta))
     if pinyin:
         print("package: pinyin   %s (%d bytes)" % (os.path.basename(pinyin), os.path.getsize(pinyin)))
 
@@ -224,8 +234,10 @@ def main(argv=None):
            "--windowed"]
     if font:
         # The full GB2312 face: the image carries only the index, so the window needs the bitmaps to write them into the
-        # radio's data flash. Without them every name with a rarer character draws a box.
+        # radio's data flash. Without them every name with a rarer character draws a box. Its .json goes beside it in
+        # the payload, where the blob lands: prepare reads <blob>.json and refuses a face built for another index.
         cmd += ["--add-data", "%s%s." % (font, os.pathsep)]
+        cmd += ["--add-data", "%s%s." % (font_meta, os.pathsep)]
     if pinyin:
         # The row after the face: the window writes both in one step, so pinyin entry works on a fresh radio
         cmd += ["--add-data", "%s%s." % (pinyin, os.pathsep)]
