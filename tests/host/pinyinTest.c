@@ -160,6 +160,68 @@ static void test_t9(void)
 	}
 }
 
+// The bar's order: the character a speaker means comes first, as a phone offers it. Before the order table the
+// candidates came out in code point order and 你 was 64's 96th, 中 94664's 8th, 一 94's 292nd -- the owner's report
+// that the input method did not work like a phone's nine keys (2026-12-06)
+static void test_first_choice(void)
+{
+	static const struct { const char *keys; uint16_t cp; const char *what; } want[] = {
+		{ "64", 0x4F60, "你" },		// ni, against mian and min on the same keys
+		{ "94664", 0x4E2D, "中" },	// zhong, against xiong
+		{ "94", 0x4E00, "一" },		// yi
+		{ "744", 0x662F, "是" },	// shi
+		{ "33", 0x7684, "的" },		// de, against deng
+		{ "96", 0x6211, "我" },		// wo
+		{ "943", 0x8FD9, "这" },	// zhe
+		{ "82", 0x4ED6, "他" },		// ta
+		{ "426", 0x597D, "好" },	// hao
+		{ "3426", 0x7535, "电" },	// dian
+	};
+	uint16_t out[8], next;
+
+	for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
+		uint8_t digits[PINYIN_LETTERS_MAX];
+		uint8_t n = (uint8_t)strlen(want[i].keys);
+		for (uint8_t k = 0; k < n; k++)
+			digits[k] = (uint8_t)(want[i].keys[k] - '0');
+		uint16_t got = pinyin_candidates_t9(digits, n, 0, out, 8, &next);
+		if (got == 0 || out[0] != want[i].cp) {
+			failures++;
+			printf("FAIL %s: %s should be the first choice of %s, got U+%04X\n", __FILE__,
+			       want[i].what, want[i].keys, got ? out[0] : 0);
+		}
+		checks++;
+	}
+
+	// A reading exactly as long as the run comes before a longer one on the same keys: every ni character is there
+	// before mian's (面 is a common character too, but the run only begins its reading). Walking the whole list, the
+	// last ni comes before the first mian
+	{
+		static const uint8_t ni[2] = { 6, 4 };
+		uint16_t total = 0, page = 0, last_ni = 0, first_mian = 0;
+		bool seen_mian = false, seen_ni = false;
+		do {
+			uint16_t got = pinyin_candidates_t9(ni, 2, page, out, 8, &next);
+			for (uint16_t k = 0; k < got; k++) {
+				if (out[k] == 0x9762) {		// 面 (mian)
+					if (!first_mian)
+						first_mian = (uint16_t)(total + k + 1);
+					seen_mian = true;
+				}
+				if (out[k] == 0x4F60) {		// 你 (ni)
+					last_ni = (uint16_t)(total + k + 1);
+					seen_ni = true;
+				}
+			}
+			total = (uint16_t)(total + got);
+			page = next;
+		} while (next != 0 && total < 6000);
+		CHECK(seen_ni);
+		CHECK(seen_mian);
+		CHECK(last_ni < first_mian);
+	}
+}
+
 int main(void)
 {
 	test_tables();
@@ -167,6 +229,7 @@ int main(void)
 	test_pages();
 	test_utf8();
 	test_t9();
+	test_first_choice();
 	if (failures == 0)
 		printf("# pinyinTest: %d checks, PASSED\n", checks);
 	else

@@ -154,8 +154,13 @@ static bool syllable_fits(const char *field, const uint8_t *digits, uint8_t n)
 }
 
 // The characters a run of keypad digits can spell (CONFIG_PINYIN, T9): every reading whose first n letters sit on
-// those digits, in table order. The table is sorted by the letters, not by the digits, so this walks every reading
-// rather than bisecting: 400 readings, each a few byte comparisons, is cheaper than a second index.
+// those digits. The table is sorted by the letters, not by the digits, so this walks every reading rather than
+// bisecting: 400 readings, each a few byte comparisons, is cheaper than a second index.
+//
+// Two things decide the order. A reading exactly as long as the run is what the user spelled (64 is ni, not mian or
+// mian's neighbours), so it goes first; within each group the readings come in pinyin_syllable_order, set by their
+// most used character. That is what makes 64 offer 你 and 94664 offer 中 on the first page, as a phone does; walking
+// the table's alphabetical order put 你 96th.
 uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
 			      uint16_t *next)
 {
@@ -164,29 +169,34 @@ uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, u
 	*next = 0;
 	if (digits == NULL || n == 0 || n > PINYIN_LETTERS_MAX || cap == 0)
 		return 0;
-	for (uint16_t syl = 0; syl < pinyin_syllable_count; syl++) {
-		char field[PINYIN_SYLLABLE_BYTES];
-		if (!syllable_at(syl, field))
-			return got;
-		if (!syllable_fits(field, digits, n))
-			continue;
-		uint16_t first = syllable_first_entry(syl);
-		uint16_t end = first;
-		while (end < pinyin_entry_count) {
-			uint16_t cp, s2;
-			if (!entry_at(end, &cp, &s2))
+	for (uint8_t exact = 1; exact <= 2; exact++) {
+		for (uint16_t k = 0; k < pinyin_syllable_count; k++) {
+			uint16_t syl = pinyin_syllable_order[k];
+			char field[PINYIN_SYLLABLE_BYTES];
+			if (!syllable_at(syl, field))
 				return got;
-			if (s2 != syl)
-				break;
-			if (skipped < from) {
-				skipped++;
-			} else if (got >= cap) {
-				*next = (uint16_t)(from + got);
-				return got;
-			} else {
-				out[got++] = cp;
+			if ((strlen(field) == n) != (exact == 1))
+				continue;		// the other group: the run spells this reading, or only begins it
+			if (!syllable_fits(field, digits, n))
+				continue;
+			uint16_t first = syllable_first_entry(syl);
+			uint16_t end = first;
+			while (end < pinyin_entry_count) {
+				uint16_t cp, s2;
+				if (!entry_at(end, &cp, &s2))
+					return got;
+				if (s2 != syl)
+					break;
+				if (skipped < from) {
+					skipped++;
+				} else if (got >= cap) {
+					*next = (uint16_t)(from + got);
+					return got;
+				} else {
+					out[got++] = cp;
+				}
+				end++;
 			}
-			end++;
 		}
 	}
 	return got;

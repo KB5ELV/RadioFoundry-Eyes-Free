@@ -28,7 +28,9 @@ typedef struct {
 } pinyin_entry_t;
 
 // The generated table (core/ui/pinyin_data.c) carries both shapes and CONFIG_PINYIN_IN_FLASH picks one: the tables in
-// this image, or their address in the data flash
+// this image, or their address in the data flash. The order a T9 digit run walks the readings in is small enough to
+// stay in the image either way (1,600 B for 400 readings): the most used character's reading first, so 64 offers 你
+// before 秘.
 #if CONFIG_PINYIN_IN_FLASH
 extern const uint32_t pinyin_addr;
 #else
@@ -36,8 +38,9 @@ extern const char pinyin_syllable[][PINYIN_SYLLABLE_BYTES];
 extern const pinyin_entry_t pinyin_entry[];
 #endif
 extern const uint16_t pinyin_syllable_count;
-extern const pinyin_entry_t pinyin_entry[];
 extern const uint16_t pinyin_entry_count;
+// The readings by how used their most frequent character is: the T9 walk's order (core/ui/pinyin.c)
+extern const uint16_t pinyin_syllable_order[];
 
 // The characters whose reading starts with `prefix`, from `from` (0 for the first page): their code points into `out`,
 // up to `cap`, and the count on this page. *next is where the following page starts, or 0 when there is none.

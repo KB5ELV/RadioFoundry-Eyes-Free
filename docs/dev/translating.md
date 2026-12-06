@@ -234,6 +234,13 @@ python3 tools/pinyin_table.py --out-c core/ui/pinyin_data.c --out-bin build/piny
 rfoundry font build/pinyin.bin --board <radio> --pinyin
 ```
 
+The candidates come out in the order of [`tools/pinyin_common_zh.txt`](../../tools/pinyin_common_zh.txt): every GB2312
+character the Jieba corpus uses, most used first (the counts come from the wordfreq package, Apache-2.0; only the
+order is kept). A T9 digit run tries a reading exactly as long as the run first, then the readings the run only
+begins, each in that order: `64` offers 你 before 面, and `94664` offers 中 before 兄. Without the list the entries
+came out in code point order, which put 你 96th of 64's candidates and 一 292nd of 94's. Regenerating it means
+refreshing the counts; the file is committed, so a build needs no network.
+
 The tables do not fit the application region beside a full face, so a board that has Chinese keeps them in the data
 flash (`CONFIG_PINYIN_IN_FLASH`, written to `board.toml` `[flash.stub] pinyin`). Regenerate them after a pypinyin
 upgrade, commit `pinyin_data.c` with the change, and burn the blob again. A character the readings do not cover (a
