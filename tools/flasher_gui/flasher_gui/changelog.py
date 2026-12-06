@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.20-bi4aoq"
+VERSION_LATEST = "v26.12.21-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,34 @@ VERSION_LATEST = "v26.12.20-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.21-bi4aoq",
+        "title": "拼音：先选读音，再选字，像手机九键一样",
+        "title_en": "Pinyin: pick the reading, then the character, as a phone does",
+        "date": "2026-12-06",
+        "notes": [
+            "改：拼音输入法的横条分成两层。输入数字后先列出这些数字能拼出的**读音**（64 是 ni、mi 等；"
+            "7464 是 ping、qing 等），与数字串等长的读音排最前，其余按最常用字排序；OK 打开高亮读音，"
+            "横条变成它的候选字（最常用在前，左边标读音），再按 OK 就把字写进名字",
+            "改：BACK 逐层退回：候选字 → 读音 → 逐位删数字 → 删名字里的字。方向键和旋钮在本页 8 项内移动，"
+            "越过两端才翻页",
+            "修：以前第一层按 OK 会把读音编号当成汉字写进名字",
+            "这一版改了固件：10 个镜像全部重编，需要重刷（MD-UV380、DM-1701 还要重烧字库和拼音表，"
+            "Windows 烧录器一次完成）",
+        ],
+        "notes_en": [
+            "Changed: the pinyin bar is two levels. The digits now list the **readings** those keys spell (64 is ni, "
+            "mi and more; 7464 is ping and qing), a reading exactly as long as the run first and the rest by their "
+            "most used character; OK opens the highlighted one, the bar becomes its characters (most used first, with "
+            "the reading at the left), and OK again writes the picked character into the name",
+            "Changed: BACK steps back one level at a time: characters to readings, then a digit at a time, then the "
+            "name's last character. The arrows and the knob walk the page's eight entries and turn the page past "
+            "either end",
+            "Fix: OK at the first level used to write the reading's index into the name as if it were a character",
+            "This release changes the firmware: all 10 images are rebuilt and a radio needs the new one (MD-UV380 and "
+            "DM-1701 also need their glyphs and pinyin tables written again; the Windows window does both in one go)",
+        ],
+    },
     {
         "version": "v26.12.20-bi4aoq",
         "title": "修：APRS 的间隔能选 1、2、5 分钟了",
