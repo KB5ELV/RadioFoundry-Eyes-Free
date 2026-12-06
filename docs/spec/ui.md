@@ -250,6 +250,18 @@ one, long OK keeps. Names stop at the stored record's field: 16 octets for a cha
 which is 16 Latin characters or five Chinese ones (three octets each). A longer name is never accepted, so it is never
 cut mid-character on the way to the codeplug.
 
+**Pinyin** (`CONFIG_PINYIN`, a build with the CJK face) adds a fourth mode, `#` again after abc: PIN. There a keypad
+digit is not a letter to cycle but a letter of the reading on its face, as on a phone: 2 is one of a b c, so a run of
+digits spells every reading those keys can make. 64 is n i and m i (ni, mi) and more (mian, min ...); 7464 is p i n g
+and q i n g. The bar over the hint shows the readings the run spells, a reading as long as the run first (64 is ni, not
+mian), then the rest, each reading in the order its most used character has in Chinese text (so 64 offers ni before
+mi). The digits typed sit left of the readings; the pick is on the highlight. OK opens the highlighted reading: the bar
+becomes its characters, its most used first and the reading's spelling at the left, and OK again writes the picked
+character into the name and starts the digits over. BACK steps out of a reading's characters to the readings, then
+drops a digit, then a character of the name, then leaves. The encoder and Up / Down walk the bar's entries and turn
+the page past either end. `#` out of the mode drops the digits typed and not taken. The readings and their order come
+from `tools/pinyin_table.py`; a symbol has no reading and is typed in ABC.
+
 Typed rows (frequencies, the ID): BACK takes back the last digit, and with none typed closes the editor; OK keeps what
 is typed, and with nothing typed leaves the row as it was. A new RX frequency moves TX with it, keeping a repeater's
 offset. Where that offset would put TX outside every band, TX becomes the new RX (simplex). Own ID refuses a digit

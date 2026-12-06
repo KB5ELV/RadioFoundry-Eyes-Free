@@ -65,8 +65,10 @@ On Windows the radio's bootloader needs a driver the first time: see
 4. **Switch the radio on.** It starts in Chinese. If it does not, open Settings > Display > Language (设置 > 显示 > 语言)
    and pick 中文.
 
-5. **Type a Chinese name.** In a name field, each number key is the letters on it (2 = abc, 3 = def …). The bar above
-   shows the readings of the digits typed so far; the arrow keys walk them and OK takes one.
+5. **Type a Chinese name.** Press `#` until the title says PIN. Each number key is the letters on it (2 = abc,
+   3 = def …), so 64 spells ni and mi and more. The bar above shows the readings those digits spell; OK opens the one
+   on the highlight, the bar becomes its characters, and OK again writes the character you pick into the name. BACK
+   goes back to the readings, then drops a digit. The arrow keys walk the bar; past either end they turn its page.
 
 ## Characters the bitmaps do not carry
 

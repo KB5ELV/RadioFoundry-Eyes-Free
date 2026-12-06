@@ -220,10 +220,12 @@ and a blob from another run puts every glyph at the wrong place. Commit neither 
 
 ### Entering Chinese on the radio
 
-With `CONFIG_PINYIN`, the text editor's `#` key cycles ABC -> 123 -> abc -> PIN. In PIN the keypad's letters are a
-reading: 2-9 type their first letter and pressing the same key again steps through its letters (so `zhuang` is
-reachable), a letter that leaves no candidate is dropped, the encoder and Up/Down walk the bar of characters and page
-past its end, OK writes the picked character into the name, and BACK drops a letter before it drops a name character.
+With `CONFIG_PINYIN`, the text editor's `#` key cycles ABC -> 123 -> abc -> PIN. In PIN the keypad is a phone's: a
+digit stands for the letters on its face, so a run spells every reading those keys make (`64` is ni and mi and more;
+`7464` is ping and qing). The bar over the hint shows the readings, a reading as long as the run first and each in the
+order of its most used character, and OK opens one. Its characters then take the bar's place, most used first, and OK
+writes the picked one into the name. BACK steps back out of the characters, then drops a digit, then a name character;
+the encoder and Up/Down walk the bar and turn its pages (`docs/spec/ui.md` 2.1).
 
 The tables come from `tools/pinyin_table.py`, which reads the readings from [pypinyin](https://github.com/mozillazg/python-pinyin)
 (MIT). It is a build-time tool: none of its code is in the firmware. It writes 400 readings and 6763 GB2312 characters,
@@ -234,12 +236,11 @@ python3 tools/pinyin_table.py --out-c core/ui/pinyin_data.c --out-bin build/piny
 rfoundry font build/pinyin.bin --board <radio> --pinyin
 ```
 
-The candidates come out in the order of [`tools/pinyin_common_zh.txt`](../../tools/pinyin_common_zh.txt): every GB2312
-character the Jieba corpus uses, most used first (the counts come from the wordfreq package, Apache-2.0; only the
-order is kept). A T9 digit run tries a reading exactly as long as the run first, then the readings the run only
-begins, each in that order: `64` offers 你 before 面, and `94664` offers 中 before 兄. Without the list the entries
-came out in code point order, which put 你 96th of 64's candidates and 一 292nd of 94's. Regenerating it means
-refreshing the counts; the file is committed, so a build needs no network.
+The order comes from [`tools/pinyin_common_zh.txt`](../../tools/pinyin_common_zh.txt): every GB2312 character the Jieba
+corpus uses, most used first (the counts come from the wordfreq package, Apache-2.0; only the order is kept). A
+reading's characters come out in it, and so do the readings a T9 run offers: the one whose best character is used most
+comes first. Without the list the entries came out in code point order, which put 你 96th of 64's candidates and 一
+292nd of 94's. Regenerating it means refreshing the counts; the file is committed, so a build needs no network.
 
 The tables do not fit the application region beside a full face, so a board that has Chinese keeps them in the data
 flash (`CONFIG_PINYIN_IN_FLASH`, written to `board.toml` `[flash.stub] pinyin`). Regenerate them after a pypinyin

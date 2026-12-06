@@ -2146,15 +2146,20 @@ enum { TEXT_UPPER, TEXT_DIGITS, TEXT_LOWER,
 	TEXT_MODES };			// the order # cycles through
 static uint8_t text_mode;
 #if CONFIG_PINYIN
-// The keypad digits typed in the pinyin mode (T9), the characters they can spell, and the page of them the bar shows.
-// A digit is 2..9; the candidates are BMP code points
+// The keypad digits typed in the pinyin mode (T9) and what they reach. A run spells several readings (7464 is qing
+// and ping), so the bar has two levels: the readings first (a word each, the picked one on the highlight), and the
+// characters of the reading the user picked. OK takes the level-2 character; BACK at level 2 goes back to the readings.
+// A digit is 2..9; a candidate is a BMP code point, a reading an index into pinyin_syllable
 static uint8_t pinyin_digits[PINYIN_LETTERS_MAX];
 static uint8_t pinyin_len;
-#define PINYIN_PAGE	8		// candidates in the bar: 8 fits a 128 px line at the 6x12 font and leaves the count
-static uint16_t pinyin_cand[PINYIN_PAGE];
+#define PINYIN_PAGE	8		// entries in the bar: 8 fits a 128 px line at the 6x12 font and leaves the count
+static uint16_t pinyin_cand[PINYIN_PAGE];	// the readings (level 1), or one reading's characters (level 2)
 static uint8_t pinyin_cand_n;
 static uint16_t pinyin_next;		// where the following page starts, 0 = none
+static uint16_t pinyin_from;		// where this page starts: pinyin_next was derived from it, so -8 walks back
 static uint8_t pinyin_pick;		// which candidate OK would take
+static bool pinyin_in_reading;		// level 2: the bar is one reading's characters, not the readings
+static uint16_t pinyin_reading;		// level 2's reading (an index into pinyin_syllable)
 #endif
 #if CONFIG_SATELLITE_TLE
 static uint8_t satellite_text_line;
@@ -2262,6 +2267,7 @@ static void text_enter(void)
 	pinyin_len = 0;
 	pinyin_cand_n = 0;
 	pinyin_pick = 0;
+	pinyin_in_reading = false;
 #endif
 }
 
@@ -2311,36 +2317,68 @@ static uint8_t utf8_put(char *dst, uint32_t cp)
 	return 3;
 }
 
-// One page of candidates for the digits typed so far
+// One page of the bar for the digits typed so far: the readings the run spells (level 1), or the characters of the one
+// picked (level 2)
 static void pinyin_refresh(void)
 {
-	pinyin_cand_n = (uint8_t)pinyin_candidates_t9(pinyin_digits, pinyin_len, 0, pinyin_cand, PINYIN_PAGE,
-						      &pinyin_next);
 	pinyin_pick = 0;
+	pinyin_from = 0;
+	if (pinyin_in_reading) {
+		pinyin_cand_n = (uint8_t)pinyin_candidates_reading(pinyin_reading, 0, pinyin_cand, PINYIN_PAGE,
+								    &pinyin_next);
+	} else {
+		pinyin_cand_n = (uint8_t)pinyin_readings_t9(pinyin_digits, pinyin_len, 0, pinyin_cand, PINYIN_PAGE,
+							     &pinyin_next);
+	}
 }
 
-// The page after the bar's last one, and back to the first past the end: the bar is the whole way through a reading
-static void pinyin_page(bool forward)
+// A page of the bar from `from` (a flat offset into the readings or the reading's characters), the pick on `pick`
+static void pinyin_page_at(uint16_t from, uint8_t pick)
 {
-	if (!forward) {
-		pinyin_refresh();
+	uint16_t n = pinyin_in_reading ?
+		pinyin_candidates_reading(pinyin_reading, from, pinyin_cand, PINYIN_PAGE, &pinyin_next) :
+		pinyin_readings_t9(pinyin_digits, pinyin_len, from, pinyin_cand, PINYIN_PAGE, &pinyin_next);
+	if (n == 0) {
+		pinyin_refresh();			// nothing there (a page that shrank under us): the first page
 		return;
 	}
+	pinyin_cand_n = (uint8_t)n;
+	pinyin_from = from;
+	pinyin_pick = pick < pinyin_cand_n ? pick : (uint8_t)(pinyin_cand_n - 1);
+}
+
+// The page after this one, or the first after the last: the bar is the whole way through a reading
+static void pinyin_page_fwd(void)
+{
 	if (pinyin_next == 0) {
 		pinyin_refresh();			// the last page: round to the first
 		return;
 	}
-	uint16_t from = pinyin_next;
-	uint16_t n = pinyin_candidates_t9(pinyin_digits, pinyin_len, from, pinyin_cand, PINYIN_PAGE, &pinyin_next);
-	if (n == 0) {
-		pinyin_refresh();
-		return;
-	}
-	pinyin_cand_n = (uint8_t)n;
-	pinyin_pick = 0;
+	pinyin_page_at(pinyin_next, 0);
 }
 
-// The character picked, into the name as UTF-8, and the letters start over
+// The page before this one, its last entry on the pick (so one step back from the top of a page is a step, not a page)
+static void pinyin_page_back(void)
+{
+	if (pinyin_from == 0) {
+		pinyin_page_at(0, 0);			// the first page: nothing before it
+		return;
+	}
+	uint16_t from = pinyin_from > PINYIN_PAGE ? (uint16_t)(pinyin_from - PINYIN_PAGE) : 0;
+	pinyin_page_at(from, 0xFF);			// past the end, so the page's last entry is what the pick lands on
+}
+
+// OK at level 1: the reading picked, its characters in the bar
+static void pinyin_open_reading(void)
+{
+	if (pinyin_pick >= pinyin_cand_n)
+		return;
+	pinyin_reading = pinyin_cand[pinyin_pick];
+	pinyin_in_reading = true;
+	pinyin_refresh();
+}
+
+// The character picked, into the name as UTF-8, and the letters start over at level 1
 static void pinyin_take(void)
 {
 	if (pinyin_pick >= pinyin_cand_n)
@@ -2355,6 +2393,7 @@ static void pinyin_take(void)
 		text_buf[text_len++] = utf8[i];
 	text_buf[text_len] = 0;
 	pinyin_len = 0;
+	pinyin_in_reading = false;
 	pinyin_refresh();
 }
 #endif
@@ -2407,7 +2446,8 @@ static void text_draw(void)
 	sb_u32(&b, text_len, 1);
 	sb_chr(&b, '/');
 	sb_u32(&b, text_max, 1);
-	gfx_text(L->small, gfx_width() - gfx_text_width(L->small, linebuf) - 1, bottom, linebuf, ui_col.dim);
+	int count_x = gfx_width() - gfx_text_width(L->small, linebuf) - 1;
+	gfx_text(L->small, count_x, bottom, linebuf, ui_col.dim);
 	uint8_t roomy = (bottom - y) / L->small->h;	// number of lines of text we can show
 	uint16_t max_chars = roomy * text_linewidth;
 	uint16_t start_char;
@@ -2436,25 +2476,59 @@ static void text_draw(void)
 	} while (start_char < text_len + 1);
 
 #if CONFIG_PINYIN
-	// In the pinyin mode a bar above the hint shows the digits typed and the characters they spell; the one OK
-	// would take is drawn on the highlight background. One line: a 160x128 panel has no row to spare
+	// In the pinyin mode a bar above the hint is the way to pick: level 1 shows the readings the digits spell (7464 is
+	// qing and ping), level 2 the characters of the reading OK opened; the entry OK would take is on the highlight
+	// background. One line: a 160x128 panel has no row to spare
 	if (text_mode == TEXT_PINYIN) {
-		int bar = L->hint_y - L->small->h;	// the row the count sits in; the letters sit left of it
-		char pb[PINYIN_LETTERS_MAX + 2];
-		sb_init(&b, pb, sizeof pb);
-		for (uint8_t i = 0; i < pinyin_len; i++)
-			sb_chr(&b, (char)('0' + pinyin_digits[i]));
-		sb_chr(&b, pinyin_len > 0 ? '_' : ' ');
-		gfx_text(L->small, 0, bar, pb, ui_col.fg);
-		int x = gfx_text_width(L->small, pb) + 2;
-		for (uint8_t i = 0; i < pinyin_cand_n && x + CJK_FONT_W <= gfx_width(); i++) {
-			char cell[4];
-			uint8_t n = utf8_put(cell, pinyin_cand[i]);
-			cell[n] = 0;
-			if (i == pinyin_pick)
-				gfx_fill(x, bar, CJK_FONT_W, L->small->h, ui_col.focus);
+		int bar = L->hint_y - L->small->h;	// the row the count sits in; the entries sit left of it
+		int x = 0;
+		char pb[PINYIN_SYLLABLE_BYTES];
+		if (pinyin_in_reading) {
+			// The reading whose characters these are, so a user who paged away from it still sees which one
+			pinyin_syllable_text(pinyin_reading, pb);
+		} else {
+			// The digits typed, still useful here: they say what the readings below spell
+			sb_init(&b, pb, sizeof pb);
+			for (uint8_t i = 0; i < pinyin_len; i++)
+				sb_chr(&b, (char)('0' + pinyin_digits[i]));
+			sb_chr(&b, '_');
+		}
+		gfx_text(L->small, 0, bar, pb, ui_col.dim);
+		x = gfx_text_width(L->small, pb) + 3;
+		int avail = count_x - 2 - x;	// up to the count, which shares the row
+		// One entry's width, then the run that fits around the picked one: a 128 px panel fits 7 of level 2's 8
+		// characters, and the pick is always drawn rather than scrolled off the bar
+		int w[PINYIN_PAGE];
+		for (uint8_t i = 0; i < pinyin_cand_n; i++) {
+			char cell[PINYIN_SYLLABLE_BYTES];
+			if (pinyin_in_reading) {
+				uint8_t n = utf8_put(cell, pinyin_cand[i]);
+				cell[n] = 0;
+				w[i] = CJK_FONT_W;
+			} else {
+				pinyin_syllable_text(pinyin_cand[i], cell);
+				w[i] = gfx_text_width(L->small, cell) + 3;
+			}
+		}
+		uint8_t first = pinyin_pick, last = pinyin_pick;
+		int used = pinyin_cand_n > 0 ? w[pinyin_pick] : 0;
+		while (first > 0 && used + w[first - 1] <= avail)
+			used += w[--first];
+		while (last + 1 < pinyin_cand_n && used + w[last + 1] <= avail)
+			used += w[++last];
+		for (uint8_t i = first; i < pinyin_cand_n && i <= last; i++) {
+			char cell[PINYIN_SYLLABLE_BYTES];
+			if (pinyin_in_reading) {
+				uint8_t n = utf8_put(cell, pinyin_cand[i]);
+				cell[n] = 0;
+			} else {
+				pinyin_syllable_text(pinyin_cand[i], cell);
+			}
+			if (i == pinyin_pick) {
+				gfx_fill(x, bar, w[i], L->small->h, ui_col.focus);
+			}
 			gfx_text(L->small, x, bar, cell, i == pinyin_pick ? ui_col.focus_fg : ui_col.fg);
-			x += CJK_FONT_W;
+			x += w[i];
 		}
 	}
 #endif
@@ -2480,8 +2554,10 @@ static bool text_key_fn(const input_event_t *ev)
 		if (text_mode == TEXT_PINYIN) {
 			// T9: a key is a digit of the reading, not a letter to cycle. "7464" is p-i-n-g and every other reading
 			// on those keys, which is what a phone does and what a six-letter reading needs (multi-tap would be 23
-			// presses for "zhuang"). 0 and 1 carry no letters, so they add nothing.
+			// presses for "zhuang"). 0 and 1 carry no letters, so they add nothing. A digit typed while a reading's
+			// characters are up goes back to the readings first: it is a new run
 			if (k >= 2 && pinyin_len < PINYIN_LETTERS_MAX) {
+				pinyin_in_reading = false;
 				pinyin_digits[pinyin_len++] = (uint8_t)k;
 				pinyin_refresh();
 				ui_dirty();
@@ -2512,12 +2588,14 @@ static bool text_key_fn(const input_event_t *ev)
 	if (dir != 0 && ev->gesture != GESTURE_UP) {
 #if CONFIG_PINYIN
 		if (text_mode == TEXT_PINYIN && pinyin_cand_n > 0) {
-			// The encoder and Up/Down walk the bar's candidates; past its end the next page of them
+			// The encoder and Up/Down walk the bar's page; a step past either end turns the page (the last page's
+			// step turns to the first, and the first page has nothing before it). Each page stays 8 entries, so the
+			// pick is always on it
 			int next = (int)pinyin_pick + dir;
 			if (next < 0) {
-				pinyin_page(false);		// back to the first page
+				pinyin_page_back();
 			} else if (next >= (int)pinyin_cand_n) {
-				pinyin_page(true);		// the next page, or round to the first
+				pinyin_page_fwd();
 			} else {
 				pinyin_pick = (uint8_t)next;
 			}
@@ -2548,6 +2626,7 @@ static bool text_key_fn(const input_event_t *ev)
 		if (text_mode != TEXT_PINYIN) {
 			pinyin_len = 0;		// leaving the mode drops the letters typed and not taken
 			pinyin_cand_n = 0;
+			pinyin_in_reading = false;
 		}
 #endif
 		ui_dirty();
@@ -2567,6 +2646,13 @@ static bool text_key_fn(const input_event_t *ev)
 	if (((ev->action == ACT_BACK || ev->action == ACT_NAV_LEFT) && ev->gesture == GESTURE_PRESS) ||
 			(ev->action == ACT_QUICK && press)) {	// a slow * deletes too (it doesn't lock here)
 #if CONFIG_PINYIN
+		if (text_mode == TEXT_PINYIN && pinyin_in_reading) {
+			pinyin_in_reading = false;	// level 2: back to the readings the run spells, digits kept
+			pinyin_refresh();
+			text_key = -1;
+			ui_dirty();
+			return true;
+		}
 		if (text_mode == TEXT_PINYIN && pinyin_len > 0) {
 			pinyin_len--;		// BACK drops one digit of the reading, not a character of the name
 			pinyin_refresh();
@@ -2588,7 +2674,13 @@ static bool text_key_fn(const input_event_t *ev)
 	if (ev->action == ACT_SELECT && press) {
 #if CONFIG_PINYIN
 		if (text_mode == TEXT_PINYIN && pinyin_cand_n > 0) {
-			pinyin_take();			// OK takes the highlighted candidate; the letters start over
+			// OK at level 1 opens the highlighted reading (the bar becomes its characters, nothing typed yet); at
+			// level 2 it takes the highlighted character and the digits start over
+			if (pinyin_in_reading) {
+				pinyin_take();
+			} else {
+				pinyin_open_reading();
+			}
 			text_key = -1;
 			ui_dirty();
 			return true;

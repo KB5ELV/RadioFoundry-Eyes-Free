@@ -64,7 +64,11 @@ typedef struct {
 	{ "7 PTT in Full message calls the sender", "msg:9991234," LONG_TEXT " wait:9000 ok 2 ok ok", "ptt", \
 	  "txid=9991234 txpriv=1", 1, false },
 #define TALK_BACK	"ok 7 3 down down down down down down down down down ok long:back quick 7 ctx 3 5 ok "	// on, and A 3 / B 5
-
+#if CONFIG_PINYIN
+// The channel editor's name field (ok 5 ok ok: Channels, the channel, Edit; the new channel's name starts empty), which
+// is where the pinyin flows type. The 4 extra presses are the setup's, not the flow's
+#define EDIT_NAME	"ok 5 ok ok "
+#endif
 static const flow_t flows[] = {
 #if CONFIG_SATELLITE_TLE
 	{ "Satellite asks to load TLEs when the store is empty", "satempty", "ok 6 9",
@@ -1641,6 +1645,28 @@ static const flow_t flows_k[] = {
 	{ "P a key keeps it on", "ok 7 7 down ok long:back wait:1700000", "up wait:200000", "poweroff=0", 1, false },
 	{ "P the knob holds it", "ok 7 7 down ok long:back wait:1801000", "offfailed", "poweroff=0 banner=Couldn't", 0,
 	  false },
+#if CONFIG_PINYIN
+	// Pinyin entry (CONFIG_PINYIN, ui.md 2.1): # reaches PIN after ABC, 123 and abc; a keypad digit is a letter of the
+	// reading on its face (T9, not multi-tap), a bar over the hint shows the readings the run spells, OK opens one, OK
+	// again takes its character, and BACK steps back out of them. The way in is a new channel's name field, empty
+	// (ok 5 ok ok: Channels, the first row "New from current", Edit, the name row): 你 is 3 bytes, so the count says
+	// 3/16 once it is in
+	{ "Y pin: # three times reaches the pinyin mode", EDIT_NAME, "ctx ctx ctx", "screen=text shows=PIN", 3, false },
+	{ "Y pin: 64 spells ni, the digits and its readings on the bar", EDIT_NAME, "ctx ctx ctx 6 4",
+	  "screen=text showsraw=64_ shows=ni", 5, false },
+	{ "Y pin: OK opens the reading, its characters on the bar", EDIT_NAME, "ctx ctx ctx 6 4 ok", "hides=64_", 6,
+	  false },
+	{ "Y pin: OK again takes the highlighted character", EDIT_NAME, "ctx ctx ctx 6 4 ok ok", "shows=3/16", 7,
+	  false },
+	{ "Y pin: BACK at the characters goes back to the readings", EDIT_NAME, "ctx ctx ctx 6 4 ok back",
+	  "showsraw=64_ shows=ni", 7, false },
+	{ "Y pin: BACK with no character taken drops the digit", EDIT_NAME, "ctx ctx ctx 6 4 back", "showsraw=6_", 6,
+	  false },
+	{ "Y pin: a character taken, BACK takes it away", EDIT_NAME, "ctx ctx ctx 6 4 ok ok back", "shows=0/16", 8,
+	  false },
+	{ "Y pin: # out of the mode drops the digits", EDIT_NAME, "ctx ctx ctx 6 4 ctx", "screen=text shows=ABC", 7,
+	  false },
+#endif
 };
 
 // Few-key radios (7.5): fallbacks

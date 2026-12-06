@@ -222,6 +222,80 @@ static void test_first_choice(void)
 	}
 }
 
+// The bar's two levels: a digit run's readings, then the characters of the one picked. A run spells several readings
+// (7464 is ping and qing), and a page of mixed characters from all of them made the user page through characters the
+// reading they meant did not have.
+static void test_readings(void)
+{
+	uint16_t out[8], next;
+	char text[PINYIN_SYLLABLE_BYTES];
+	static const uint8_t ping[4] = { 7, 4, 6, 4 };	// ping and qing
+	static const uint8_t ni[2] = { 6, 4 };		// ni, and the readings it only begins (mian, min ...)
+
+	// 7464's readings, the ones the run spells first: qing and ping, from the list the bar is built from (情 is in
+	// more Chinese text than 平, so its reading comes first)
+	uint16_t n = pinyin_readings_t9(ping, 4, 0, out, 6, &next);
+	CHECK(n >= 2);
+	bool has_ping = false, has_qing = false;
+	for (uint16_t i = 0; i < n; i++) {
+		pinyin_syllable_text(out[i], text);
+		has_ping = has_ping || strcmp(text, "ping") == 0;
+		has_qing = has_qing || strcmp(text, "qing") == 0;
+	}
+	CHECK(has_ping);
+	CHECK(has_qing);
+	pinyin_syllable_text(out[0], text);
+	CHECK(strcmp(text, "qing") == 0);	// the most used first: qing, then ping
+
+	// 64's first reading is ni itself, and the page after it holds the longer ones
+	n = pinyin_readings_t9(ni, 2, 0, out, 8, &next);
+	CHECK(n > 0);
+	pinyin_syllable_text(out[0], text);
+	CHECK(strcmp(text, "ni") == 0);
+
+	// One reading's characters, most used first: ni's own page starts at 你
+	uint16_t syl = out[0];
+	uint16_t got = pinyin_candidates_reading(syl, 0, out, 8, &next);
+	CHECK(got > 0);
+	CHECK(out[0] == 0x4F60);		// 你
+	CHECK(got == 8 && next != 0);		// more than a page of ni characters
+
+	// Paging a reading: the second page holds none of the first
+	{
+		uint16_t a[8], b[8], nx;
+		uint16_t na = pinyin_candidates_reading(syl, 0, a, 8, &nx);
+		uint16_t nb = pinyin_candidates_reading(syl, nx, b, 8, &next);
+		CHECK(na == 8 && nb > 0);
+		bool repeated = false;
+		for (uint16_t i = 0; i < nb; i++)
+			for (uint16_t k = 0; k < na; k++)
+				repeated = repeated || b[i] == a[k];
+		CHECK(!repeated);
+	}
+
+	// A reading past the table has no characters, and an empty one has no text
+	CHECK(pinyin_candidates_reading(pinyin_syllable_count, 0, out, 8, &next) == 0);
+	pinyin_syllable_text(pinyin_syllable_count, text);
+	CHECK(text[0] == '\0');
+
+	// Reading one page's worth of a run and then the next never repeats a character: the flattened walk keeps its
+	// place across readings (64 reaches ni, then the readings it begins)
+	{
+		uint16_t a[8], b[8], total = 0, page = 0;
+		bool repeats = false, seen_0 = false;
+		got = pinyin_candidates_t9(ni, 2, 0, a, 8, &next);
+		got = pinyin_candidates_t9(ni, 2, next, b, 8, &page);
+		for (uint16_t i = 0; i < got; i++) {
+			seen_0 = false;
+			for (uint16_t k = 0; k < 8; k++)
+				seen_0 = seen_0 || b[i] == a[k];
+			repeats = repeats || seen_0;
+		}
+		(void)total;
+		CHECK(!repeats);
+	}
+}
+
 int main(void)
 {
 	test_tables();
@@ -230,6 +304,7 @@ int main(void)
 	test_utf8();
 	test_t9();
 	test_first_choice();
+	test_readings();
 	if (failures == 0)
 		printf("# pinyinTest: %d checks, PASSED\n", checks);
 	else

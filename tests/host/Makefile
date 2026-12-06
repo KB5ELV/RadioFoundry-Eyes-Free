@@ -732,6 +732,7 @@ UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
+TESTS   += uiFlowTestPinyin
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -747,6 +748,13 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+
+# With the pinyin input method (CONFIG_PINYIN, which needs CONFIG_LANG_ZH: its characters are the CJK face's): the
+# editor's fourth mode, the T9 bar's two levels, and how a picked character enters the name. The face is the 12 px
+# table the Chinese boards build, and the pinyin tables come from tools/pinyin_table.py
+uiFlowTestPinyin: uiFlowTest.c $(UIDEPS) $(CJK) $(CORE)/ui/pinyin.c $(CORE)/ui/pinyin_data.c
+	$(CC) $(UIFLAGS) -DCONFIG_PINYIN=1 -DCONFIG_LANG_ZH=1 -DCONFIG_CJK_CELL=12 -o $@ uiFlowTest.c $(UIAPP) $(CJK) \
+		$(CORE)/ui/pinyin.c $(CORE)/ui/pinyin_data.c -lz
 
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese.
@@ -791,7 +799,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel pinyinTest
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPinyin uiSim beepReel pinyinTest
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -801,6 +809,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault 
 	./uiFlowTest
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
+	./uiFlowTestPinyin
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 	./pinyinTest

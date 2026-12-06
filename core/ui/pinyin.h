@@ -53,6 +53,21 @@ uint16_t pinyin_candidates(const char *prefix, uint16_t from, uint16_t *out, uin
 uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
 			      uint16_t *next);
 
+// The readings a run of keypad digits can spell, in the bar's order (a reading exactly as long as the run first, then
+// the ones the run only begins, each most used character's first). One run usually spells several -- 7464 is ping and
+// qing -- and the editor lets the user pick one before it shows that reading's characters. `out` holds indices into
+// pinyin_syllable (what pinyin_syllable_text() and pinyin_candidates_reading() take), up to `cap`, and *next is where
+// the following page starts, or 0 when there is none.
+uint16_t pinyin_readings_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
+			    uint16_t *next);
+
+// A reading's letters, NUL terminated, into `out` (PINYIN_SYLLABLE_BYTES bytes)
+void pinyin_syllable_text(uint16_t syllable, char *out);
+
+// The characters of one reading, most used first: what the bar offers once a reading is picked. Same paging as
+// pinyin_candidates.
+uint16_t pinyin_candidates_reading(uint16_t syllable, uint16_t from, uint16_t *out, uint16_t cap, uint16_t *next);
+
 // How many characters the whole GB2312 set has a reading for: the size of the table, for tests and the UI's counts
 uint16_t pinyin_count(void);
 
