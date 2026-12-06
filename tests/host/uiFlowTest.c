@@ -1113,9 +1113,23 @@ static const flow_t flows[] = {
 	{ "A path: the next choice", "", "ok 6 8 5", "aprs_path=3 shows=WIDE2-1", 4, false },
 	{ "A path: WIDE2-2 then none", "ok 6 8 5 5", "5", "aprs_path=0 shows=None", 1, false },
 	{ "A path wraps to WIDE1-1", "ok 6 8 5 5 5", "5", "aprs_path=1", 1, false },
-	// Interval: Off, 1, 2, 5, 10, 15, 30. Auto starts it at 10; four rows down from the mode row is Interval
+	// Interval: 1, 2, 5, 10, 15, 30. Auto starts it at 10; four rows down from the mode row is Interval. Off is not a
+	// step of it: Off is the Send mode row's, and stepping to 0 used to turn the mode into PTT (after PTT on and
+	// SmartBeaconing off is exactly that shape), dim the row and set 10 minutes again on the way back to Auto, so 1, 2
+	// and 5 minutes could not be reached at all (the owner's report, 2026-12-06)
 	{ "A interval: 15 minutes", "ok 6 8 2 2", "down down down down ok", "aprs_interval=900 shows=15_min", 5, false },
 	{ "A interval: 15 then 30", "ok 6 8 2 2 down down down down ok", "ok", "aprs_interval=1800 shows=30_min", 1, false },
+	{ "A interval wraps 30 back to 1 minute, not to Off", "ok 6 8 2 2", "6 6 6", "aprs_interval=60 shows=1_min", 3,
+	  false },
+	{ "A interval steps on to 2 and 5 minutes", "ok 6 8 2 2 6 6 6", "6 6", "aprs_interval=300 shows=5_min", 2, false },
+	// A long OK on the row steps back, as the SSID row does. The digits above left the focus on the interval row:
+	// each press of "6" steps it too, so the script holds the row rather than pressing a digit first
+	{ "A a long OK steps the interval back", "ok 6 8 2 2 6 6 6 6", "long:ok", "aprs_interval=60 shows=1_min", 1,
+	  false },
+	{ "A holding back from 1 minute wraps to 30, not to Off", "ok 6 8 2 2 6 6 6", "long:ok",
+	  "aprs_interval=1800 shows=30_min", 1, false },
+	{ "A stepping the interval never turns Auto into PTT", "ok 6 8 2 2", "6 6 6 6 6 6", "aprs_auto=1 aprs_after_ptt=1",
+	  6, false },
 	// The digit is the row's number on screen, not its enum value: picking 6 must step the interval, and picking 7 must
 	// toggle PTT, not both land on the interval (the rows list skips some ids)
 	{ "A digit 6 steps the interval", "ok 6 8 2 2", "6", "aprs_interval=900 shows=15_min", 1, false },

@@ -75,7 +75,12 @@ static bool rf_only(const aprs_cfg_t *c)
 // How our position goes out (the Send mode row). The engine has two switches, tx_on (beacons on at all) and after_ptt
 // (the PTT trigger), plus the rate rows; the three modes are what they add up to, so a settings block written before
 // this row reads as the mode it behaves like. "PTT" turns every periodic trigger off, leaving the transmission's own;
-// "Auto" needs a rate to count from, so it starts at the default interval when none is set
+// "Auto" needs a rate to count from, so it starts at the default interval when none is set.
+//
+// The mode cannot be inferred from the interval alone being 0: a user who steps the Interval row to Off in Auto would
+// land on exactly the PTT shape whenever after_ptt was on and SmartBeaconing off, and the interval row would go
+// dim while the mode changed under their hand (v26.12.19 and earlier). The interval row therefore never steps to 0
+// while the build is in Auto (see it below): Off and PTT are the Send mode row's, and Auto counts from 1 minute up.
 enum { APRS_SEND_OFF, APRS_SEND_PTT, APRS_SEND_AUTO, APRS_SEND_COUNT };
 
 static uint8_t send_mode(const aprs_cfg_t *c)
@@ -83,7 +88,10 @@ static uint8_t send_mode(const aprs_cfg_t *c)
 	if (!c->tx_on) {
 		return APRS_SEND_OFF;
 	}
-	return c->after_ptt && c->interval_s == 0 && !c->smart && c->distance_m == 0 ? APRS_SEND_PTT : APRS_SEND_AUTO;
+	// A PTT row keeps no periodic trigger of its own: the interval must be Off for it, and SmartBeaconing/after-PTT
+	// the way the mode row set them (PTT is after_ptt on, smart and distance off)
+	return c->after_ptt && c->interval_s == 0 && !c->smart && c->distance_m == 0 && !c->boot ? APRS_SEND_PTT :
+		APRS_SEND_AUTO;
 }
 
 static void set_send_mode(aprs_cfg_t *c, uint8_t mode)
@@ -360,7 +368,19 @@ static void aprs_select(uint16_t i, bool hold)
 			return;
 		}
 		if (row == AP_INTERVAL) {
-			c.interval_s = intervals[(interval_index(c.interval_s) + 1u) % N_INTERVALS];
+			// Auto counts from 1 minute up and wraps 30 back to 1, never to Off. Off is the Send mode row's (Off
+			// stops the beacon, PTT leaves the over's own), and an Auto interval that reached 0 is a configuration
+			// another tool wrote, not one this row should make: stepping there turned the mode into PTT, dimmed the
+			// row under the press and sent the user back to 10 minutes on the way out, so 1, 2 and 5 min could not
+			// be reached at all (the owner's report, 2026-12-06). A saved 0 reads as Off and steps to 1 minute.
+			// Hold steps back, as the SSID row does: 1 wraps to 30 and Off stays out of the way there too
+			uint8_t n = interval_index(c.interval_s);
+			if (hold) {
+				n = (uint8_t)(n <= 1u ? N_INTERVALS - 1u : n - 1u);
+			} else if (++n >= N_INTERVALS) {
+				n = 1u;
+			}
+			c.interval_s = intervals[n];
 		} else if (row == AP_PTT) {
 			c.after_ptt = !c.after_ptt;
 		} else {
