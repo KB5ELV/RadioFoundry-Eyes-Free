@@ -93,6 +93,8 @@ def main(argv=None):
     ap.add_argument("--name", help="the executable's name (default rfoundry-flasher-<board>-<version>-windows-x86_64)")
     ap.add_argument("--font", help="the full GB2312 glyph bitmaps (tools/cjkfont.py --out-bin): put in the payload so the "
                                    "window can burn them into the radio's data flash (default build/cjk.bin when it exists)")
+    ap.add_argument("--pinyin", help="the pinyin tables (tools/pinyin_table.py --out-bin): the row after the glyphs, "
+                                     "written by the same button (default build/pinyin.bin when it exists)")
     ap.add_argument("--no-build", action="store_true", help="write the BUILD module only (no PyInstaller run)")
     a = ap.parse_args(argv)
 
@@ -145,17 +147,33 @@ def main(argv=None):
         print("package: %-32s %s %s %s (%d bytes)" % (board_name, a.version, gi, image_id, len(data)))
 
     # The full face, when this build has one: default build/cjk.bin, which tools/cjkfont.py --out-bin writes. An
-    # English-only build has no such file and the window says so instead of offering the button.
+    # English-only build has no such file and the window says so instead of offering the button. The pinyin tables go
+    # with it: a radio whose glyphs come from the data flash keeps its pinyin there too, and the row alone leaves
+    # pinyin entry dead (build/pinyin.bin, tools/pinyin_table.py --out-bin).
     font = os.path.abspath(a.font) if a.font else os.path.join(ROOT, "build", "cjk.bin")
     if not os.path.isfile(font):
         font = None
     elif os.path.getsize(font) % 0x1000:
         return fail("%s is not a whole number of 4 KB sectors: tools/cjkfont.py --out-bin pads it" % font)
+    pinyin = os.path.abspath(a.pinyin) if a.pinyin else os.path.join(ROOT, "build", "pinyin.bin")
+    if not os.path.isfile(pinyin):
+        pinyin = None
+    elif os.path.getsize(pinyin) % 0x1000:
+        return fail("%s is not a whole number of 4 KB sectors: tools/pinyin_table.py --out-bin pads it" % pinyin)
+    if font and pinyin is None:
+        # The glyph row without the pinyin row is a radio that draws Chinese and cannot type it, which is the fault
+        # this pack shipped once (v26.12.16). Refuse it here rather than in a user's hands.
+        return fail("the payload carries the glyph set but no pinyin tables: give --pinyin %s"
+                    % os.path.join(ROOT, "build", "pinyin.bin"))
 
     pkg = os.path.join(HERE, "flasher_gui")
     with open(os.path.join(pkg, "BUILD.py"), "w", encoding="utf-8", newline="\n") as f:
         f.write(BUILD_PY.format(builds=entries))
     print("package: wrote %s (%d build(s))" % (os.path.join(pkg, "BUILD.py"), len(entries)))
+    if font:
+        print("package: glyphs   %s (%d bytes)" % (os.path.basename(font), os.path.getsize(font)))
+    if pinyin:
+        print("package: pinyin   %s (%d bytes)" % (os.path.basename(pinyin), os.path.getsize(pinyin)))
 
     # The window finds the radio through rfoundry, which needs pyusb (DFU), libusb-package (its libusb DLL) and
     # pyserial (the debug link). None of them is imported by name anywhere PyInstaller can see, and a payload built
@@ -208,6 +226,9 @@ def main(argv=None):
         # The full GB2312 face: the image carries only the index, so the window needs the bitmaps to write them into the
         # radio's data flash. Without them every name with a rarer character draws a box.
         cmd += ["--add-data", "%s%s." % (font, os.pathsep)]
+    if pinyin:
+        # The row after the face: the window writes both in one step, so pinyin entry works on a fresh radio
+        cmd += ["--add-data", "%s%s." % (pinyin, os.pathsep)]
     for e in EXCLUDES:
         cmd += ["--exclude-module", e]
     for d in datas:

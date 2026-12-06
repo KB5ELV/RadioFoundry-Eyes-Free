@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.16-bi4aoq"
+VERSION_LATEST = "v26.12.17-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,44 @@ VERSION_LATEST = "v26.12.16-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.17-bi4aoq",
+        "title": "全型号中文镜像，烧录窗口同时写入拼音表",
+        "title_en": "Chinese on every radio, and the window writes the pinyin tables",
+        "date": "2026-12-06",
+        "notes": [
+            "所有带屏幕的型号现在都发布中文镜像：MD-380（UHF 和 VHF）、DM-32UV、DB25-D PRO、DM-1801 Pro、"
+            "MD-9600，加上原来的 DM-1701 和 MD-UV380（5 W 和 10 W）。RT10 没有屏幕，不在此列",
+            "修：图形烧录器的「烧字库」以前只写字库、不写拼音表，DM-1701 和 MD-UV380 装完后中文能显示、"
+            "但拼音输入是坏的。现在一步写入字库和拼音表（rfoundry prepare），并去掉只写字库的做法",
+            "字库随屏幕走：160/240 px 的屏幕用 12 像素字库，128x64 的屏幕用 8 像素字库，布局一行都不用挪；"
+            "每台中文镜像都带完整 7447 字，任何名字都不会画成方框",
+            "MD-380、DB25-D PRO、DM-1801 Pro 的字库和拼音都在镜像里，刷完即用，不再需要数据 flash 那一步",
+            "DM-32UV 和 MD-9600 放不下拼音表，发布镜像里没有拼音输入（名字在电脑上编），"
+            "其它功能各让出一项：DM-32UV 关卫星跟踪、SNMP、mDNS，MD-9600 关热点和卫星跟踪",
+            "发布脚本把中文参数也传给衍生镜像，MD-380 VHF 和 MD-UV380 10 W 不再出现英文镜像",
+            "Windows 包：烧录器带本版全部 10 个镜像和拼音表；「烧字库」按钮在中文镜像上一步写两行",
+        ],
+        "notes_en": [
+            "Every radio with a display now releases a Chinese image: the MD-380 (UHF and VHF), DM-32UV, "
+            "DB25-D PRO, DM-1801 Pro and MD-9600, beside the DM-1701 and MD-UV380 (5 W and 10 W). The RT10 has no "
+            "display and is not part of this",
+            "Fix: the flasher window's \"Write the glyphs\" wrote the glyph row only, never the pinyin tables, so a "
+            "DM-1701 or MD-UV380 drew Chinese but had dead pinyin entry. It now writes both rows in one step "
+            "(rfoundry prepare), and the glyph-only path is gone",
+            "The face follows the panel: 12 px on the 160 and 240 px screens, 8 px on a 128x64 one, so no line moves; "
+            "every Chinese image carries the whole 7447-character set and no name draws a box",
+            "The MD-380, DB25-D PRO and DM-1801 Pro carry the face and the pinyin tables in the image: flash it and "
+            "Chinese works, with no data-flash step",
+            "The DM-32UV and MD-9600 have no room for pinyin in the release image (names are typed in a codeplug); "
+            "each gives up one more feature for the face: satellite tracking, SNMP and mDNS on the DM-32UV, the "
+            "hotspot and satellite tracking on the MD-9600",
+            "The release script passes the Chinese words to a build option's image too, so the MD-380 VHF and the "
+            "MD-UV380 10 W no longer come out English",
+            "Windows pack: the flasher carries all 10 images and the pinyin tables; \"Write the glyphs\" writes both "
+            "rows in one step on a Chinese image",
+        ],
+    },
     {
         "version": "v26.12.16-bi4aoq",
         "title": "双守模式下 YSF 信道显示成 P25 的修复",

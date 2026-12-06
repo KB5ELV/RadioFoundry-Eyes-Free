@@ -97,13 +97,26 @@ def builds():
 # The full GB2312 face, as tools/cjkfont.py --out-bin wrote it: 7447 glyphs, 180,224 bytes padded to whole 4 KB
 # sectors. package.py puts it in the payload as cjk.bin; a checkout keeps it in build/.
 FONT_NAME = "cjk.bin"
+# The pinyin tables tools/pinyin_table.py --out-bin wrote (32 KB, one whole 8-sector row). A radio whose image keeps
+# the glyphs in the data flash keeps these there too: the glyph row alone leaves pinyin entry dead, so the window
+# writes both or neither.
+PINYIN_NAME = "pinyin.bin"
+
+
+def _blob(name):
+    here = payload_dir()
+    p = os.path.join(here, name)
+    if os.path.isfile(p):
+        return p
+    alt = os.path.join(_tree_root(), "build", name)
+    return alt if os.path.isfile(alt) else None
 
 
 def font_blob():
     """The glyph bitmap file this exe carries, or None when the pack has none (an English-only build)."""
-    here = payload_dir()
-    p = os.path.join(here, FONT_NAME)
-    if os.path.isfile(p):
-        return p
-    alt = os.path.join(_tree_root(), "build", FONT_NAME)
-    return alt if os.path.isfile(alt) else None
+    return _blob(FONT_NAME)
+
+
+def pinyin_blob():
+    """The pinyin tables this exe carries, or None when the pack has none."""
+    return _blob(PINYIN_NAME)

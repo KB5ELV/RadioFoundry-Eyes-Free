@@ -162,8 +162,9 @@ TEXT = {
                     "codec and no stock file. Fix it and press Start again.",
                     "失败原因在下面的日志里。常见原因：没进 bootloader、数据线只能充电、"
                     "或没有码片又没有选原厂固件。改好后点「开始烧录」重试。"),
-    "hint.font_ok": ("The full Chinese glyph set is in the radio. Any GB2312 character in a channel name now draws.",
-                     "全量汉字字库已写进电台。信道名里任何 GB2312 汉字都能显示了。"),
+    "hint.font_ok": ("The full Chinese glyph set and the pinyin tables are in the radio. Any GB2312 character in a "
+                     "channel name now draws, and Chinese is typed with pinyin.",
+                     "全量汉字字库和拼音表已写进电台。信道名里任何 GB2312 汉字都能显示，也能用拼音输入中文。"),
     "hint.font_fail": ("The usual causes: the radio is not running RadioFoundry, or the cable is charge-only.",
                        "常见原因：电台不在运行 RadioFoundry、或数据线只能充电。"),
 
@@ -243,8 +244,9 @@ TEXT = {
                                "如果电台现在在 bootloader 里，先点「开始烧录」刷固件，"
                                "等电台开机之后再回来点「烧字库」。"),
     "dialog.font.done.title": ("Glyphs written", "字库完成"),
-    "dialog.font.done.body": ("The glyphs were written and verified.\n\nYou can disconnect the cable now.",
-                              "字库已写入并校验。\n\n现在可以断开数据线。"),
+    "dialog.font.done.body": ("The glyph set and the pinyin tables were written and verified.\n\nYou can "
+                              "disconnect the cable now.",
+                              "字库和拼音表已写入并校验。\n\n现在可以断开数据线。"),
 
     # --- the log pane's own lines ---
     "log.key_step": ("Reading and saving the bootloader key first: the flash replaces the firmware that answers.",
@@ -252,11 +254,14 @@ TEXT = {
                      "之后刷写就不用再找原厂文件了。"),
     "log.key_failed": ("The key was not read (%s). Carrying on; the flash may still want a stock file.",
                        "密钥没读到（%s）。继续刷写，但工具可能需要原厂固件文件。"),
-    "log.font_size": ("Glyphs: 176 KB into the data flash. Only changed sectors are written, then read back and checked.",
-                      "字库 176 KB，写进数据 flash。只写有变化的扇区，写完会读回来核对。"),
-    "log.font_tooltip": ("Write the full Chinese glyph set into the radio's data flash. Do it once after flashing; "
-                         "after that any Chinese character in a channel name draws.",
-                         "把全量汉字字库写进电台的数据 flash。固件刷完之后做一次，之后信道名里任何汉字都能显示"),
+    "log.font_size": ("Glyphs and pinyin: 176 KB + 32 KB into the data flash. Only changed sectors are written, "
+                      "then read back and checked.",
+                      "字库 176 KB 加拼音表 32 KB，写进数据 flash。只写有变化的扇区，写完会读回来核对。"),
+    "log.font_tooltip": ("Write the full Chinese glyph set and the pinyin tables into the radio's data flash. Do it "
+                         "once after flashing; after that any Chinese character in a channel name draws and Chinese is "
+                         "typed with pinyin.",
+                         "把全量汉字字库和拼音表写进电台的数据 flash。固件刷完之后做一次，之后信道名里任何汉字都能显示，"
+                         "也能在电台上用拼音输入中文"),
 
     # --- the release page ---
     "release.version": ("Version:", "版本："),

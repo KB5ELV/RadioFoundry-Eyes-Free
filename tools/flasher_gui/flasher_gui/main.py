@@ -886,16 +886,18 @@ class MainWindow(QMainWindow):
         QMessageBox.critical(self, S("dialog.error"), S("dialog.error.body"))
 
     def burn_font(self):
-        """Write the full GB2312 face into the radio's data flash.
+        """Write the full GB2312 face and the pinyin tables into the radio's data flash.
 
-        The full face is 176 KB of bitmaps, which the 720 KB application region cannot hold (it is already 98 % full
-        with this build), so it lives in the data flash and the firmware reads each glyph from there. rfoundry font does
-        the work through the flash stub, which means the radio must be RUNNING RadioFoundry with stub entry -- a radio
-        in its bootloader cannot be reached this way. Hence the order: flash the image, let it boot, then burn the font.
+        The full face is 176 KB of bitmaps, which the application region cannot hold beside the rest of the firmware,
+        so it lives in the data flash and the firmware reads each glyph from there; the pinyin tables sit in the row
+        after it. Both go through `rfoundry prepare`, which checks the face against the firmware's own index first and
+        then writes the rows, so a face from another build never lands on the radio. That needs the radio RUNNING
+        RadioFoundry with stub entry -- a radio in its bootloader cannot be reached this way. Hence the order: flash
+        the image, let it boot, then write the rows.
         """
         if self.thread is not None or self.build is None:
             return
-        from .payload import font_blob
+        from .payload import font_blob, pinyin_blob
         blob = font_blob()
         if blob is None:
             QMessageBox.information(self, S("dialog.font.none.title"), S("dialog.font.none.body"))
@@ -903,12 +905,16 @@ class MainWindow(QMainWindow):
         if not self._radio_running():
             QMessageBox.warning(self, S("dialog.font.order.title"), S("dialog.font.order.body"))
             return
-        # rfoundry font takes no --yes: it writes the row and verifies it without asking, and argparse rejects an
+        # prepare takes no --yes: it writes the rows and verifies them without asking, and argparse rejects an
         # argument the subcommand does not declare (a run against the radio failed on exactly that).
-        # The port is passed: rfoundry font's own fallback finds the radio, but here the check above already knows one
+        # The port is passed: prepare's own fallback finds the radio, but here the check above already knows one
         # answered, and passing it keeps the two from disagreeing about which port that was.
         port = self._running_port()
-        argv = ["font", blob, "--board", self.build.board] + (["--port", port] if port else [])
+        pinyin = pinyin_blob()
+        argv = ["prepare", "--board", self.build.board, "--font", blob]
+        if pinyin is not None:
+            argv += ["--pinyin", pinyin]
+        argv += (["--port", port] if port else [])
         self.log.clear()
         self.progress.setValue(0)
         self._set_busy(True)
