@@ -384,12 +384,12 @@ CONFIG_P25 ?= $(CONFIG_DMR)
 CONFIG_NXDN ?= $(CONFIG_DMR)
 CONFIG_NXDN_SCRAMBLER ?= $(CONFIG_NXDN)
 # Derived, never set by hand (a command line or a board's config.mk that sets one stops the build): AIR the air
-# interface's session modes (P25, NXDN); IMBE the full-rate voice codec and MBE the MBE core, with P25 or Fusion's
-# Voice FR
+# interface's session modes (P25, NXDN); IMBE the full-rate voice codec and MBE the MBE core, with P25, Fusion's
+# Voice FR or voice prompts (whose packs are full-rate frames)
 $(foreach f,AIR IMBE MBE,$(if $(filter-out undefined,$(origin CONFIG_$(f))),$(error CONFIG_$(f) is derived from CONFIG_P25, \
 	CONFIG_NXDN and CONFIG_YSF_VW ($(origin CONFIG_$(f))): set those instead)))
 CONFIG_AIR := $(if $(filter y,$(CONFIG_P25) $(CONFIG_NXDN)),y,n)
-CONFIG_IMBE := $(if $(filter y,$(CONFIG_P25) $(CONFIG_YSF_VW)),y,n)
+CONFIG_IMBE := $(if $(filter y,$(CONFIG_P25) $(CONFIG_YSF_VW) $(CONFIG_VOICE)),y,n)
 CONFIG_MBE := $(CONFIG_IMBE)
 # diagnostics: debug link commands that open an air interface session and move raw symbols, for bench tests (needs an
 # air-framed mode such as P25 or NXDN, and DEBUGLINK; docs/spec/debuglink.md)
@@ -590,6 +590,11 @@ endif
 ifneq ($(call feature_on,SIG_TONES),)
   ifeq ($(call feature_on,BEEP),)
     $(error CONFIG_SIG_TONES=y needs CONFIG_BEEP=y)
+  endif
+endif
+ifneq ($(call feature_on,VOICE),)
+  ifeq ($(call feature_on,BEEP),)
+    $(error CONFIG_VOICE=y needs CONFIG_BEEP=y (voice prompts play through the beep's stream))
   endif
 endif
 $(foreach f,FM_TX_TONES DTMF VOX BATTERY_SAVE AM_RX APRS_AFSK,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,FM),,x)),$(error CONFIG_$(f)=y needs CONFIG_FM=y)))

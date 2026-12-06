@@ -43,6 +43,9 @@
 #endif
 #if CONFIG_SFR
 #include "dmr/sfr.h"
+#if CONFIG_VOICE
+#include "ui_voice.h"
+#endif
 #endif
 
 // Settings > Connections > Data services: the ARS server and the IP gateway
@@ -352,7 +355,12 @@ static void act_select(uint16_t i, bool hold)
 			TR(ACT_TOAST_ADD_CONTACTS_IN_QDMR, "Add contacts in qdmr"));
 		break;
 	case A_SPEAK:
+#if CONFIG_VOICE
+		if (!ui_voice_status())
+			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
+#else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));
+#endif
 		break;
 	case A_SAVE_CHANNEL:
 		if (ui_try_save_channel())

@@ -103,6 +103,9 @@ void beep_play_custom(const beep_seg_t *segs, uint8_t n, uint8_t level, bool sha
 // Every radio poll: stop the beep's own stream once the pattern is over (shared: the voice stream took over), and
 // let the amplifier go once its hang has run out
 void beep_service(bool shared, uint32_t now_ms);
+// A voice prompt has something to say (radio task, voice_service): start the beep's own stream unless the voice stream
+// runs (shared) or ours already does. Its lead-in plays first, as a beep's
+void beep_stream_need(bool shared);
 #define BEEP_SERVICE_NOW	1	// beep_service takes now_ms (the beep reel builds older beep.h files too)
 // The user or the radio did something a sound may follow (a key, PTT, a reception, a beep): on a board with
 // speaker_hang_s, power the amplifier now and hold it for that long

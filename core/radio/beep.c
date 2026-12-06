@@ -4,6 +4,7 @@
 #include <string.h>
 #include "radio/beep.h"
 #include "config.h"
+#include "radio/voice.h"
 
 #if CONFIG_BEEP
 
@@ -162,7 +163,42 @@ uint8_t beep_pattern(beep_t b, const beep_seg_t **segs)
 
 bool beep_busy(void)
 {
-	return cb_active || LOAD(req_seq) != cb_seq;
+	return cb_active || LOAD(req_seq) != cb_seq || voice_busy();	// a voice prompt holds the stream as a beep does
+}
+
+// Start the beep's own stream (radio task). False when it won't start: then nothing is left half on
+static bool own_start(void)
+{
+	lead_target = lead_blocks();	// before the warm below: an amplifier only just powered still needs the lead
+	beep_warm(last_now);		// a sound: the amplifier stays up for the next one
+	// Always (re)start: the board just installs the callback when it already streams. The voice stream may have
+	// started and stopped since the last beep, so own_stream alone can't say whether ours still runs
+	if (aud->start(beep_audio_block, NULL)) {
+		own_stream = true;
+		seen_blocks = cb_blocks;
+		stall_polls = 0;
+		return true;
+	}
+	// A start that fails part way (the codec clock dropped while it synchronized) may already have run the
+	// callback: stop it for sure and give the speaker route back, or the analog audio stays muted
+	own_stream = false;
+	cb_lead = 0;
+	aud->stop();
+	if (aud->speaker_pcm != NULL) {
+		aud->speaker_pcm(false);
+	}
+	cb_active = false;
+	cb_seq = req_seq;	// nothing will play it
+	stats.no_stream++;
+	return false;
+}
+
+void beep_stream_need(bool shared)
+{
+	if (shared || own_stream || aud == NULL || aud->start == NULL) {
+		return;		// the voice stream mixes it in (beep_mix), or ours runs
+	}
+	(void)own_start();
 }
 
 void beep_play(beep_t b, uint8_t level, bool shared)
@@ -177,32 +213,13 @@ void beep_play(beep_t b, uint8_t level, bool shared)
 	}
 	req_pattern = (uint8_t)b;
 	req_level = level > 100 ? 100 : level;
-	lead_target = lead_blocks();	// before the warm below: an amplifier only just powered still needs the lead
-	beep_warm(last_now);		// a beep is a sound: the amplifier stays up for the next one
 	STORE(req_seq, (uint8_t)(req_seq + 1));
 	if (shared) {
+		lead_target = lead_blocks();
+		beep_warm(last_now);	// a beep is a sound: the amplifier stays up for the next one
 		stats.shared++;
-	} else {
-		// Always (re)start: the board just installs the callback when it already streams. The voice stream may have
-		// started and stopped since the last beep, so own_stream alone can't say whether ours still runs
-		if (aud->start(beep_audio_block, NULL)) {
-			own_stream = true;
-			seen_blocks = cb_blocks;
-			stall_polls = 0;
-		} else {
-			// A start that fails part way (the codec clock dropped while it synchronized) may already have run the
-			// callback: stop it for sure and give the speaker route back, or the analog audio stays muted
-			own_stream = false;
-			cb_lead = 0;
-			aud->stop();
-			if (aud->speaker_pcm != NULL) {
-				aud->speaker_pcm(false);
-			}
-			cb_active = false;
-			cb_seq = req_seq;	// nothing will play it
-			stats.no_stream++;
-			return;
-		}
+	} else if (!own_start()) {
+		return;
 	}
 	stats.played++;
 }
@@ -410,7 +427,8 @@ bool beep_mix(int16_t *spk)
 			return true;
 		}
 	}
-	return tone_mix(spk);
+	bool tone = tone_mix(spk);
+	return voice_mix(spk) || tone;	// a voice prompt over the call's audio, which it ducks
 }
 
 void beep_audio_block(const int16_t *mic, int16_t *spk, void *ctx)
@@ -435,7 +453,12 @@ void beep_audio_block(const int16_t *mic, int16_t *spk, void *ctx)
 		stats.leads++;
 		on = true;	// silence: the route settles before the tone
 	} else {
-		on = tone_mix(spk) || cb_idle < ROUTE_HOLD_BLOCKS;
+		bool tone = tone_mix(spk);
+		if (voice_mix(spk)) {
+			cb_idle = 0;	// a prompt playing: the stream's hold starts again from its end
+			tone = true;
+		}
+		on = tone || cb_idle < ROUTE_HOLD_BLOCKS;
 	}
 	if (!on) {
 		cb_lead = 0;

@@ -423,7 +423,7 @@
 #define CONFIG_AIR_RAW			0
 #endif
 #ifndef CONFIG_IMBE
-#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF_VW)
+#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF_VW || CONFIG_VOICE)
 #endif
 #ifndef CONFIG_MBE
 #define CONFIG_MBE			CONFIG_IMBE
@@ -528,6 +528,9 @@
 #endif
 #if CONFIG_DMR_TRUNK_GW && !CONFIG_DMR_TRUNK_TX
 #error "CONFIG_DMR_TRUNK_GW needs CONFIG_DMR_TRUNK_TX"
+#endif
+#if CONFIG_VOICE && !CONFIG_BEEP
+#error "CONFIG_VOICE needs CONFIG_BEEP (voice prompts play through the beep's stream)"
 #endif
 #if CONFIG_VOICE_CAPTURE && !CONFIG_DMR
 #error "CONFIG_VOICE_CAPTURE needs CONFIG_DMR"

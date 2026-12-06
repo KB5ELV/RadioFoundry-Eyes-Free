@@ -57,6 +57,9 @@ values = [
 extra = [
 	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_PINYIN=y",
 	  "CONFIG_CJK_FONT_IN_FLASH=y", "CONFIG_PINYIN_IN_FLASH=y", "CONFIG_SATELLITE_TLE=n", "LTO=1"] },
+	# Voice prompts (docs/spec/voice-prompts.md 12): the standard build has 132 B of RAM free, so the frame buffer
+	# goes to 1 bpp for the player's 2.4 KB. 127,368 B of RAM, 668,088 B of flash (5 Dec 2026); C4FM, VW and GPS stay
+	{ name = "voice", make = ["CONFIG_VOICE=y", "CONFIG_DISPLAY_MONO=y", "CONFIG_UI_COLOR=n"] },
 ]
 
 [flash]

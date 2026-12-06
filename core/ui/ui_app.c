@@ -27,6 +27,9 @@
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
+#if CONFIG_VOICE
+#include "ui_voice.h"
+#endif
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_HOTSPOT || (CONFIG_USB_NETWORK && CONFIG_HOSTLINK)
 #include "hostlink/hostlink.h"
@@ -2416,7 +2419,12 @@ void ui_app_key(const input_event_t *ev)
 		return;
 	}
 	if (ev->action == ACT_USER_3 && ev->gesture == GESTURE_LONG) {
+#if CONFIG_VOICE
+		if (!ui_voice_status())
+			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
+#else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));
+#endif
 		return;
 	}
 	// In text entry * and # are the typewriter's keys, not quick settings or a banner's

@@ -1473,6 +1473,16 @@ run-settings: settingsTest spiNorTest spiNandTest nandSectorsTest
 	./nandSectorsTest
 .PHONY: run-settings
 
+TESTS   += voiceTextTest
+voiceTextTest: voiceTextTest.c $(CORE)/radio/voice_text.c $(CORE)/radio/voice_text.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ voiceTextTest.c $(CORE)/radio/voice_text.c
+
+TESTS   += voicePlayerTest
+VOICE_PLAYER := $(CORE)/radio/voice.c $(CORE)/radio/voice_text.c $(CORE)/storage/storage.c sim/sim_flash.c \
+	$(wildcard $(CORE)/mbe/imbe*.c) $(wildcard $(CORE)/mbe/mbe_*.c)
+voicePlayerTest: voicePlayerTest.c $(VOICE_PLAYER) $(wildcard $(CORE)/radio/voice*.h $(CORE)/mbe/*.h) sim/sim_flash.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voicePlayerTest.c $(VOICE_PLAYER) -lm
+
 TESTS   += satelliteStoreTest
 SAT_STORE := $(CORE)/debuglink/debuglink_satellite.c $(CORE)/satellite/store.c $(CORE)/satellite/orbit.c \
 	$(CORE)/satellite/frequency.c $(CORE)/storage/storage.c sim/sim_flash.c

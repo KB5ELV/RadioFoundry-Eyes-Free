@@ -3,9 +3,9 @@
 
 # Voice prompts
 
-Status: proposal, 2026-12-04. The firmware side isn't written yet; the pack tools (section 7) are. Today the firmware
-has only placeholders: `UI_SET_VOICE_PROMPTS` (a dimmed toggle in Settings > Sound), the Actions row "Speak status"
-(`A_SPEAK`) and long USER_3 on Home. All three show the toast "Voice prompts: not in this build".
+Status: step 1 written (section 11), 2026-12-05, untested on a radio: the pack tools (section 7), the voice area and
+`rfoundry voice write`, the player and the status readout. The menus (5.1), the power-on key (8.1) and the settings
+(8) aren't written yet; the Settings > Sound row still says "Voice prompts: not in this build".
 
 ## 1. Goals
 
@@ -129,7 +129,7 @@ built with a list of extra words (local place names, club names) speaks them who
 
 | Layer | New or changed | What it does |
 |---|---|---|
-| `core/radio/voice.c`, `voice.h` (new, `CONFIG_VOICE`) | new | The player. A queue of up to 32 entries (a hash or a single frame range). `voice_say*` from the UI task; `voice_service` in the radio task; the decode in the audio callback, one frame per 20 ms block |
+| `core/radio/voice.c`, `voice.h` (new, `CONFIG_VOICE`) | new | The pack reader and the player. The UI task does every flash access: `voice_say` looks text up (a binary search of the index), `voice_poll` checks the pack's CRC at start and reads frames ahead into a 24-frame (480 ms) ring, all under the storage lock, so the radio task never waits for an erase. `voice_service` in the radio task starts the beep's stream and silences prompts while it transmits; `voice_mix` in the audio callback decodes one frame per 20 ms block |
 | `core/radio/voice_text.c` (new) | new | The string to prompts layer of section 4 |
 | `core/radio/beep.c` | small change | Prompts follow the beep player's stream ownership: their own stream when idle, mixed in through `ambeVoiceSetMixer` while DMR voice streams, and the prompt FIFO in FM on boards with `prompt_fifo`. A beep and a prompt share one mixer, the prompt after the beep |
 | `core/ui/ui.c` | small change | After each input event, compare (screen, focus, row label, row value) with what was last spoken, and speak only what changed (section 5.1) |
@@ -321,9 +321,9 @@ loaded. That is a separate decision, not part of this.
 
 ## 11. Order of work
 
-1. Player, pack reader and `rfoundry voice write`; digits and the status readout on one HR_C6000 radio and one HR_C7000
-   radio. This alone gives the button readout.
-2. `voicepack.py` with Piper, and the English pack in CI.
+1. (Written, 2026-12-05.) Player, pack reader and `rfoundry voice write`; digits and the status readout on one
+   HR_C6000 radio and one HR_C7000 radio. This alone gives the button readout.
+2. (Written, 2026-12-05.) `voicepack.py` with Kokoro; the English pack in CI still to come.
 3. The menu hook (5.1), the settings (8) and the power-on key (8.1).
 4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call).
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.

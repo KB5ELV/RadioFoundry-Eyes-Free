@@ -19,6 +19,7 @@
 #include "ui_svc.h"
 #include "input/input.h"
 #include "radio/radio.h"
+#include "radio/voice.h"
 #include "config.h"
 
 #ifndef RFOUNDRY_RELEASE
@@ -47,6 +48,7 @@
 // AT1846S, whose init alone is 372 ms of datasheet waits
 #define SPLASH_MAX_MS		8000
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
+#define VOICE_PASS_MS		40	// the longest wait while a prompt plays: its read-ahead holds 480 ms
 // Keys still waiting put a redraw off, so a burst of keys costs one: a changed list repaints most of a large panel
 // (a full frame of a 240x320 panel driven a byte at a time is near 0.2 s). Not longer than this, so the screen keeps
 // up with a held key
@@ -155,6 +157,10 @@ static void ui_task(void *arg)
 	for (;;) {
 		uint32_t now = hal_millis();
 		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, FRAME_MIN_MS, 100);
+#if CONFIG_VOICE
+		if (voice_busy() && wait > VOICE_PASS_MS)
+			wait = VOICE_PASS_MS;	// a prompt plays: this task reads it ahead from flash (radio/voice.h)
+#endif
 		if (now - rested >= BUSY_MAX_MS) {
 			vTaskDelay(1);
 			rested = hal_millis();
@@ -178,6 +184,12 @@ static void ui_task(void *arg)
 			was_off = was_off && ui_app_backlight_hold() < 0;	// a key wakes the light, but not in the tests
 #endif
 			set_backlight(ui_app_brightness());
+#if CONFIG_VOICE
+			// A key stops what is being said, so speech never lags the operator (not an edge: releasing the key
+			// that asked for a readout mustn't cut it, and PTT silences prompts in the radio core)
+			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)
+				voice_stop();
+#endif
 			if (!was_off || ui_app_key_while_dark(&ev))
 				ui_app_key(&ev);
 			dirty = true;
@@ -192,6 +204,9 @@ static void ui_task(void *arg)
 			radio_active_ms = now;
 		if (ui_app_tick(&view, now))
 			dirty = true;
+#if CONFIG_VOICE
+		voice_poll();	// the pack, and what was just queued read ahead before the next block wants it
+#endif
 		if (ui_app_take_wake())
 			radio_active_ms = now;
 		set_backlight(backlight_target(now));
