@@ -533,11 +533,13 @@ class Site:
 		ctx = {"flagship_id": flagship["id"], "flagship_name": flagship["name"],
 		       "cards": "".join(self.radio_card(lang, b) for b in self.boards),
 		       "dev_rows": self.dev_rows(lang), "request_card": self.request_card(lang), "variants": self.variant_cards(lang),
-		       "radio_count": str(len(self.boards)), "feature_count": str(len(self.features))}
+		       "radio_count": str(len(self.boards)), "feature_count": str(len(self.features)),
+		       "flasher_url": self.repo_url + "/releases/latest",
+		       "screens_root": "static/img/screens/zh" if lang == "zh" else "static/img/screens"}
 		content = self.tpl.render("home", ctx, lang)
 		# the carousel's screens, all one height (site.css --shot-h)
 		shot_h = shots.css_px(".carousel", "--shot-h")
-		for g in set(re.findall(r'<figure class="carousel-slide"><img src="[^"]*static/img/screens/([^/"]+)/', content)):
+		for g in set(re.findall(r'<figure class="carousel-slide"><img src="[^"]*static/img/screens/(?:zh/)?([^/"]+)/', content)):
 			w, h = shots.size(g)
 			self.shots.use(g, w * shot_h / h)
 		# the drawings with the boot screen: the flagship's own in the hero, every one (looks too) on a card
@@ -760,7 +762,8 @@ class Site:
 			   '<script type="module" src="{{root}}static/js/flasher/app.js?v=%s"></script>' % (strings, self.asset_version))
 		# the beta notice, opened once per browser session (static/js/flasher/beta.js)
 		beta = self.tpl.partial("beta_notice", {"repo": self.repo_url, "community": COMMUNITY_URL, "home": "{{home}}"}, lang)	# page() fills in home
-		self.page(lang, "flash/index.html", self.t(lang, "flash.title"), self.tpl.render("flash", {"beta": beta}, lang),
+		self.page(lang, "flash/index.html", self.t(lang, "flash.title"),
+			  self.tpl.render("flash", {"beta": beta, "flasher_url": self.repo_url + "/releases/latest"}, lang),
 			  "flash", scripts=scripts, nav="flash", footer=self.tpl.partial("flash_log", {"errors": self.errors_paragraph(lang)}, lang))
 
 	def tools_page(self, lang):
