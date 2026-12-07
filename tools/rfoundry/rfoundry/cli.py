@@ -1471,7 +1471,10 @@ def _write_row(b, what, image, check, port, dry_run):
     stubtool = serialflash.tool("stubtool")
     # The row's address is the board's and the stub tools take it from the same record, so no range is passed here: one
     # number in two places is one that can disagree
-    argv = ["--board", b.id]
+    # The radio runs RadioFoundry, not the stub: --rfoundry-enter loads the stub over the debug link first (without it
+    # stubtool waits for a stub that never answers, "the stub's USB port did not come back"), and --boot reset starts
+    # RadioFoundry again afterwards, so the radio reads the new row without a power cycle
+    argv = ["--rfoundry-enter", "--board", b.id, "--boot", "reset"]
     if check:
         # Read the row back and compare, writing nothing: is this file the one the radio has?
         argv += ["--check-font", what, "--write-font", image]

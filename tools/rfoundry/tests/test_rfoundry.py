@@ -2709,6 +2709,9 @@ class FontPort(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(argv[0], "COM7", argv)
         self.assertIn("--font-row", argv)
+        # The radio runs RadioFoundry: the stub is loaded first and RadioFoundry started again after
+        self.assertEqual(argv[1], "--rfoundry-enter", argv)
+        self.assertEqual(argv[argv.index("--boot") + 1], "reset", argv)
 
     def test_a_probe_answer_needs_no_port_argument(self):
         rc, argv = self.font_argv({"port": "COM7"}, extra=["--port", "COM9"])
