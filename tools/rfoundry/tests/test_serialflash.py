@@ -14,6 +14,7 @@ import os
 import random
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -60,6 +61,20 @@ class Tools(unittest.TestCase):
         self.assertTrue(hasattr(sf.tool("stubtool"), "Radio"))
         self.assertTrue(hasattr(sf.tool("hrc7000_codec"), "merge"))
         self.assertIn("dm1801pro", sf.tool("serial_loader").MODELS)
+
+    def test_stubtool_finds_its_neighbors_from_anywhere(self):
+        # rfoundry installed from a checkout (pip install -e) and run from another directory: stubtool imports
+        # f4stub by its plain name for an STM32 radio's font or voice pack, which failed with "No module named f4stub".
+        # A fresh interpreter, so this test's own sys.path (which has stub/ for other tests) can't hide it
+        code = ("import sys; sys.path.insert(0, %r)\n"
+                "from rfoundry import serialflash\n"
+                "m = serialflash.tool('stubtool')\n"
+                "import f4stub, stubtool\n"
+                "assert stubtool is m, 'two copies of stubtool'\n" % os.path.dirname(HERE))
+        with tempfile.TemporaryDirectory() as d:
+            r = subprocess.run([sys.executable, "-c", code], cwd=d, capture_output=True, text=True,
+                               env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"})
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_slot_magic_matches_the_tools(self):
         self.assertEqual(sf.SLOT_MAGIC, sf.tool("hrc7000_codec").SLOT_MAGIC)
