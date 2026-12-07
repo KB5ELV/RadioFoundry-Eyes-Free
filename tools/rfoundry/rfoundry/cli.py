@@ -1374,7 +1374,7 @@ def cmd_log(args):
     b = boards.from_debuglink_name(p.get("board") or "")
     link = debuglink.Link(p["port"])
     try:
-        view = link.view(["crash"])
+        view = link.view(debuglink.VIEW_CRASH)
     except Exception as e:
         raise UsageError("the radio did not answer with its crash log: %s" % e)
     finally:

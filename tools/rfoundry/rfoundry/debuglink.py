@@ -24,6 +24,7 @@ CMD_GET_VIEW = 0x09
 VIEW_CORE = 0	# the first section: state, channel
 # The CJK table a build reports, its own section: in the core one these keys pushed the reply past its limit and were
 # dropped (the radio answered truncated=1)
+VIEW_CRASH = 21	# the crash log's record from before this start (docs/spec/debuglink.md section crash)
 VIEW_CJK = 41
 HWOPT_LIST, HWOPT_SET = 0, 1
 
