@@ -1046,7 +1046,9 @@ def run(a, port, reopen, log=print):
         radio.attach()
         if board is None and radio.board is not None:
             board = radio.board            # a stub configured by an earlier run
-    radio.check_board()
+    # The internal flash's size is checked where the internal flash is written (write_image): a data flash row (a font,
+    # a voice pack) or a read needs no particular size, and some radios' chips report less than the firmware they run
+    # uses (an MD-UV380 reporting 512 KB)
     radio.configure(board)
     if a.write_app:
         if board is None:
@@ -1728,6 +1730,19 @@ def self_test():
     check(bytes(fake.spi) == bytes(new) and (nw, nk) == (2, 254) and fake.spi_erases == 2,
           "SPI write: only the 2 changed sectors (%d, %d)" % (nw, nk))
     check(r.verify_file(bytes(new), 0, MEM_SPI) == [], "SPI verify")
+    # A chip that reports 512 KB of internal flash (seen on an MD-UV380 that runs a 650 KB firmware): a data flash row
+    # is still written, an install is still refused
+    fake = FakeF4(stock(5), flash_kb=512, spi=bytearray(spi))
+    r = F4Radio(fake, log=quiet)
+    r.hello()
+    r.configure("dm1701")
+    nw, nk = r.spi_write(bytes(new), 0)
+    check(bytes(fake.spi) == bytes(new) and nw == 2, "a 512 KB chip: the SPI flash written")
+    try:
+        r.write_image("dm1701", [(APP_BASE, stock(5)[APP_BASE - FLASH_BASE:APP_BASE - FLASH_BASE + 0x1000])])
+        check(False, "a 512 KB chip: an install refused")
+    except F4Error as e:
+        check("512 KB" in str(e), "a 512 KB chip: an install refused (%s)" % e)
     fake = FakeF4(stock(5))
     r = F4Radio(fake, log=quiet)
     r.hello()
