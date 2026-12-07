@@ -438,13 +438,16 @@ test("verified satellite installs and updates immediately offer the TLE updater"
 
 // A report with no error and no step verdict is the user's own ("problem", not a failed flash), and a verdict is
 // dropped when the user leaves its step, so Back from a verified install and a report later isn't "problem" for the write
-test("a report says failed only for an error or a step's verdict, and the verdict stays with its step", () => {
+test("a step's verdict belongs to its step, and the page reports nowhere", () => {
 	const src = readFileSync(new URL("../static/js/flasher/app.js", import.meta.url), "utf8");
-	const meta = src.slice(src.indexOf("function reportMeta("), src.indexOf("function reportAttachments("));
-	assert.match(meta, /const last = diag\.lastError\(\);/);
-	assert.match(meta, /result: S\.reportResult \|\| \(last \? "failed" : "problem"\)/);
+	// the verdict is cleared when the step changes, so a later step cannot inherit it
 	const render = src.slice(src.indexOf("function render("), src.indexOf("const view = "));
 	assert.match(render, /if \(S\.reportStep !== here\) S\.reportResult = null;/);
+	// and no report leaves the page: the metadata a server would need went with the backend
+	assert.doesNotMatch(src, /function reportMeta\(/);
+	assert.doesNotMatch(src, /backend: \{ api:/);
+	// the verdict itself is still recorded where a step decides one
+	assert.ok((src.match(/S\.reportResult = /g) || []).length >= 4, "steps still record their verdict");
 });
 
 // A bootloader that never answers a USB request fails after the timeout instead of holding the page forever (#446)

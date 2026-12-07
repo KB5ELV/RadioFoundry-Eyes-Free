@@ -66,5 +66,9 @@ for a in named[stable]["assets"]:
 		urllib.request.urlretrieve(a["browser_download_url"], os.path.join(sys.argv[1], a["name"]))
 		print("release asset", a["name"])
 EOF
+# The links the pages carry (the Windows pack's release page, issues, the source) must point at the repository this
+# deployment came from: a fork's Pages project serves the fork, and site/build.py's default is the project's address
+REPO_URL=$(git remote get-url origin 2>/dev/null | sed -E 's#^git@([^:]+):#https://\1/#; s#\.git$##')
 python3 site/build.py --strict --out build/site --firmware build/dist --beta "$(cat build/dist-beta)" \
+	--repo-url "${RFOUNDRY_REPO_URL:-${REPO_URL:-https://github.com/radiofoundry/radiofoundry}}" \
 	--ref "${CF_PAGES_COMMIT_SHA:-main}"

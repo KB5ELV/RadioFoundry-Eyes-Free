@@ -4,9 +4,8 @@
 //
 // The site publishes each release's images beside its pages (firmware/<radio>/, copied from the GitHub release's assets
 // by site/build.py --firmware, site/rfoundrysite/repo.py releases), so a visitor who picks the release's own feature set
-// needs no build service: the image is a download. That matters most on a fork, whose page offers the fork's release but
-// whose build requests would go to the project's service, which builds the project's tree and does not know the fork's
-// switches (a fork's CJK_FONT_IN_FLASH came back "unknown feature"). Everything else still asks the service.
+// needs no build service: the image is a download. That is the page's only path now, and it matters most on a fork,
+// whose switches another tree's service does not know (a fork's CJK_FONT_IN_FLASH came back "unknown feature").
 //
 // The manifest's features= list is the build's switches (tools/release.py, make print-config), so the comparison is a
 // set: the start language is left out, as it is everywhere a build is matched (update.js), and so are switches the
