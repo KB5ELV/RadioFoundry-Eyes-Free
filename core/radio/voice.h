@@ -47,6 +47,11 @@ void voice_stop(void);
 void voice_poll(void);
 // UI task: forget the pack and look at the voice area again at the next voice_poll (a new pack written, the tests)
 void voice_rescan(void);
+
+// UI task: read the pack from the next voice_poll on. Until the first call the pack is not touched: the radio starts
+// without reading the voice area (a check of an MD-UV380 with a pack written stopped its USB link at start-up, cause
+// not yet known; this keeps the start-up as it was without a pack until the readout is asked for)
+void voice_open(void);
 // UI task: spell letters with the phonetic alphabet
 void voice_set_phonetic(bool on);
 // Any task: a usable pack is in the flash

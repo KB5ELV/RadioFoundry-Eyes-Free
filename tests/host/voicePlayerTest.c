@@ -138,6 +138,7 @@ static voice_stats_t st(void)
 static void open_pack(void)
 {
 	voice_rescan();
+	voice_open();
 	for (int i = 0; i < 100 && !voice_ready() && st().pack != VOICE_PACK_BAD && st().pack != VOICE_PACK_NONE; i++) {
 		voice_poll();
 	}
@@ -176,6 +177,21 @@ static void test_no_pack(void)
 	CHECK(!voice_ready());
 	CHECK(!voice_say("settings"));
 	CHECK(!voice_busy());
+}
+
+// Nothing is read until the readout asks: the start-up is the same with a pack as without
+static void test_not_read_until_asked(void)
+{
+	write_pack();
+	voice_rescan();
+	for (int i = 0; i < 50; i++) {
+		voice_poll();
+	}
+	CHECK(st().pack == VOICE_PACK_UNREAD);
+	CHECK(!voice_ready());
+	open_pack();
+	CHECK(voice_ready());
+	memset(&sim_flash_data[VOICE_ADDR], 0xFF, VOICE_SIZE);	// test_no_pack's erased area
 }
 
 static void test_pack_found_and_checked(void)
@@ -297,6 +313,7 @@ int main(void)
 {
 	make_loud();
 	sim_flash_create(FLASH_SIZE, &map);
+	test_not_read_until_asked();	// first: before any test asks for the pack
 	test_no_pack();
 	test_pack_found_and_checked();
 	test_says_a_text();

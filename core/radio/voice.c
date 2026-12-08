@@ -38,6 +38,7 @@ static uint32_t frames_total;
 static uint32_t check_at;		// the index scan (an entry number), then the CRC (a byte offset)
 static uint32_t crc;
 static bool scanned;
+static bool wanted;		// voice_open: the pack is read from the next voice_poll
 static bool phonetic;
 static uint32_t plan[PLAN_MAX];		// index words still to read ahead
 static uint8_t plan_rd, plan_wr;
@@ -286,9 +287,14 @@ void voice_rescan(void)
 	stats.keys = 0;
 }
 
+void voice_open(void)
+{
+	wanted = true;
+}
+
 void voice_poll(void)
 {
-	if (pack_state == VOICE_PACK_UNREAD) {
+	if (pack_state == VOICE_PACK_UNREAD && wanted) {
 		pack_open();
 	}
 	if (pack_state == VOICE_PACK_CHECKING) {
