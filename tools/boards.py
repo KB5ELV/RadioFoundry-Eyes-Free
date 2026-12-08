@@ -1644,6 +1644,9 @@ def site_view(boards, root=ROOT):
             "looks": json.loads(json.dumps(d.get("looks", []))),
             "unsupported": dict(b.unsupported), "not_written": dict(b.not_written),
             "default_off": dict(b.default_off), "volts": b.volts,
+            # the make words the released image is built with ([release] make): a page shows a switch as on where the
+            # release turns it on (Chinese on every radio this fork publishes), not where the plain default has it
+            "release_make": b.release_make(),
             "clock": hw["clock"]["rtc"],
             # the hardware variants and how the flasher reads them ([hardware] variants)
             "variants": json.loads(json.dumps(hw.get("variants", []))), "variant_pattern": hw.get("variant_pattern"),

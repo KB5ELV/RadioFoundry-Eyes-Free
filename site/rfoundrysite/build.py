@@ -535,7 +535,10 @@ class Site:
 		       "dev_rows": self.dev_rows(lang), "request_card": self.request_card(lang), "variants": self.variant_cards(lang),
 		       "radio_count": str(len(self.boards)), "feature_count": str(len(self.features)),
 		       "flasher_url": self.repo_url + "/releases/latest",
-		       "screens_root": "static/img/screens/zh" if lang == "zh" else "static/img/screens"}
+		       # a language with its own rendered panels (static/img/screens/<lang>/) shows those; the screens' file
+		       # names stay shared, so a screen the localized set lacks falls back through shots.url
+		       "screens_root": ("static/img/screens/%s" % lang
+					if os.path.isdir(repo.path("site", "static", "img", "screens", lang)) else "static/img/screens")}
 		content = self.tpl.render("home", ctx, lang)
 		# the carousel's screens, all one height (site.css --shot-h)
 		shot_h = shots.css_px(".carousel", "--shot-h")
@@ -621,8 +624,8 @@ class Site:
 			items.append('<figure class="shot"><button type="button" class="shot-show" title="%s" data-src="{{root}}%s">'
 				     '<img src="{{root}}%s" alt="%s" width="%d" height="%d" loading="lazy"></button><figcaption>%s'
 				     '</figcaption></figure>'
-				     % (html.escape(self.t(lang, "radio.show_on_radio")), shots.url(b["gallery"], n),
-					shots.url(b["gallery"], n), html.escape(cap), 2 * sw, 2 * sh, html.escape(cap)))
+				     % (html.escape(self.t(lang, "radio.show_on_radio")), shots.url(b["gallery"], n, lang),
+					shots.url(b["gallery"], n, lang), html.escape(cap), 2 * sw, 2 * sh, html.escape(cap)))
 			if len(items) == 6:
 				break
 		shot_list = ['<div class="shots">%s</div>' % "".join(items)] if items else []
@@ -641,7 +644,7 @@ class Site:
 		if display:
 			screen_img = ('<img class="device-screen" id="device-screen" src="{{root}}%s" alt="" '
 				      'style="left:%g%%;top:%g%%;width:%g%%;height:%g%%">'
-				      % (shots.url(b["gallery"], "boot"), pct["left"], pct["top"], pct["width"], pct["height"]))
+				      % (shots.url(b["gallery"], "boot", lang), pct["left"], pct["top"], pct["width"], pct["height"]))
 			image_note = '<figcaption class="muted small">%s</figcaption>' % html.escape(self.t(lang, "radio.image_note"))
 			screens_section = ('<section class="wrap section" id="screens">\n\t<h2>%s</h2>\n\t%s\n</section>\n'
 					   % (html.escape(self.t(lang, "radio.screens_title")), "".join(shot_list)))
@@ -690,7 +693,7 @@ class Site:
 					cap = html.escape(self.screen_caption(lang, n))
 					items.append('<figure class="gshot%s"><img src="{{root}}%s" alt="%s" width="%d" height="%d" '
 						     'loading="lazy"><figcaption>%s</figcaption></figure>'
-						     % (" gshot-variant" if "__" in n else "", shots.url(b["gallery"], n), cap, scale * sw,
+						     % (" gshot-variant" if "__" in n else "", shots.url(b["gallery"], n, lang), cap, scale * sw,
 							scale * sh, cap))
 				if items:
 					groups.append('<h3>%s</h3><div class="gshots">%s</div>'
