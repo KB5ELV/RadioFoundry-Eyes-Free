@@ -249,5 +249,19 @@
  "radio.note.dm32": "FM 与 DMR 语音双向、CTCSS/DCS、APRS 双向、GPS 数据、热点和分体双工各半路均已在空中验证。待完成：12.5 kHz 下的 FM 频偏和室外 GPS 定位。",
  "radio.note.db25d": "FM 与 DMR 语音双向、热点、DMR VFO、PPP 网络服务、线缆编程和设置存储均已在机器上验证。较早的 FD6818 批次使用同一镜像，尚未在真机测试。待完成：Retevis RT73。",
  "radio.note.dm1801pro": "带 CTCSS/DCS 的 FM、使用电台自带码片的 DMR 语音、DMR 数据与文本、热点、单频中继、PPP 网络服务和分体双工各半路均已在空中验证。待完成：VHF 发射和 VOX。",
- "radio.note.rt10": "从启动 ROM 启动，具备主机链路、stub 入口、看门狗和崩溃日志。FM 接收与 CTCSS/DCS 解码、FM 发射、使用电台自带码片的 DMR 收发、P25（常规，集群仅发射）和 4800 bit/s 的 NXDN（仅存储信道）、APRS 发射均已在机器上验证。"
+ "radio.note.rt10": "从启动 ROM 启动，具备主机链路、stub 入口、看门狗和崩溃日志。FM 接收与 CTCSS/DCS 解码、FM 发射、使用电台自带码片的 DMR 收发、P25（常规，集群仅发射）和 4800 bit/s 的 NXDN（仅存储信道）、APRS 发射均已在机器上验证。",
+ "feature.YSF.title": "Yaesu Fusion（C4FM）：FICH、呼号数据、使用电台自带码片的 DN 语音",
+ "feature.YSF.help": "Yaesu System Fusion 数字语音（core/ysf）：FICH、呼号数据和用电台自带码片的 DN 语音。能在 C4FM 通路上工作的板子默认开启：DM-32UV 走平坦 FM 通路（多模变体），HR_C6000 系列电台走芯片的 FM 拷贝（YSF_AIR）。已在 MD-UV380 上与原厂电台双向空中验证（docs/spec/ysf-modem.md、docs/testing/ysf-bench.md）",
+ "feature.YSF_AIR.title": "Fusion 走调制解调芯片的空中接口：把板子的 FM 拷贝送进核心的软调制解调器，用于没有平坦 FM 支路的电台",
+ "feature.YSF_AIR.help": "配合 YSF 使用，要求板子的 hal_air 提供者能双向承载该配置。为 HR_C6000 系列电台编写并在其上默认开启；已在 MD-UV380 上与原厂电台双向空中验证，相同的板级胶合层在其他电台上尚未验证（docs/spec/ysf-modem.md 1.7）",
+ "feature.YSF_VW.title": "Fusion Voice FR（VW）：全速率帧与布局，经 core/mbe 的编解码器播放和发送",
+ "feature.YSF_VW.help": "配合 YSF 使用。平台声码器不借出状态区时（未设置 HAL_VOCODER_LEND_BYTES），编解码器状态就是模式区自带的 3,964 B（radio_ysf_vw_mem_t），这决定了小内存板子能否开启：在 MD-UV380 上占 4,288 B，而热点的缓冲区占 2,496 B，两者只能取其一（release 选择关闭 VW 保留热点）。使用电台自带码片（docs/spec/ysf-modem.md）",
+ "feature.YSF_WX.title": "YSF 房间（Wires-X）",
+ "feature.YSF_WX.help": "Fusion 信道向它听到的节点发送的状态、加入、退出、列表和搜索命令，以及节点的回复（core/ysf/ysf_wx.c、ui_rooms.c）。需要 YSF；约 3.3 KB flash 和 776 B RAM。在有空间的构建中随 Fusion 开启，在最大化配置和设置了 BOARD_DEFAULT_OFF 的板子上默认关闭",
+ "feature.DSTAR.title": "D-STAR 数字语音：GMSK 调制解调、头信息、慢速数据、净室实现的 AMBE 编解码器",
+ "feature.DSTAR.help": "仅 DM-32UV（具备平坦 FM 通路），在多模变体中开启。已移植，但尚未在本代码树中的真机上验证（docs/spec/dstar-modem.md、docs/spec/dstar-codec.md）。编解码器借用 DMR 声码器的 RAM",
+ "feature.DMR_AES.title": "AES-256 DMR 语音、PI 头和迟到入呼信令",
+ "feature.DMR_AES.help": "需要 DMR_PRIVACY。DM-1701：开启 DMR_AES 相比关闭多用 3,992 B flash 和 480 B RAM。向其他品牌的接收机发射时，需要调制解调器驱动提供 burst F 字段（set_burst_f，docs/spec/dmr-voice.md 5.1）：只有 HR_C7000 驱动具备（DM-32UV）；在 HR_C6000 及其他电台上，我们的 AES 覆盖帧只能被运行 RadioFoundry 的电台接收",
+ "feature.CJK_FONT_IN_FLASH.title": "中文字库放数据 flash",
+ "feature.CJK_FONT_IN_FLASH.help": "把完整的 GB2312 字库放在数据 flash 行（board.toml 的 [flash.stub] font，CONFIG_CJK_FONT_ADDR），而不是应用区，用于应用区放不下的电台：需要把字库烧进去（rfoundry prepare）。需要 LANG_ZH。在 config.mk 中设置 BOARD_CJK_FONT_IN_FLASH 的板子始终开启此项：它的中文构建画出 GB2312 的全部字符，绝不使用目录内的子集"
 }
