@@ -7,11 +7,16 @@
 #if CONFIG_VOICE	// the whole file
 #include "ui_voice.h"
 
+#include <string.h>
+
 #include "fmt.h"
+#include "font.h"
+#include "i18n.h"
 #include "ui_nav.h"
 #include "ui_screens.h"
 #include "ui_svc.h"
 #include "radio/voice.h"
+#include "radio/voice_text.h"
 
 // "438.5" from 438500000: the decimals the frequency has (voice_text drops the trailing zeros)
 static void sb_mhz(sbuf_t *b, uint32_t hz)
@@ -69,6 +74,140 @@ static void say_num(const char *what, uint32_t v)
 	sb_chr(&b, ' ');
 	sb_u32(&b, v, 1);
 	(void)voice_say(buf);
+}
+
+// --- the screens (5.1) ---
+
+// What was last said about the screen: compared after the next key
+static struct {
+	bool valid;
+	uint8_t scr, depth;
+	uint16_t arg, focus;
+	uint32_t row, value;	// the focused row's label and value (hashes); on Home, the channel's
+} said;
+
+static uint32_t hash(const char *s)
+{
+	return voice_hash(s, strlen(s));
+}
+
+// Say text as the screen shows it: the first of its text alternates (font.h), control codes and icons left out
+static void say_shown(const char *text)
+{
+	char buf[48];
+	size_t n = 0;
+	bool alt = false;
+	for (const char *p = text; *p != 0 && n + 1 < sizeof buf; p++) {
+		char c = *p;
+		if (c == TEXT_ALT_OPEN[0]) {
+			alt = true;		// the first alternate is said
+		} else if (c == TEXT_ALT_NEXT[0] && alt) {
+			while (*p != 0 && *p != TEXT_ALT_CLOSE[0]) {
+				p++;		// the shorter ones are skipped
+			}
+			if (*p == 0) {
+				break;
+			}
+			alt = false;
+		} else if (c == TEXT_ALT_CLOSE[0]) {
+			alt = false;
+		} else {
+			buf[n++] = (unsigned char)c < 0x20u || ((unsigned char)c >= 0x80u && (unsigned char)c < 0xA0u) ? ' ' : c;
+		}
+	}
+	buf[n] = 0;
+	if (n != 0) {
+		(void)voice_say(buf);
+	}
+}
+
+static void say_row(const ui_item_t *it, bool label)
+{
+	if (label) {
+		say_shown(it->label);
+	}
+	say_shown(it->value);
+	if (it->flags & UI_ITEM_DIM) {
+		(void)voice_say("unavailable");
+	}
+}
+
+// Home's channel: the VFO and its frequency, or the channel's name
+static uint32_t home_id(const radio_view_t *v)
+{
+	return v->vfo ? v->ch.rx_hz ^ 0x80000000u : hash(v->ch.name) ^ v->channel_number;
+}
+
+static void say_home(const radio_view_t *v)
+{
+	if (v->vfo) {
+		(void)voice_say("VFO");
+		say_freq(NULL, v->ch.rx_hz);
+	} else {
+		(void)voice_say(v->ch.name);
+	}
+}
+
+void ui_voice_key_done(void)
+{
+	const radio_view_t *v = ui_view();
+	const ui_frame_t *f = ui_frame();
+	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
+	uint8_t depth = ui_depth();
+	bool screen = !said.valid || said.scr != f->scr || said.depth != depth || said.arg != f->arg;
+	bool speak = voice_ready() && !voice_busy();	// busy: the key queued its own speech
+	said.valid = true;
+	said.scr = f->scr;
+	said.depth = depth;
+	said.arg = f->arg;
+	if (depth == 0 || d == NULL) {
+		uint32_t id = v != NULL ? home_id(v) : 0;
+		if (speak && v != NULL && (screen || id != said.row)) {
+			if (screen) {
+				(void)voice_say("home");
+			}
+			say_home(v);
+		}
+		said.focus = 0;
+		said.row = id;
+		said.value = 0;
+		return;
+	}
+	bool list = (d->flags & SF_LIST) && d->count != NULL && d->item != NULL && d->draw == NULL;
+	uint16_t n = list ? d->count() : 0;
+	ui_item_t it;
+	it.label[0] = it.value[0] = 0;
+	it.num = 0;
+	it.flags = 0;
+	if (list && f->focus < n) {
+		d->item(f->focus, &it);
+	}
+	uint32_t row = hash(it.label), value = hash(it.value);
+	if (speak) {
+		if (screen) {
+			if (d->prefix != TR_NONE) {
+				say_shown(tr(d->prefix));
+			}
+			if (d->title != NULL) {
+				say_shown(d->title());
+			}
+			if (d->body != NULL) {
+				say_shown(d->body());
+			}
+			if (list && n == 0 && d->empty != TR_NONE) {
+				say_shown(tr(d->empty));
+			} else if (list && f->focus < n) {
+				say_row(&it, true);
+			}
+		} else if (list && f->focus < n && (f->focus != said.focus || row != said.row)) {
+			say_row(&it, true);
+		} else if (list && f->focus < n && value != said.value) {
+			say_row(&it, false);
+		}
+	}
+	said.focus = f->focus;
+	said.row = row;
+	said.value = value;
 }
 
 bool ui_voice_status(void)

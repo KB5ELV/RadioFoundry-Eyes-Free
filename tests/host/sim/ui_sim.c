@@ -2276,6 +2276,8 @@ bool ui_svc_roam(uint8_t cmd)
 }
 static void (*beep_hook)(uint8_t beep, uint32_t now_ms);
 void sim_set_beep_hook(void (*hook)(uint8_t beep, uint32_t now_ms)) { beep_hook = hook; }
+static void (*key_hook)(void);
+void sim_set_key_hook(void (*hook)(void)) { key_hook = hook; }
 void ui_svc_beep(uint8_t beep)
 {
 	sim_rec.beeps++;
@@ -3108,6 +3110,8 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			presses++;
 			advance(lng ? LONG_MS : PRESS_MS / 2);
 			ui_app_key(&ev);
+			if (key_hook != NULL)
+				key_hook();
 			advance(PRESS_MS / 2);
 			return true;
 		}
@@ -3138,6 +3142,8 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 		input_event_t ev = { a, (uint8_t)(lng ? GESTURE_LONG : GESTURE_PRESS), 0 };
 		advance(lng ? LONG_MS : PRESS_MS / 2);
 		ui_app_key(&ev);
+		if (key_hook != NULL)
+			key_hook();
 		advance(PRESS_MS / 2);
 		return true;
 	}

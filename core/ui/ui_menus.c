@@ -269,7 +269,8 @@ static void act_item(uint16_t i, ui_item_t *it)
 		break;
 	case A_SPEAK:
 		sb_str(&b, TR(ACT_ROW_SPEAK_STATUS, "Speak status"));
-		it->flags |= UI_ITEM_DIM;
+		if (!CONFIG_VOICE)
+			it->flags |= UI_ITEM_DIM;
 		break;
 	case A_SAVE_CHANNEL:
 		sb_str(&b, TR(ACT_ROW_SAVE_TO_CHANNEL, "Save to channel"));

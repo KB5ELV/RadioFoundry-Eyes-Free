@@ -3,9 +3,10 @@
 
 # Voice prompts
 
-Status: step 1 written (section 11), 2026-12-05, untested on a radio: the pack tools (section 7), the voice area and
-`rfoundry voice write`, the player and the status readout. The menus (5.1), the power-on key (8.1) and the settings
-(8) aren't written yet; the Settings > Sound row still says "Voice prompts: not in this build".
+Status: steps 1 and 2 written (section 11): the pack tools (section 7), the voice area and `rfoundry voice write`, the
+player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu readout (5.1) is written for list
+screens and Home's channel, untested on a radio. The power-on key (8.1) and the settings (8) aren't written yet; the
+Settings > Sound row still says "Voice prompts: not in this build", and the menus speak whenever a pack is installed.
 
 ## 1. Goals
 
@@ -155,6 +156,12 @@ place, after the key has been handled:
 
 Any key press flushes the queue first (barge-in), so a fast operator is never behind the speech. The list's `empty`
 text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmation screen speaks its body.
+
+As written (`core/ui/ui_voice.c`): the comparison runs after each press, long press and repeat, against what was said
+last (the screen, its argument and depth, the focus, and hashes of the focused row's label and value). Text is said as
+shown: the first of its text alternates, control codes and icons left out. A key that queued speech of its own (the
+status readout) is not talked over. Home says "home" when it is reached and the channel's name (the VFO's frequency)
+when a key changes it. Screens with their own drawing (Quick settings, the editors) say their title only.
 
 ### 5.2 Who has the speaker
 
@@ -324,7 +331,8 @@ loaded. That is a separate decision, not part of this.
 1. (Written, 2026-12-05.) Player, pack reader and `rfoundry voice write`; digits and the status readout on one
    HR_C6000 radio and one HR_C7000 radio. This alone gives the button readout.
 2. (Written, 2026-12-05.) `voicepack.py` with Kokoro; the English pack in CI still to come.
-3. The menu hook (5.1), the settings (8) and the power-on key (8.1).
+3. The menu hook (5.1): written 2026-12-08 for list screens and Home's channel (`ui_voice_key_done`, after each press
+   in the UI task; `tests/host/uiVoiceTest.c`). The settings (8) and the power-on key (8.1) still to come.
 4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call).
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 

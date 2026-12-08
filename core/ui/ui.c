@@ -17,6 +17,7 @@
 #include "ui_app.h"
 #include "ui_screens.h"
 #include "ui_svc.h"
+#include "ui_voice.h"
 #include "input/input.h"
 #include "radio/radio.h"
 #include "radio/voice.h"
@@ -192,6 +193,10 @@ static void ui_task(void *arg)
 #endif
 			if (!was_off || ui_app_key_while_dark(&ev))
 				ui_app_key(&ev);
+#if CONFIG_VOICE
+			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)
+				ui_voice_key_done();	// say what the key changed (docs/spec/voice-prompts.md 5.1)
+#endif
 			dirty = true;
 		}
 		now = hal_millis();

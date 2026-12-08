@@ -744,6 +744,13 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_UI_COLOR=0 -DCONFIG_LANG_ES=0 -DCONFIG_BACKLIGHT_TEST=1 -DCONFIG_DMR_PRIVACY=0 -o $@ \
 		uiFlowTest.c $(UIAPP) -lz
 
+# The menu readout (core/ui/ui_voice.c, docs/spec/voice-prompts.md 5.1): what each key has the player say, with a
+# fake player
+TESTS   += uiVoiceTest
+uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_text.c
+	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ uiVoiceTest.c $(UIAPP) $(CORE)/ui/ui_voice.c \
+		$(CORE)/radio/voice_text.c -lz
+
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
