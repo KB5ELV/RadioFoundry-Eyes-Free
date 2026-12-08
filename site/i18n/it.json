@@ -2478,5 +2478,8 @@
  "editor.sig.empty": "Nessun passo: il suono standard",
  "flash.build.no_release_image": "Nessuna immagine pubblicata corrisponde a questa build: questa pagina installa le build incluse nella versione. Torna a una variante qui sopra, oppure compila il firmware dal codice (sotto) e installalo con il pacchetto Windows. Le build in cinese includono glifi e tabelle pinyin.",
  "flash.version.release_only": "Questa pagina non offre questa versione: installa solo build pubblicate. Apri la pagina delle versioni per quelle pubblicate.",
- "report.privacy_off": "Puoi disattivarlo con ?reporting=0."
+ "report.privacy_off": "Puoi disattivarlo con ?reporting=0.",
+ "flash.beta_notice.title": "Esiste una pre-release più recente: {ref}.",
+ "flash.beta_notice.text": "La pagina installa per impostazione predefinita l'ultima versione pubblicata.",
+ "flash.beta_notice.link": "Installa invece la pre-release {ref}"
 }

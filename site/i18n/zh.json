@@ -2478,5 +2478,8 @@
  "editor.sig.empty": "无步骤:使用标准声音",
  "flash.build.no_release_image": "没有与这个构建匹配的发布镜像：本页面只安装发布版自带的构建。请在上面重置为某个预设变体，或按下方说明从源码构建，再用 Windows 工具包安装。中文包已包含固件、字库和拼音表。",
  "flash.version.release_only": "本页面不提供这个版本：它只安装已发布的构建。请到发布页查看已发布的版本。",
- "report.privacy_off": "可通过 ?reporting=0 选择退出。"
+ "report.privacy_off": "可通过 ?reporting=0 选择退出。",
+ "flash.beta_notice.title": "有更新的预发布版：{ref}。",
+ "flash.beta_notice.text": "本页面默认安装最新正式发布版。",
+ "flash.beta_notice.link": "改为安装预发布版 {ref}"
 }

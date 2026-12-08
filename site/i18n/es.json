@@ -2478,5 +2478,8 @@
  "editor.sig.empty": "Sin pasos: el sonido estándar",
  "flash.build.no_release_image": "Ninguna imagen publicada coincide con esta compilación: esta página instala las compilaciones que trae la versión. Vuelve a una variante de arriba, o compila el firmware desde el código (más abajo) e instálalo con el paquete de Windows. Las compilaciones en chino incluyen los glifos y las tablas de pinyin.",
  "flash.version.release_only": "Esta página no ofrece esta versión: solo instala compilaciones publicadas. Abre la página de versiones para ver las publicadas.",
- "report.privacy_off": "Puedes desactivarlo con ?reporting=0."
+ "report.privacy_off": "Puedes desactivarlo con ?reporting=0.",
+ "flash.beta_notice.title": "Existe una versión preliminar más reciente: {ref}.",
+ "flash.beta_notice.text": "La página instala por defecto la última versión publicada.",
+ "flash.beta_notice.link": "Instalar en su lugar la preliminar {ref}"
 }

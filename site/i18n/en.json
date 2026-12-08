@@ -2478,5 +2478,8 @@
  "editor.sig.empty": "No steps: the standard sound",
  "flash.build.no_release_image": "No released image matches this build: this page installs the builds the release carries. Reset to a variant above, or build the firmware from source (see below) and install it with the Windows pack. Chinese builds include the glyphs and pinyin tables in the release.",
  "flash.version.release_only": "This version is not offered by this page: it installs released builds only. Open the releases page for the versions that are published.",
- "report.privacy_off": "Opt out with ?reporting=0."
+ "report.privacy_off": "Opt out with ?reporting=0.",
+ "flash.beta_notice.title": "A newer pre-release exists: {ref}.",
+ "flash.beta_notice.text": "The page installs the latest release by default.",
+ "flash.beta_notice.link": "Install pre-release {ref} instead"
 }
