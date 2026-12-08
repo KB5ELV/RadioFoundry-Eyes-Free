@@ -329,19 +329,39 @@ static void test_board_defaults(void)
 		if (f == NULL) {
 			continue;
 		}
-		char line[256];
-		while (fgets(line, sizeof line, f) != NULL) {
-			if (strstr(line, "{ KEY_") == NULL || strstr(line, "ACT_") == NULL) {
-				continue;
-			}
-			const char *comma = strchr(line, ',');	// after the key; the short action follows
-			if (comma != NULL && strncmp(comma + 2, "ACT_VFO_TOGGLE", 14) == 0) {
-				toggles++;
-				CHECK(strstr(comma + 2, ", ACT_COPY_VFO,") != NULL);
-			}
-			CHECK(strstr(line, "ACT_COPY_VFO") == NULL || strstr(line, "ACT_VFO_TOGGLE") != NULL);
-		}
+		static char src[64 * 1024], whole[64 * 1024];	// src is cut into lines; whole keeps the file
+		size_t len = fread(src, 1, sizeof src - 1, f);
 		fclose(f);
+		src[len] = 0;
+		memcpy(whole, src, len + 1);
+		for (char *line = src; line != NULL && *line != 0;) {
+			char *nl = strchr(line, '\n');
+			if (nl != NULL) {
+				*nl = 0;
+			}
+			if (strstr(line, "{ KEY_") != NULL && strstr(line, "ACT_") != NULL) {
+				const char *comma = strchr(line, ',');	// after the key; the short action follows
+				if (comma != NULL && strncmp(comma + 2, "ACT_VFO_TOGGLE", 14) == 0) {
+					toggles++;
+					// The long action: ACT_COPY_VFO, or a name the board defines as ACT_COPY_VFO in builds
+					// where the long press isn't another job (a voice build's status readout)
+					const char *lng = comma + 2 + 14 + 2;
+					char name[32];
+					size_t k = 0;
+					while (k + 1 < sizeof name && (lng[k] == '_' || (lng[k] >= 'A' && lng[k] <= 'Z') ||
+								      (lng[k] >= '0' && lng[k] <= '9'))) {
+						name[k] = lng[k];
+						k++;
+					}
+					name[k] = 0;
+					char def[64];
+					snprintf(def, sizeof def, "#define %s\tACT_COPY_VFO", name);
+					CHECK(strcmp(name, "ACT_COPY_VFO") == 0 || strstr(whole, def) != NULL);
+				}
+				CHECK(strstr(line, "ACT_COPY_VFO") == NULL || strstr(line, "ACT_VFO_TOGGLE") != NULL);
+			}
+			line = nl != NULL ? nl + 1 : NULL;
+		}
 	}
 	CHECK(toggles >= 1);	// at least one board has the key, so the check reads something
 }

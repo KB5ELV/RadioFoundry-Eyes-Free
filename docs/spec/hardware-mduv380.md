@@ -403,3 +403,10 @@ The panel is the ST7735 driven at 4 bpp in the standard build; `st7735_write_row
 decoders in one 20 ms block on the STM32F405 are unmeasured, so a prompt suspends Voice FR's decode until they are.
 The voice key at power-on is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before
 RadioFoundry runs.
+
+The radio has no USER_3 key, so in a voice build the status readout is side key 1's long press (`SK1_LONG` in
+boards/mduv380/board.c); Copy to VFO, its long press otherwise, stays in the channel's Actions and Settings > Keys.
+
+The programming cable shares the accessory jack with the speaker and mic: with its plug in, the speaker is muted. To
+hear a prompt, take the plug out at the radio. Putting it back leaves the host holding the old USB device, so neither
+RadioFoundry nor the bootloader is found until the USB end is plugged in again too (seen 2026-12-08 on macOS).

@@ -75,7 +75,6 @@ bool ui_voice_status(void)
 {
 	const radio_view_t *v = ui_view();
 	if (v == NULL || !voice_ready()) {
-		voice_open();	// the first press reads the pack; the next one speaks
 		return false;
 	}
 	voice_stop();

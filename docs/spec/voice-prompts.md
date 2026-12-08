@@ -12,7 +12,7 @@ Status: step 1 written (section 11), 2026-12-05, untested on a radio: the pack t
 | Goal | What the operator hears |
 |---|---|
 | Menus | On entering a screen: its title, then the focused row. On moving the focus: the row's label and value. On changing a value: the new value |
-| Status on demand | One key (long USER_3, and Actions > Speak status) reads the current operating parameters (section 6) |
+| Status on demand | One key (long USER_3, and Actions > Speak status) reads the current operating parameters (section 6). A board without a USER_3 key gives the readout another key's long press in a voice build; its hardware page names the key |
 | Events | Optional: channel, zone and talk target changes, scan stopping on a signal, low battery, a call's caller after the call ends |
 | Radios without a display | A radio with no display becomes usable without a programming cable for everything the keys can reach |
 

@@ -33,7 +33,7 @@ class LogTest(unittest.TestCase):
             def close(self):
                 pass
 
-        found = {"port": "/dev/x", "board": "MD-UV380", "git": "03b24515"}
+        found = {"port": "/dev/x", "board": "Radio", "git": "03b24515"}
         with mock.patch.object(debuglink, "probe", lambda *a, **k: found), mock.patch.object(debuglink, "Link", Link), \
                 mock.patch.object(cli, "say") as said:
             self.assertEqual(cli.cmd_log(Args()), 0)

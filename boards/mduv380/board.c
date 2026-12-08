@@ -115,6 +115,14 @@ static const char *const power_names[] = { "50mW", "250mW", "500mW", "750mW", "1
 #define BOARD_NAME	"MD-UV380"
 #endif
 
+// The status readout (docs/spec/voice-prompts.md 6) is long USER_3, a key this radio lacks: in a voice build it takes
+// SK1's long press, the key a blind operator finds first; Copy to VFO stays in the channel's Actions and Settings > Keys
+#if CONFIG_VOICE
+#define SK1_LONG	ACT_USER_3
+#else
+#define SK1_LONG	ACT_COPY_VFO
+#endif
+
 // docs/ux/information-architecture.md 7.1 on a radio without function or top keys (a few-key map): the zone and power
 // are reached from the menus. SK1 is the upper side key (held with PTT at power-on it is the bootloader combination,
 // which the running firmware never sees), SK2 the lower one (hardware-mduv380.md 5)
@@ -136,8 +144,9 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
 	// SK1: short toggles between the channel and the VFO, long copies the channel's frequency to it (the pair every
-	// board with the key has, keyassignTest). Not raw edges: a hold key needs the DOWN / UP the engine sends only then
-	{ KEY_SK1, ACT_VFO_TOGGLE, ACT_COPY_VFO, false, false, 0 },
+	// board with the key has, keyassignTest), or speaks the status in a voice build. Not raw edges: a hold key needs the
+	// DOWN / UP the engine sends only then
+	{ KEY_SK1, ACT_VFO_TOGGLE, SK1_LONG, false, false, 0 },
 	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
