@@ -45,9 +45,10 @@ a new deployment in one step, so a deployment has no downtime.
 A fork that publishes its own builds runs its own Pages project the same way. `site/cloudflare-build.sh` reads the
 releases of the repository the checkout came from (`git remote get-url origin`, or `RFOUNDRY_RELEASE_REPO` as
 `owner/name`), so a fork's page offers that fork's images rather than the upstream's: upstream firmware on a fork's
-page would put a build on a visitor's radio that the page's docs do not describe. Only a fork's own unsuffixed name
-(`v26.11`) becomes its default install; its suffixed builds (`v26.11-bi4aoq`) go where a beta goes, the opt-in version
-link.
+page would put a build on a visitor's radio that the page's docs do not describe. That repository's newest release is
+the page's default install, its suffixed builds (`v26.11-bi4aoq`) included, because they are the only builds it
+publishes. On the project's own repository a suffixed name never becomes the default: it is offered where a beta goes,
+the opt-in version link, so the official download stays ours.
 
 | Part | Setup |
 |---|---|

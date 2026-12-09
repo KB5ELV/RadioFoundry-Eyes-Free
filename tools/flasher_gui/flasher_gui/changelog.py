@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.22-bi4aoq"
+VERSION_LATEST = "v26.12.23-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -26,7 +26,7 @@ VERSION_LATEST = "v26.12.22-bi4aoq"
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
     {
-        "version": "v26.12.22-bi4aoq",
+        "version": "v26.12.23-bi4aoq",
         "title": "Fusion 呼号能设了；MD-UV380 波段扩到 136-260 / 370-520 MHz",
         "title_en": "A Fusion callsign is set on the radio; MD-UV380 bands widen to 136-260 / 370-520 MHz",
         "date": "2026-12-09",
