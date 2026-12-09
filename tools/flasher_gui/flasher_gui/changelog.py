@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.21-bi4aoq"
+VERSION_LATEST = "v26.12.22-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,41 @@ VERSION_LATEST = "v26.12.21-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.22-bi4aoq",
+        "title": "Fusion 呼号能设了；MD-UV380 波段扩到 136-260 / 370-520 MHz",
+        "title_en": "A Fusion callsign is set on the radio; MD-UV380 bands widen to 136-260 / 370-520 MHz",
+        "date": "2026-12-09",
+        "notes": [
+            "修：Fusion（C4FM）发射不带呼号。呼号取自电台频率里的 Fusion 记录，记录为空时用电台名；"
+            "此前电台上没有地方设置这个记录，所以记录为空、电台名又不是呼号（中文名会被滤成空格）时，"
+            "发射就没有呼号，Fusion 信道还会直接拒绝发射（提示「No callsign set」）",
+            "现在「设置 > 我的电台 > DMR ID 和名称」里有 **Fusion 呼号**：这一行显示下一次发射实际会带的呼号"
+            "（记录里的，否则电台名），按 OK 就能输入并写入电台频率；清空则退回使用电台名",
+            "提示：打给所有人（ALL）的 C4FM 呼叫按 Yaesu 的方式走 radio ID 模式，"
+            "把「Fusion 电台 ID」也设上，Yaesu 才会显示主叫",
+            "改（来自上游 PR #1539）：MD-UV380 的波段表放宽到 136-260 / 370-520 MHz，收发都可。"
+            "滤波器与功放是按出厂波段设计的，边缘的功率、杂散和灵敏度没有实测，发射前请按当地法规确认",
+            "这一版改了固件：10 个镜像全部重编，需要重刷（MD-UV380、DM-1701 还要重烧字库和拼音表，"
+            "Windows 烧录器一次完成）",
+        ],
+        "notes_en": [
+            "Fix: a Fusion (C4FM) transmission carried no callsign. The source comes from the Fusion record in the "
+            "codeplug, and from the radio name when that record is blank; nothing on the radio could set the record, so "
+            "a radio with no record and a radio name that is not a callsign (a Chinese name reads as blanks in a "
+            "callsign field) went out without one, and a Fusion channel refused PTT with \"No callsign set\"",
+            "Settings > My radio > DMR ID and name now has **Fusion callsign**: the row shows the callsign the next over "
+            "will carry (the record's, else the radio name), and OK opens the page that writes it. Clearing it goes back "
+            "to the radio name",
+            "Tip: a C4FM call to ALL goes in radio ID mode as a Yaesu sends it, so set **Fusion radio ID** too and the "
+            "Yaesu shows the caller",
+            "Changed (upstream PR #1539): the MD-UV380 band table widens to 136-260 / 370-520 MHz, receive and "
+            "transmit. The filters and PA are made for the factory bands and the edges are not measured: check your "
+            "rules before transmitting there",
+            "This release changes the firmware: all 10 images are rebuilt and a radio needs the new one (MD-UV380 and "
+            "DM-1701 also need their glyphs and pinyin tables written again; the Windows window does both in one go)",
+        ],
+    },
     {
         "version": "v26.12.21-bi4aoq",
         "title": "拼音：先选读音，再选字，像手机九键一样",
