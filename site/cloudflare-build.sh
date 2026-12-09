@@ -52,7 +52,8 @@ named = {r["tag_name"]: r for r in rels if not r.get("draft") and rv.parse(r["ta
 # a fork's name (v26.11-bi4aoq) never becomes it, whatever its GitHub prerelease flag says, so someone else's build
 # is not offered as the official download. A fork's Pages project serves its own builds: there the suffixed name is
 # that repository's release, and it is what the page installs (docs/dev/website.md, Hosting)
-repo_own = (os.environ.get("RFOUNDRY_RELEASE_REPO") or repo_slug or "RadioFoundry/RadioFoundry").lower() != "radiofoundry/radiofoundry"
+repo = os.environ.get("RFOUNDRY_RELEASE_REPO") or repo_slug or "RadioFoundry/RadioFoundry"
+repo_own = repo.lower() != "radiofoundry/radiofoundry"
 stable = rv.newest([t for t, r in named.items() if not r.get("prerelease")], own_only=not repo_own)
 beta = rv.newest([t for t in named if t != stable and (named[t].get("prerelease") or rv.is_fork(t))])
 if beta and stable and rv.parse(beta) < rv.parse(stable):
