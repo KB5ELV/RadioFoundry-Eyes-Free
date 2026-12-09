@@ -3260,6 +3260,11 @@ msgid "Boot 2"
 msgstr "启动文字2"
 
 #: core/ui/ui_menus.c
+msgctxt "MYID_LABEL_YSF_CALL"
+msgid "Fusion callsign"
+msgstr "Fusion 呼号"
+
+#: core/ui/ui_menus.c
 msgctxt "BODY_SAVED_IN_CODEPLUG"
 msgid "Saved in the codeplug"
 msgstr "保存在电台频率中"

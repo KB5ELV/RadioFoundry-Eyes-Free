@@ -20,6 +20,9 @@
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_modes.h"
 #include "codeplug/codeplug_tag.h"
+#if CONFIG_YSF
+#include "ysf/ysf_codeplug.h"		// the station record and the callsign field the identity row shows
+#endif
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #endif
@@ -5222,11 +5225,27 @@ enum {
 #if CONFIG_DMR
 	MY_ID,
 #endif
-	MY_NAME, MY_BOOT1, MY_BOOT2, MY_COUNT };
+	MY_NAME, MY_BOOT1, MY_BOOT2,
+#if CONFIG_YSF
+	MY_YSF_CALL,
+#endif
+	MY_COUNT };
 static const uint8_t my_names[] = { [MY_NAME] = UI_NAME_RADIO, [MY_BOOT1] = UI_NAME_BOOT1, [MY_BOOT2] = UI_NAME_BOOT2 };
 static char my_text[CODEPLUG_NAME_LEN + 1];	// the name being typed, then shown until the codeplug's serial moves on
 static uint8_t my_text_row = MY_COUNT;		// the row my_text belongs to (MY_COUNT: none)
 static uint32_t my_text_serial;
+
+#if CONFIG_YSF
+// The callsign a Fusion over carries, as the row shows it: the codeplug's Fusion record or the radio name, which
+// ui_svc_ysf_callsign_get resolves (radio_ysf.c station_load does the same for the air)
+static void my_ysf_callsign(char out[YSF_CALLSIGN_LEN + 1])
+{
+	ui_svc_ysf_callsign_get(out);
+	for (int i = YSF_CALLSIGN_LEN - 1; i >= 0 && (out[i] == ' ' || out[i] == '\0'); i--) {
+		out[i] = '\0';
+	}
+}
+#endif
 
 #if CONFIG_DMR
 static uint32_t dmr_id_value;
@@ -5277,8 +5296,22 @@ static void dmr_id_item(uint16_t i, ui_item_t *it)
 	}
 #endif
 	static const tr_id_t labels[] = { [MY_NAME] = TRN(MYID_LABEL_RADIO_NAME, "Radio name"),
-		[MY_BOOT1] = TRN(MYID_LABEL_BOOT_1, "Boot 1"), [MY_BOOT2] = TRN(MYID_LABEL_BOOT_2, "Boot 2") };
+		[MY_BOOT1] = TRN(MYID_LABEL_BOOT_1, "Boot 1"), [MY_BOOT2] = TRN(MYID_LABEL_BOOT_2, "Boot 2"),
+#if CONFIG_YSF
+		[MY_YSF_CALL] = TRN(MYID_LABEL_YSF_CALL, "Fusion callsign"),
+#endif
+	};
 	str_copy(it->label, sizeof it->label, tr(labels[i]));
+#if CONFIG_YSF
+	if (i == MY_YSF_CALL) {
+		// What a Fusion over carries, not only what this radio typed: the codeplug's record or the radio name when the
+		// setting is empty (radio_ysf.c station_load), so the row says what the other station sees
+		char call[YSF_CALLSIGN_LEN + 1];
+		my_ysf_callsign(call);
+		sb_str(&b, call[0] != 0 ? call : TR(VALUE_NONE, "None"));
+		return;
+	}
+#endif
 	char name[CODEPLUG_NAME_LEN + 1];
 	if (my_text_row == i && codeplug_serial() == my_text_serial)
 		strcpy(name, my_text);
@@ -5310,6 +5343,16 @@ static void my_text_kept(void)
 		ui_toast("Couldn't save: try again");
 		return;
 	}
+	ui_toast(TR(TOAST_SAVED, "Saved"));
+}
+#endif
+
+#if CONFIG_YSF
+static char my_ysf_call[YSF_CALLSIGN_LEN + 1];	// the Fusion callsign page's field
+// The callsign page kept it into the buffer it was opened with: store it as this radio's Fusion callsign
+static void my_ysf_call_kept(void)
+{
+	ui_svc_ysf_callsign(my_ysf_call);
 	ui_toast(TR(TOAST_SAVED, "Saved"));
 }
 #endif
@@ -5354,6 +5397,15 @@ static void dmr_id_select(uint16_t i, bool hold)
 			dmr_id_save();
 		else
 			dmr_id_begin();
+		return;
+	}
+#endif
+#if CONFIG_YSF
+	if (i == MY_YSF_CALL) {
+		// Typed on the callsign page, into the radio's own setting over the record's; what stands now (the record's or
+		// the radio name) starts the field, so a user confirms the callsign rather than retyping it
+		my_ysf_callsign(my_ysf_call);
+		ui_text_callsign(my_ysf_call, YSF_CALLSIGN_LEN, my_ysf_call_kept);
 		return;
 	}
 #endif

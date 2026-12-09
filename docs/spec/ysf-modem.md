@@ -368,6 +368,13 @@ spaces when none is set (Rem4 too). To a named station or group, CM group and th
 a call to everyone without a radio ID went as CM group to `ALL`: the standard allows it, but no Yaesu radio sends it
 (each has a radio ID), and a Yaesu FTM-510DE showed no caller for it, with the source callsign in its usual place.
 
+The source callsign (CSD1's second half, and CSD2's uplink) is, in order: the codeplug's radio-wide Fusion record
+(what a CPS writes, and what Settings > My radio > DMR ID and name > Fusion callsign writes on the radio through
+`ysf_station_set_call`), else the radio name. Only the characters a callsign field keeps reach the air: a name with
+none of them (a Chinese name, a slogan) leaves the field blank, and PTT is refused rather than putting spaces where a
+caller belongs. The mode reads it when it starts (`station_load`), and the identity row restarts the mode after a
+write, so the next over carries the callsign just typed.
+
 ### 3.6 Receive
 
 | State | Leaves on |

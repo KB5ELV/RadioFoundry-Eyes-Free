@@ -3258,6 +3258,11 @@ msgid "Boot 2"
 msgstr "Avvio 2"
 
 #: core/ui/ui_menus.c
+msgctxt "MYID_LABEL_YSF_CALL"
+msgid "Fusion callsign"
+msgstr "Nominativo Fusion"
+
+#: core/ui/ui_menus.c
 msgctxt "BODY_SAVED_IN_CODEPLUG"
 msgid "Saved in the codeplug"
 msgstr "Salvato nel codeplug"
