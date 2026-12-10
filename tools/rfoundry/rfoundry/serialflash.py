@@ -33,7 +33,7 @@ SLOT_MAGIC = 0x43524444		# "DDRC": the first word of a codec slot (platform/hrc7
 BAUD = 115200
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-_PLACES = {"serial_loader": "tools", "hrc7000_codec": "tools", "stubtool": "stub"}
+_PLACES = {"serial_loader": "tools", "hrc7000_codec": "tools", "stubtool": "stub", "cps_client": "tools"}
 _loaded = {}
 
 

@@ -8,6 +8,9 @@ Codec modes (docs/dev/release.md "Codec handling"):
   merge   the image plus the codec taken from the user's stock file: the codec sectors are erased and rewritten with
           the codec at its stock addresses (0xFF around it). Refused unless every codec window is covered. The image
           may share a sector with a codec window (never the window itself); that sector is written with both.
+  restore a backup's internal flash, from the application base to the end of the flash (codec sectors included, as the
+          backup read them). Unlike keep/merge it allows the codec windows: the bytes are the radio's own, saved
+          before. The bootloader area is still refused (protect.py), so a restore never writes it.
 
 Every sector of the plan is erased before any is written, then the sectors are written, both in the board's sector
 order (the bootloader's, board.toml). A plan that
@@ -26,7 +29,8 @@ from . import protect
 
 KEEP = "keep"
 MERGE = "merge"
-MODES = (KEEP, MERGE)
+RESTORE = "restore"
+MODES = (KEEP, MERGE, RESTORE)
 
 BLOCK = 1024
 FIRST_BLOCK = 2
@@ -155,14 +159,14 @@ def make_plan(board, segments, mode, codec_segments=(), codec_windows=None, vect
         if not data:
             continue
         win = [(lo, n) for lo, n in board.codec.windows if addr < lo + n and addr + len(data) > lo]
-        if win:
+        if win and mode != RESTORE:
             raise PlanError("the firmware image (0x%08X..0x%08X) overlaps the codec window 0x%08X+0x%X; the linker "
                             "keeps the codec windows free" % (addr, addr + len(data), win[0][0], win[0][1]))
         hit = sorted(s.index for s in codec_secs if s.overlaps(addr, addr + len(data)))
         # A board whose codec shares a sector with the application can only be flashed in merge mode: that sector is
         # erased and gets both (no STM32 radio has one since the codec moved). On a board that keeps the codec across
         # updates the firmware never takes part of a codec sector, in either mode
-        if hit and (mode == KEEP or board.keep_codec_supported):
+        if hit and mode != RESTORE and (mode == KEEP or board.keep_codec_supported):
             raise PlanError("the firmware image reaches into codec sector(s) %s (0x%08X..0x%08X); a release image "
                             "never does (the linker keeps the codec sectors free)" % (hit, addr, addr + len(data)))
         # The firmware is one image, the application from the base
@@ -171,6 +175,8 @@ def make_plan(board, segments, mode, codec_segments=(), codec_windows=None, vect
                             % (addr, addr + len(data), board.app_base, board.name))
     if mode == KEEP and codec_segments:
         raise PlanError("codec data given in keep mode")
+    if mode == RESTORE and codec_segments:
+        raise PlanError("codec data given in restore mode: the image already holds it")
     if mode == MERGE:
         for wlo, wlen in (board.codec.windows if codec_windows is None else codec_windows):
             covered = any(a <= wlo and wlo + wlen <= a + len(d) for a, d in codec_segments)
@@ -208,7 +214,7 @@ def make_plan(board, segments, mode, codec_segments=(), codec_windows=None, vect
             continue
         nblocks = (last + BLOCK - 1) // BLOCK
         blocks = [(FIRST_BLOCK + i, bytes(buf[i * BLOCK:(i + 1) * BLOCK])) for i in range(nblocks)]
-        content = "+".join(k for k in ("app", "codec") if k in kinds)
+        content = "image" if mode == RESTORE else "+".join(k for k in ("app", "codec") if k in kinds)
         steps.append(Step(s, "write", blocks, content))
     plan = Plan(board, mode, steps, vector_last)
     for s in plan.erase:

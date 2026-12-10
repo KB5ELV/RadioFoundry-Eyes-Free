@@ -7,6 +7,7 @@ import os
 import random
 import re
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -1757,6 +1758,310 @@ def cmd_download(args):
     return 0
 
 
+BACKUP_BLOCK = 4096
+
+
+def _backup_parts(board, what):
+    """What a backup reads from `board`, as loader jobs: file, what, addr, opt (the loader's option), range_opt and the
+    lo..hi byte offsets in that memory. Raises UsageError for a kind the board has no source for."""
+    spec = getattr(board, "backup", None) or {}
+    stub = getattr(board, "stub", None) or {}
+    tool, rom = stub.get("tool"), board.rom_base
+    spi = spec.get("spi_size") or 0
+    parts = []
+    if tool == "f4stub":
+        if what in ("everything", "firmware"):
+            parts.append({"file": "internal-flash.bin", "what": "internal-flash", "addr": board.app_base,
+                          "opt": "--progmem", "range_opt": "--progmem-range",
+                          "lo": board.app_base - rom, "hi": board.flash_end - rom})
+        if what in ("everything", "codeplug"):
+            size = spi if what == "everything" else min(spi, 0x120000)
+            parts.append({"file": "spi-flash.bin", "what": "spi-flash", "addr": 0, "opt": "--q128",
+                          "range_opt": "--q128-range", "lo": 0, "hi": size})
+        if what in ("everything", "firmware", "calibration"):
+            parts.append({"file": "security-registers.bin", "what": "security-registers", "addr": 0x1000,
+                          "opt": "--secreg", "range_opt": None, "lo": 0, "hi": 768})
+    elif tool == "stubtool":
+        if what in ("everything", "firmware"):
+            parts.append({"file": "program-memory.bin", "what": "c7000-progmem", "addr": rom, "opt": "--progmem",
+                          "range_opt": "--progmem-range", "lo": 0, "hi": stub.get("progmem") or 0x100000})
+        if what == "everything":
+            if spi:
+                parts.append({"file": "data-memory.bin", "what": "c7000-data", "addr": 0, "opt": "--q128",
+                              "range_opt": "--q128-range", "lo": 0, "hi": spi})
+            elif stub.get("nand"):
+                parts.append({"file": "nand.bin", "what": "c7000-nand", "addr": 0, "opt": "--nand",
+                              "range_opt": "--nand-range", "lo": 0, "hi": 0x10000000})
+        # the stock codeplug's area: on its own for --what codeplug/calibration, else it is inside the data part
+        cal = stub.get("calibration") or {}
+        area = cal.get("area") if isinstance(cal, dict) else None
+        if what in ("codeplug", "calibration"):
+            if not area:
+                raise UsageError("the %s keeps its calibration where this tool does not read it yet" % board.name)
+            parts.append({"file": "original-channels.bin", "what": "c7000-data-start", "addr": 0,
+                          "opt": "--q128", "range_opt": "--q128-range", "lo": 0, "hi": area})
+    if not parts:
+        raise UsageError("nothing to read from the %s for --what %s" % (board.name, what))
+    return parts
+
+
+def _stub_backup(board, probe, args, parts):
+    """Read every part through the board's loader, one boot; returns the parts with their bytes."""
+    from . import serialflash
+    tool = serialflash.tool("stubtool")
+    tmp = tempfile.mkdtemp(prefix="rfoundry-backup-")
+    argv = []
+    if args.port:
+        argv.append(args.port)
+    if probe:
+        argv.append("--rfoundry-enter")
+    argv += ["--board", board.id]
+    paths = {}
+    for p in parts:
+        path = os.path.join(tmp, p["file"])
+        paths[p["file"]] = path
+        argv += [p["opt"], path]
+        if p["range_opt"]:
+            argv += [p["range_opt"], "%d:%d" % (p["lo"], p["hi"])]
+    if not probe:
+        argv += ["--wait", str(args.wait)]
+    if any(p["opt"] == "--q128" or p["opt"] == "--nand" for p in parts):
+        pass
+    rc = tool.main(argv, raise_errors=True)
+    if rc not in (0, None):
+        raise UsageError("the flash loader failed (exit %s)" % rc)
+    out = []
+    for p in parts:
+        with open(paths[p["file"]], "rb") as f:
+            raw = f.read()
+        size = p["hi"] - p["lo"]
+        if len(raw) < size:
+            raise UsageError("%s: the loader read %d bytes, wanted %d" % (p["file"], len(raw), size))
+        out.append(dict(p, data=raw[p["lo"] % BACKUP_BLOCK:][:size] if p["lo"] % BACKUP_BLOCK else raw[:size]))
+    return out
+
+
+def cmd_backup(args):
+    from . import backup as bk
+    probe = None if args.no_probe else get_probe(args)
+    board = boards.get(args.board) if args.board else None
+    if probe:
+        pb = boards.from_debuglink_name(probe.get("board") or "")
+        if pb is not None:
+            if board is not None and board.id != pb.id:
+                raise UsageError("the radio is a %s, not the %s: refusing" % (pb.name, board.name))
+            board = pb
+    if board is None:
+        raise UsageError("which radio? give --board, or connect a radio running RadioFoundry")
+    stub = getattr(board, "stub", None) or {}
+    if stub.get("tool") not in ("f4stub", "stubtool"):
+        raise UsageError("the %s has no flash loader to read it with" % board.name)
+    parts = _backup_parts(board, args.what)
+    who = board.name
+    if probe:
+        who += " (RadioFoundry %s)" % (probe.get("git") or "?")
+    say("radio    %s" % who)
+    for p in parts:
+        say("read     %-20s %s..%s (%d bytes)" % (p["what"], "0x%X" % p["lo"], "0x%X" % p["hi"], p["hi"] - p["lo"]))
+    if args.dry_run:
+        say("dry run: nothing was read")
+        return 0
+    if stub.get("tool") == "f4stub" and not probe:
+        raise UsageError("the %s is read through its stub entry: turn it on with RadioFoundry running, then retry"
+                         % board.name)
+    if not probe and not args.port:
+        raise UsageError("the radio is off or on its original firmware: give --port (its programming cable)")
+    if probe and "STUB_ENTRY" not in (probe.get("features") or []):
+        raise UsageError("the %s runs a build without stub entry: update it to a build with CONFIG_STUB_ENTRY, or "
+                         "back it up from its original firmware before installing" % board.name)
+    got = _stub_backup(board, probe, args, parts)
+    radio = {"board": board.id, "name": board.name, "model": board.model}
+    if probe:
+        radio["uid"] = probe.get("uid")
+        radio["version"] = probe.get("version") or probe.get("git")
+    meta = {"radio": radio}
+    if probe:
+        meta["firmware_now"] = {"kind": "rfoundry", "git": probe.get("git"), "codec": probe.get("codec"),
+                                "features": probe.get("features") or []}
+    else:
+        meta["firmware_now"] = {"kind": "stock", "version": args.stock_installed or None}
+    blob = bk.make_bundle(meta, got, site={"git": None, "url": None})
+    out = args.out or bk.default_dir()
+    if os.path.isdir(out) or not out.lower().endswith(".zip"):
+        os.makedirs(out, exist_ok=True)
+        out = os.path.join(out, bk.bundle_name(meta))
+    if bk.inside_git(os.path.dirname(os.path.abspath(out))):
+        raise UsageError("%s is inside a git work tree: flash contents are never written there" % out)
+    with open(out, "wb") as f:
+        f.write(blob)
+    say("saved    %s (%d bytes, %d parts)" % (out, len(blob), len(got)))
+    return 0
+
+
+def _wait_debug_link(seconds=40):
+    """The port of the radio once it boots (the restore's second half needs its CPS)."""
+    for _ in range(seconds * 2):
+        ports = debuglink.find_ports()
+        if ports:
+            return ports[0]
+        time.sleep(0.5)
+    return None
+
+
+def _stub_run(args, board, probe, extra):
+    from . import serialflash
+    tool = serialflash.tool("stubtool")
+    argv = []
+    if args.port:
+        argv.append(args.port)
+    if probe:
+        argv.append("--rfoundry-enter")
+    argv += ["--board", board.id] + extra
+    if not probe:
+        argv += ["--wait", str(args.wait)]
+    rc = tool.main(argv, raise_errors=True)
+    if rc not in (0, None):
+        raise UsageError("the flash loader failed (exit %s)" % rc)
+
+
+def _restore_codeplug(board, spi, port):
+    """Write the codeplug regions of the backed-up SPI image, only the sectors that differ (protect checked)."""
+    from . import serialflash
+    cps = serialflash.tool("cps_client")
+    sess = cps.open_cps(port)
+    try:
+        img = bytearray(spi[:0x120000])
+        if len(img) < 0x120000:
+            img += bytes([0xFF]) * (0x120000 - len(img))
+        cur = sess.read_image(cps.REGIONS["radio"])
+        n = len(cps.plan_write(img, cps.REGIONS["radio"], cur))
+        if not n:
+            say("codeplug nothing to write: the radio already holds the backup's")
+            return
+        sess.write_image(img, cps.REGIONS["radio"], base=cur, protect=board)
+        say("codeplug %d sector(s) written and read back" % n)
+    finally:
+        sess.close()
+
+
+def _restore_rows(board, spi, args, probe):
+    """The Chinese face and pinyin rows from a full SPI read, when the board keeps them in the data flash."""
+    stub = getattr(board, "stub", None) or {}
+    todo = []
+    for what in ("font", "pinyin"):
+        row = stub.get(what)
+        if not row:
+            continue
+        lo, hi = row
+        if hi > len(spi):
+            continue
+        data = spi[lo:hi]
+        if data == bytes([0xFF]) * len(data):
+            continue
+        todo.append((what, data))
+    if not todo:
+        return
+    tmp = tempfile.mkdtemp(prefix="rfoundry-restore-")
+    for what, data in todo:
+        path = os.path.join(tmp, what + ".bin")
+        with open(path, "wb") as f:
+            f.write(data)
+        _stub_run(args, board, probe, ["--write-font", path, "--font-row", what, "--boot", "reset"])
+        say("%s     the %s row written (%d bytes)" % (what, what, len(data)))
+
+
+def cmd_restore(args):
+    from . import backup as bk
+    with open(args.file, "rb") as f:
+        doc, parts = bk.open_bundle(f.read())
+    radio = doc.get("radio") or {}
+    board = boards.get(radio.get("board") or args.board)
+    if board is None:
+        raise UsageError("the backup names no radio this rfoundry knows")
+    if args.board and args.board != board.id:
+        raise UsageError("the backup is for the %s, not the %s" % (board.name, args.board))
+    probe = None if args.no_probe else get_probe(args)
+    if probe:
+        pb = boards.from_debuglink_name(probe.get("board") or "")
+        if pb is not None and pb.id != board.id:
+            raise UsageError("the radio is a %s, the backup is for the %s: refusing" % (pb.name, board.name))
+    stub = getattr(board, "stub", None) or {}
+    prog = parts.get("program-memory.bin")
+    internal = parts.get("internal-flash.bin")
+    spi = parts.get("spi-flash.bin") or parts.get("data-memory.bin")
+    say("radio    %s" % board.name)
+
+    if prog is not None and stub.get("tool") == "stubtool":
+        lo = board.app_base - board.rom_base
+        size = board.flash_end - board.app_base
+        if len(prog) < lo + size:
+            raise UsageError("program-memory.bin is %d bytes; the %s needs %d from 0x%X"
+                             % (len(prog), board.name, lo + size, board.app_base))
+        data = prog[lo:lo + size]
+        say("plan     write %d bytes at 0x%08X, the application area (the boot ROM is never written)"
+            % (len(data), board.app_base))
+        if args.dry_run:
+            say("dry run: nothing was written")
+            return 0
+        if not args.yes and not ask_yes("Write the program memory back now?", default=True):
+            say("nothing done")
+            return 1
+        tmp = tempfile.mkdtemp(prefix="rfoundry-restore-")
+        path = os.path.join(tmp, "progmem.bin")
+        with open(path, "wb") as f:
+            f.write(data)
+        _stub_run(args, board, probe, ["--write-app", path, "--boot", "reset"])
+        say("done     the radio restarts with the backed-up program memory")
+        return 0
+
+    if internal is None:
+        raise UsageError("this backup has no internal flash or program memory to write")
+    size = board.flash_end - board.app_base
+    if len(internal) != size:
+        raise UsageError("internal-flash.bin is %d bytes; the %s needs %d (0x%08X..0x%08X)"
+                         % (len(internal), board.name, size, board.app_base, board.flash_end))
+    p = planmod.make_plan(board, [(board.app_base, internal)], planmod.RESTORE)
+    say("plan:")
+    for line in p.describe():
+        say("  " + line)
+    if args.dry_run:
+        say("dry run: nothing was erased or written")
+        return 0
+    if not args.yes and not ask_yes("Erase and write %d sector(s) now?" % len(p.erase), default=True):
+        say("nothing done")
+        return 1
+    stock = load_stock(args) if getattr(args, "stock", None) else None
+    if isinstance(stock, bytes):
+        check_stock_for_board(stock, board)
+    key = get_key(args, board, stock if isinstance(stock, bytes) else None)
+    usb = dfumod.import_usb()
+    dev = wait_for_dfu(usb, board, args.wait)
+    check_bootloader(usb, dev, board)
+    intf = dfumod.open_device(usb, dev)
+    try:
+        dfumod.Dfu(dev, intf, log=lambda m: say("         " + m)).run(p, key)
+    finally:
+        dfumod.release(usb, dev)
+    state.forget_probe()
+    say("done     the radio restarts with the backed-up firmware")
+
+    if spi is not None:
+        port = _wait_debug_link()
+        if port is None:
+            warn("the radio did not come back on its debug link: the codeplug was not written. Connect it and run "
+                 "restore again")
+            return 0
+        try:
+            _restore_codeplug(board, spi, port)
+        except Exception as e:
+            warn("the codeplug was not written (%s); the firmware is restored" % e)
+        try:
+            _restore_rows(board, spi, args, probe)
+        except Exception as e:
+            warn("the Chinese glyph rows were not written (%s); the firmware is restored" % e)
+    return 0
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="rfoundry", description="Flash RadioFoundry onto a radio, keeping or "
                                  "writing the radio's own AMBE codec.", epilog=EPILOG,
@@ -1872,6 +2177,27 @@ def build_parser():
     g.add_argument("--board")
     g.add_argument("--option", action="append", metavar="NAME=VALUE", help="a hardware build option (BAND=vhf)")
     g.set_defaults(fn=cmd_download)
+
+    b = sub.add_parser("backup", help="read the radio into a backup file the same tools restore (rfoundry-backup/1)")
+    b.add_argument("--out", help="the .zip file, or a folder for it (default: the desktop)")
+    b.add_argument("--what", choices=("everything", "firmware", "codeplug", "calibration"), default="everything",
+                   help="everything (default), firmware, codeplug or calibration")
+    b.add_argument("--stock-installed", metavar="VERSION",
+                   help="the stock firmware the radio runs, for the bundle's record")
+    b.add_argument("--dry-run", action="store_true", help="print what would be read; read nothing")
+    b.add_argument("--wait", type=int, default=120, help="seconds to wait for the radio to be switched on")
+    common(b)
+    b.set_defaults(fn=cmd_backup)
+
+    r = sub.add_parser("restore", help="write a backup file back to the radio (rfoundry-backup/1)")
+    r.add_argument("file", help="the .zip the backup command (or an earlier release's web installer) wrote")
+    r.add_argument("--key", metavar="FILE", help="the 1024-byte bootloader key (else from --stock, the saved key, or the radio)")
+    r.add_argument("--stock", metavar="FILE", help="the radio's stock firmware file, for the bootloader key")
+    r.add_argument("--dry-run", action="store_true", help="print the sectors that would be written; touch nothing")
+    r.add_argument("--yes", "-y", action="store_true", help="don't ask")
+    r.add_argument("--wait", type=int, default=120, help="seconds to wait for the bootloader")
+    common(r)
+    r.set_defaults(fn=cmd_restore)
     return ap
 
 

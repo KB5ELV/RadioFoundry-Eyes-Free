@@ -410,6 +410,12 @@ class MainWindow(QMainWindow):
         self.check_button = QPushButton(S("button.check"))
         self.check_button.clicked.connect(self.check_radio)
         buttons.addWidget(self.check_button)
+        self.backup_button = QPushButton(S("button.backup"))
+        self.backup_button.clicked.connect(self.back_up)
+        buttons.addWidget(self.backup_button)
+        self.restore_button = QPushButton(S("button.restore"))
+        self.restore_button.clicked.connect(self.restore)
+        buttons.addWidget(self.restore_button)
         self.font_button = QPushButton(S("button.font"))
         self.font_button.setToolTip(S("log.font_tooltip"))
         self.font_button.clicked.connect(self.burn_font)
@@ -929,6 +935,92 @@ class MainWindow(QMainWindow):
         self.thread.failed.connect(self.on_failed)
         self.thread.start()
 
+    def back_up(self):
+        """Read the running radio into a backup file (rfoundry backup): the firmware, the codeplug and the calibration.
+
+        The radio must run RadioFoundry with stub entry: the loader is entered over the debug link and reads the
+        internal flash and the data flash, then restarts the radio. Nothing is written to the radio."""
+        if self.thread is not None:
+            return
+        if not self._radio_running():
+            QMessageBox.warning(self, S("dialog.backup.need.title"), S("dialog.backup.need.body"))
+            return
+        from rfoundry import backup
+        import datetime
+        when = datetime.date.today().isoformat()
+        path, _ = QFileDialog.getSaveFileName(self, S("backup.dialog"),
+                                             os.path.join(backup.default_dir(), "Radio_Backup_%s.zip" % when),
+                                             S("backup.filter"))
+        if not path:
+            return
+        argv = ["backup", "--out", path, "--yes"]
+        self._backup_path = path
+        self.log.clear()
+        self.progress.setValue(0)
+        self._set_busy(True)
+        self._state(S("state.backup_busy"), "busy")
+        self._hint(S("hint.backup_busy"))
+        self.append("$ rfoundry " + " ".join(argv))
+        self.thread = FlashThread(argv, self.bridge)
+        self.thread.done.connect(self.on_backup_done)
+        self.thread.failed.connect(self.on_failed)
+        self.thread.start()
+
+    @Slot(int)
+    def on_backup_done(self, rc):
+        self.thread = None
+        self._set_busy(False)
+        if rc == 0:
+            self.progress.setValue(100)
+            self._state(S("state.backup_ok"), "ok")
+            self._hint(S("hint.backup_ok"))
+            QMessageBox.information(self, S("dialog.backup.done.title"),
+                                    S("dialog.backup.done.body", getattr(self, "_backup_path", "")))
+        else:
+            self.progress.setValue(0)
+            self._state(S("state.backup_fail"), "bad")
+            self._hint(S("hint.backup_fail"))
+
+    def restore(self):
+        """Write a backup file back (rfoundry restore): the internal flash, then the codeplug and the glyph rows.
+
+        The backup names its radio; the command refuses one for another model. A restore erases the firmware and
+        writes the backup's, so it asks first."""
+        if self.thread is not None:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, S("restore.dialog"), "", S("restore.filter"))
+        if not path:
+            return
+        if QMessageBox.question(self, S("restore.confirm.title"),
+                                S("restore.confirm.body", os.path.basename(path)),
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        argv = ["restore", path, "--yes"]
+        self.log.clear()
+        self.progress.setValue(0)
+        self._set_busy(True)
+        self._state(S("state.restore_busy"), "busy")
+        self._hint(S("hint.restore_busy"))
+        self.append("$ rfoundry " + " ".join(argv))
+        self.thread = FlashThread(argv, self.bridge)
+        self.thread.done.connect(self.on_restore_done)
+        self.thread.failed.connect(self.on_failed)
+        self.thread.start()
+
+    @Slot(int)
+    def on_restore_done(self, rc):
+        self.thread = None
+        self._set_busy(False)
+        if rc == 0:
+            self.progress.setValue(100)
+            self._state(S("state.restore_ok"), "ok")
+            self._hint(S("hint.restore_ok"))
+            QMessageBox.information(self, S("dialog.restore.done.title"), S("dialog.restore.done.body"))
+        else:
+            self.progress.setValue(0)
+            self._state(S("state.restore_fail"), "bad")
+            self._hint(S("hint.restore_fail"))
+
     @Slot(int)
     def on_font_done(self, rc):
         self.thread = None
@@ -960,6 +1052,8 @@ class MainWindow(QMainWindow):
     def _set_busy(self, busy):
         self.start_button.setEnabled(not busy)
         self.check_button.setEnabled(not busy)
+        self.backup_button.setEnabled(not busy)
+        self.restore_button.setEnabled(not busy)
         self.stock_check.setEnabled(not busy)
         self.stock_button.setEnabled(not busy and self.stock_check.isChecked())
         self.start_button.setText(S("button.start.busy") if busy else S("button.start"))

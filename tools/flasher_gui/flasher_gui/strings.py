@@ -79,6 +79,10 @@ TEXT = {
     "model.label": ("Which radio:", "烧录哪个型号："),
     "button.custom": ("Firmware file...", "自定义固件…"),
     "custom.entry": ("Custom: %s (%s)", "自定义：%s（%s）"),
+    "backup.dialog": ("Save the radio's backup", "保存电台备份"),
+    "backup.filter": ("Backup files (*.zip)", "备份文件 (*.zip)"),
+    "restore.dialog": ("Choose a backup to write back", "选择要写回的备份"),
+    "restore.filter": ("Backup files (*.zip)", "备份文件 (*.zip)"),
     "custom.dialog": ("Choose a firmware image", "选择固件文件"),
     "custom.filter": ("RadioFoundry images (*.bin);;All files (*)", "RadioFoundry 镜像 (*.bin);;所有文件 (*)"),
     "custom.model.title": ("Which radio is this image for?", "这个固件是给哪个型号的？"),
@@ -109,6 +113,12 @@ TEXT = {
     "state.failed": ("Radio: the flash failed (see the log below)", "电台：刷写失败（见下面的日志）"),
     "state.error": ("Radio: an error (see the log below)", "电台：出错了（见下面的日志）"),
     "state.font_ok": ("Glyphs: written", "字库：已写入"),
+    "state.backup_busy": ("Radio: reading it into a backup...", "电台：正在读取并生成备份…"),
+    "state.backup_ok": ("Backup: saved", "备份：已保存"),
+    "state.backup_fail": ("Backup: the read failed (see the log below)", "备份：读取失败（见下面日志）"),
+    "state.restore_busy": ("Radio: writing the backup back...", "电台：正在写回备份…"),
+    "state.restore_ok": ("Radio: backup restored", "电台：备份已恢复"),
+    "state.restore_fail": ("Radio: the restore failed (see the log below)", "电台：恢复失败（见下面日志）"),
     "state.font_fail": ("Glyphs: the write failed (see the log below)", "字库：写入失败（见下面日志）"),
 
     # --- the hints under the state ---
@@ -178,6 +188,35 @@ TEXT = {
     "hint.font_fail": ("The usual causes: the radio is not running RadioFoundry, or the cable is charge-only.",
                        "常见原因：电台不在运行 RadioFoundry、或数据线只能充电。"),
 
+    "dialog.backup.need.title": ("The radio is not running RadioFoundry", "电台没有运行 RadioFoundry"),
+    "dialog.backup.need.body": ("A backup is read over the radio's debug link, so switch the radio on with "
+                                "RadioFoundry running and connect the cable.",
+                                "备份通过电台的调试链路读取。请让电台运行 RadioFoundry 并连上数据线。"),
+    "dialog.backup.done.title": ("Backup saved", "备份已保存"),
+    "dialog.backup.done.body": ("%s" + chr(10) * 2 + "Keep it private: it holds the radio's calibration.",
+                                "%s" + chr(10) * 2 + "请妥善保管：其中包含电台的校准数据。"),
+    "restore.confirm.title": ("Write the backup back?", "写回这个备份？"),
+    "restore.confirm.body": ("%s erases the radio's firmware and writes the backup's, then restores its codeplug and "
+                             "settings. Continue?", "%s 会擦除电台固件并写入备份里的固件，然后恢复电台频率和设置。"
+                             "继续吗？"),
+    "dialog.restore.done.title": ("Backup restored", "备份已恢复"),
+    "dialog.restore.done.body": ("The radio restarts with the backup's firmware, codeplug and settings.",
+                                 "电台会带着备份里的固件、电台频率和设置重启。"),
+
+    "hint.backup_busy": ("Reading the firmware, the codeplug and the calibration. Do not unplug the radio.",
+                         "正在读取固件、电台频率和校准。不要拔下电台。"),
+    "hint.backup_ok": ("The file holds the firmware, the codeplug and the calibration. Keep it private: it holds your "
+                       "radio's calibration.", "文件里有固件、电台频率和校准。请妥善保管：它包含电台的校准数据。"),
+    "hint.backup_fail": ("The usual causes: the radio does not run RadioFoundry, or its build has no stub entry.",
+                         "常见原因：电台没有运行 RadioFoundry，或它的构建没有 stub entry。"),
+    "hint.restore_busy": ("Writing the backup back. Do not unplug the radio until it says it finished.",
+                          "正在写回备份。在提示完成之前不要拔下电台。"),
+    "hint.restore_ok": ("The radio restarts with the backup's firmware, codeplug and settings.",
+                        "电台会带着备份里的固件、电台频率和设置重启。"),
+    "hint.restore_fail": ("Nothing else was changed. The log below says which step failed; the bootloader is never "
+                          "written, so a restore can be run again.", "其他内容没有改动。下面的日志会说明哪一步失败；"
+                          "引导程序不会被写入，所以可以重新恢复。"),
+
     # --- the codec source ---
     "stock.check": ("I have a stock firmware file, to take the codec from (DMR voice needs it)",
                     "我有原厂固件文件，用来取码片（DMR 语音需要）"),
@@ -190,6 +229,8 @@ TEXT = {
                                 "\n\n点「确定」重新选择，或者取消勾选这一项。"),
 
     # --- the buttons ---
+    "button.backup": ("Back Up...", "备份…"),
+    "button.restore": ("Restore...", "恢复…"),
     "button.check": ("Check the radio again", "重新检查电台"),
     "button.font": ("Write the glyphs", "烧字库"),
     "button.start": ("Start flashing", "开始烧录"),
