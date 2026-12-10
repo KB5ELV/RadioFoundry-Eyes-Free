@@ -2089,7 +2089,7 @@ def _migrate_stock_codeplug(board, args):
         sess = cps.open_cps(port)
         try:
             span = sess.read_image([(0, 0x1A0000)], image=bytearray(bytes([0xFF]) * 0x1A0000))
-            got = codeplug_stock.migrate(span, board.id)
+            got = codeplug_stock.migrate(span)
             if got is None:
                 say("codeplug no stock codeplug in this radio: nothing to migrate")
                 return

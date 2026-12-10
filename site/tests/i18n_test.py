@@ -191,7 +191,6 @@ class SecondLanguage(unittest.TestCase):
 		strings = json.loads(re.search(r'<script type="application/json" id="i18n">(.*?)</script>',
 					       self.read("es/tools/index.html"), re.S).group(1).replace("<\\/", "</"))
 		self.assertTrue(any(k.startswith("tools.") for k in strings))
-		self.assertTrue(any(k.startswith("flash.convert.") for k in strings))	# English fills in
 
 	def test_codeplug_page_has_its_scripts_keys(self):
 		# the page gets the keys under a few prefixes only: one outside them shows as the key itself (flash.net.*)

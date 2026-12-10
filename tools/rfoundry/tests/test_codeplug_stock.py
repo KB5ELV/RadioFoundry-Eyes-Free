@@ -20,7 +20,7 @@ JS_SHA256 = "ca2fec71cd6f4da2a8c42f6a990d98d2a3df9bafb6efa31534b7bc75fe69901d"
 
 
 def fixture():
-    L = cs.STOCK["tyt-uv380"]
+    L = cs.STOCK["tyt-uv"]
     b = bytearray(b"\xFF" * L["size"])
 
     def text(off, chars, t):
@@ -115,17 +115,17 @@ def fixture():
 
 class Convert(unittest.TestCase):
     def test_detects_the_uv380_layout(self):
-        self.assertEqual(cs.detect(fixture()), "tyt-uv380")
+        self.assertEqual(cs.detect(fixture()), "tyt-uv")
 
     def test_image_matches_the_editors_converter(self):
         b = fixture()
-        img, counts, notes = cs.convert(b, "tyt-uv380")
+        img, counts, notes = cs.convert(b, "tyt-uv")
         self.assertEqual(counts, {"channels": 3, "contacts": 4, "rxLists": 2, "zones": 3})
         self.assertEqual(notes, {"tot_off": 2, "scan_lists": 1, "shortened": 1})
         self.assertEqual(hashlib.sha256(bytes(img)).hexdigest(), JS_SHA256)
 
     def test_overlay_keeps_the_radios_vfo_and_settings(self):
-        conv, _, _ = cs.convert(fixture(), "tyt-uv380")
+        conv, _, _ = cs.convert(fixture(), "tyt-uv")
         cur = bytearray(bytes([0x11]) * cs.SPAN)
         cur[cs.VFO[0]:cs.VFO[0] + cs.CH_SIZE] = bytes([0x22]) * cs.CH_SIZE
         cur[0xE000:0xF000] = bytes([0x33]) * 0x1000
@@ -139,8 +139,8 @@ class Convert(unittest.TestCase):
 
     def test_migrate_by_content(self):
         b = fixture()
-        self.assertIsNotNone(cs.migrate(b, "dm1701"))
-        self.assertIsNone(cs.migrate(b"\xFF" * 0x40000, "dm1701"))
+        self.assertIsNotNone(cs.migrate(b))
+        self.assertIsNone(cs.migrate(b"\xFF" * 0x40000))
 
 
 if __name__ == "__main__":

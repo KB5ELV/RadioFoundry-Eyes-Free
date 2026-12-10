@@ -6,10 +6,12 @@
 # Acknowledgements (致谢) sections name people on purpose and are skipped. FORKING.md shows
 # how a project under another license (the GPL among them) marks a file it took from here.
 # The qdmr codeplug files use qdmr's YAML keys (openGD77 blocks), which must match
-# what qdmr writes and reads; they name the key, not any code.
+# what qdmr writes and reads; they name the key, not any code. The site's
+# catalogs say which project each of the two sites builds on (the two-sites
+# note the owner asked for): a fact about a site, not code.
 cd "$(dirname "$0")/.." || exit 2
 pattern='commercial purposes|Micrium|GNU General Public|GPL-2|GPL-3|G4KLX|Naylor|Roger Clark|VK3KYY|Kai Ludwig|DG4KLU|F1RMB|Caujolle|G4EML|DL4LEX|open[g]d77|Hangzhou C-SKY|Wang Huibin'
-hits=$(git ls-files | grep -Ev '^(docs/|LICENSES/|FORKING.md|PROVENANCE.md|README.md|README.zh.md|tools/license_grep.sh|tools/codeplug_port\.py$|site/static/js/codeplug/qdmr\.js$|site/tests/qdmr\.test\.mjs$)' |
+hits=$(git ls-files | grep -Ev '^(docs/|LICENSES/|FORKING.md|PROVENANCE.md|README.md|README.zh.md|tools/license_grep.sh|tools/codeplug_port\.py$|site/static/js/codeplug/qdmr\.js$|site/tests/qdmr\.test\.mjs$|site/i18n/(en|es|it|zh)\.json$)' |
        xargs grep -niIE "$pattern" 2>/dev/null)
 readme=$(awk '/^## /{skip=($0=="## Acknowledgements")} !skip{print FILENAME":"FNR":"$0}' README.md |
          grep -iE "$pattern")

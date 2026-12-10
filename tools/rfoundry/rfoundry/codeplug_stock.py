@@ -9,8 +9,8 @@ recognizes that layout in a dump, reads its records and builds the RadioFoundry 
 emptied, the radio's own settings and VFOs preserved by the caller. It is the Python port of the codeplug editor's
 stock_tyt.js, used when a stock radio is installed.
 
-The MD-UV380 family (DM-1701, RT84, MD-UV380/390, RT3S, MD-2017) and the MD-380 family share the record formats; only
-the table addresses and counts differ (STOCK below).
+The two stock families this reads (the UV380 family's layout and the 256 KB MD family's) share the record formats;
+only the table addresses and counts differ (STOCK below).
 """
 import struct
 
@@ -48,10 +48,10 @@ REGIONS = [(EE + 0x00080, EE + 0x06060), (EE + 0x07500, EE + 0x0B000), (FL + 0x0
 
 # The stock layout (codeplug-stock-tyt.md 3.2): records 64/36/96/64/224 bytes
 STOCK = {
-    "tyt-uv380": {"channels": 0x110000, "nChannels": 3000, "contacts": 0x140000, "nContacts": 10000,
+    "tyt-uv": {"channels": 0x110000, "nChannels": 3000, "contacts": 0x140000, "nContacts": 10000,
                   "lists": 0xEC20, "nLists": 250, "zones": 0x149E0, "nZones": 250, "zoneExt": 0x31000,
                   "size": 0x1A0000},
-    "tyt-md380": {"channels": 0x1EE00, "nChannels": 1000, "contacts": 0x5F80, "nContacts": 1000,
+    "tyt-md": {"channels": 0x1EE00, "nChannels": 1000, "contacts": 0x5F80, "nContacts": 1000,
                   "lists": 0xEC20, "nLists": 250, "zones": 0x149E0, "nZones": 250, "zoneExt": 0,
                   "size": 0x40000},
 }
@@ -245,7 +245,7 @@ def _claimed(b):
 
 
 def detect(b):
-    """"tyt-uv380", "tyt-md380", or None: good channels outweigh broken ones in a family's table."""
+    """"tyt-uv", "tyt-md", or None: good channels outweigh broken ones in a family's table."""
     for fmt, L in STOCK.items():
         good = bad = 0
         for i in range(L["nChannels"]):
@@ -569,9 +569,9 @@ def overlay(current, converted):
     return out
 
 
-def migrate(spi, board_id):
+def migrate(spi):
     """The RadioFoundry image for a stock SPI dump, or None when it holds no stock codeplug this module reads."""
-    fmt = detect(spi[:STOCK["tyt-uv380"]["size"]] if len(spi) >= STOCK["tyt-uv380"]["size"] else spi)
+    fmt = detect(spi[:STOCK["tyt-uv"]["size"]] if len(spi) >= STOCK["tyt-uv"]["size"] else spi)
     if fmt is None:
         return None
     return convert(spi, fmt)

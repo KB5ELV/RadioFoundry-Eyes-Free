@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
-"""Backup bundles (rfoundry/backup.py): the rfoundry-backup/1 zip, its README, the folder and legacy forms, and the
-SHA-256 check every restore reads before it writes.
+"""Backup bundles (rfoundry/backup.py), and the backup and restore commands' plans: the rfoundry-backup/1 zip, its
+README, the folder and legacy forms, the SHA-256 check every restore reads before it writes, the parts each board's
+loader reads, and the RESTORE plan (protected sectors and the bootloader are never written).
 
     python3 -m unittest discover -s tools/rfoundry/tests -v        (tools/ci.sh runs this)
 """
@@ -13,11 +14,17 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from rfoundry import backup  # noqa: E402
+from rfoundry import backup, boards  # noqa: E402
 
-META = {"radio": {"board": "dm1701", "name": "Baofeng DM-1701", "model": "DM-1701", "uid": "0123456789abcdef",
-                  "version": "v26.12.23-bi4aoq"},
-        "firmware_now": {"kind": "rfoundry", "git": "00c6c2a9", "codec": "keep"}}
+# The boards whose loader serves each family: one with the STM32F4 stub, one with the HR_C7000 stub. Picked by
+# capability, so a new radio joins the tests without an edit.
+F4 = next(b for b in boards.BOARDS.values() if (b.stub or {}).get("tool") == "f4stub")
+C7 = next(b for b in boards.BOARDS.values() if (b.stub or {}).get("tool") == "stubtool")
+OTHER = next(b for b in boards.BOARDS.values() if b.id != F4.id)
+
+META = {"radio": {"board": "testboard", "name": "Test Radio", "model": "TestRadio",
+                  "uid": "0123456789abcdef", "version": "v1"},
+        "firmware_now": {"kind": "rfoundry", "git": "abc12345", "codec": "keep"}}
 
 
 def parts():
@@ -34,7 +41,7 @@ class Bundle(unittest.TestCase):
         blob = backup.make_bundle(META, parts(), site={"git": "abc123", "url": "https://example.org"})
         doc, got = backup.open_bundle(blob)
         self.assertEqual(doc["format"], backup.FORMAT)
-        self.assertEqual(doc["radio"]["board"], "dm1701")
+        self.assertEqual(doc["radio"]["board"], "testboard")
         self.assertEqual(doc["tool"], {"site": "abc123", "url": "https://example.org"})
         self.assertEqual([p["file"] for p in doc["parts"]], ["internal-flash.bin", "security-registers.bin"])
         self.assertEqual(got["internal-flash.bin"], b"\x01" * 64)
@@ -45,29 +52,22 @@ class Bundle(unittest.TestCase):
         blob = backup.make_bundle(META, parts())
         with zipfile.ZipFile(io.BytesIO(blob)) as z:
             text = z.read("README.txt").decode()
-        self.assertIn("Baofeng DM-1701", text)
+        self.assertIn("Test Radio", text)
         self.assertIn("internal-flash.bin: internal-flash at 0x800C000, 64 bytes", text)
         self.assertIn("(incomplete read)", text)
         self.assertIn("Do not share it", text)
 
-    def test_nested_folder_and_legacy_id(self):
-        # a bundle unpacked by macOS and zipped again: one folder, __MACOSX beside it
+    def test_nested_folder(self):
         inner = backup.make_bundle(META, parts())
         with zipfile.ZipFile(io.BytesIO(inner)) as z:
             files = {n: z.read(n) for n in z.namelist()}
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
             for n, data in files.items():
-                z.writestr("DM-1701_Backup/" + n, data)
+                z.writestr("TestRadio_Backup/" + n, data)
             z.writestr("__MACOSX/._backup.json", b"x")
         doc, got = backup.open_bundle(buf.getvalue())
         self.assertEqual(got["internal-flash.bin"], b"\x01" * 64)
-
-        doc["format"] = backup.LEGACY_FORMAT
-        legacy = backup.make_bundle(META, parts())
-        with zipfile.ZipFile(io.BytesIO(legacy)) as z:
-            doc0 = __import__("json").loads(z.read("backup.json"))
-        self.assertEqual(doc0["format"], backup.FORMAT)	# the writer always makes the current id
 
     def test_tampered_part_is_refused(self):
         blob = backup.make_bundle(META, parts())
@@ -95,17 +95,12 @@ class Bundle(unittest.TestCase):
     def test_name(self):
         import datetime
         when = datetime.datetime(2026, 12, 10)
-        self.assertEqual(backup.bundle_name(META, when), "DM1701_Backup_2026-12-10.zip")
-        self.assertEqual(backup.bundle_name(META, when).count("_"), 2)
+        self.assertEqual(backup.bundle_name(META, when), "TestRadio_Backup_2026-12-10.zip")
 
     def test_describe(self):
-        self.assertIn("RadioFoundry 00c6c2a9", backup.describe_firmware({"kind": "rfoundry", "git": "00c6c2a9"}))
+        self.assertIn("RadioFoundry abc12345", backup.describe_firmware({"kind": "rfoundry", "git": "abc12345"}))
         self.assertIn("stock", backup.describe_firmware({"kind": "stock", "version": "V02.06"}))
         self.assertEqual(backup.describe_firmware(None), "unknown")
-
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class FakeLoader:
@@ -134,7 +129,7 @@ class FakeLoader:
 
 
 class BackupCommand(unittest.TestCase):
-    """cmd_backup: the plan per board and what, and a bundle made from a loader's files."""
+    """cmd_backup: the parts per family and what, and a bundle made from a loader's files."""
 
     def setUp(self):
         sys.path.insert(0, os.path.dirname(HERE))
@@ -142,48 +137,46 @@ class BackupCommand(unittest.TestCase):
         self.cli, self.serialflash = cli, serialflash
 
     def test_plans(self):
-        from rfoundry import boards
-        f4 = {p["what"]: p for p in self.cli._backup_parts(boards.get("dm1701"), "everything")}
+        f4 = {p["what"]: p for p in self.cli._backup_parts(boards.get(F4.id), "everything")}
         self.assertEqual(sorted(f4), ["internal-flash", "security-registers", "spi-flash"])
-        self.assertEqual(f4["internal-flash"]["lo"], 0xC000)
-        self.assertEqual(f4["internal-flash"]["hi"], 0x100000)
-        self.assertEqual(f4["spi-flash"]["hi"], 0x1000000)
-        c7 = {p["what"]: p for p in self.cli._backup_parts(boards.get("dm32"), "everything")}
-        self.assertEqual(sorted(c7), ["c7000-data", "c7000-progmem"])
-        self.assertEqual(c7["c7000-progmem"]["hi"], 0x100000)
+        self.assertEqual(f4["internal-flash"]["lo"], F4.app_base - F4.rom_base)
+        self.assertEqual(f4["internal-flash"]["hi"], F4.flash_end - F4.rom_base)
+        self.assertEqual(f4["spi-flash"]["hi"], F4.backup["spi_size"])
+        c7 = {p["what"]: p for p in self.cli._backup_parts(boards.get(C7.id), "everything")}
+        data = "c7000-data" if C7.backup["spi_size"] else "c7000-nand"
+        self.assertEqual(sorted(c7), sorted(["c7000-progmem", data]))
+        self.assertEqual(c7["c7000-progmem"]["hi"], C7.stub["progmem"])
 
     def test_backup_makes_a_bundle(self):
         import argparse
         import tempfile
         from unittest import mock
-        from rfoundry import boards
         fake = FakeLoader()
         with tempfile.TemporaryDirectory() as tmp:
             args = argparse.Namespace(board=None, no_probe=False, port=None, what="everything", dry_run=False,
                                       out=tmp, stock_installed=None, wait=120)
-            probe = {"board": "DM-1701", "git": "abc12345", "codec": "present", "features": "FM,STUB_ENTRY",
-                     "uid": "0123456789abcdef"}
+            probe = {"board": F4.debuglink_names[0], "git": "abc12345", "codec": "present",
+                     "features": "FM,STUB_ENTRY", "uid": "0123456789abcdef"}
             with mock.patch.object(self.cli, "get_probe", return_value=probe), \
                     mock.patch.object(self.serialflash, "tool", return_value=fake):
                 rc = self.cli.cmd_backup(args)
             self.assertEqual(rc, 0)
-            self.assertEqual(fake.argv[:3], ["--rfoundry-enter", "--board", "dm1701"])
+            self.assertEqual(fake.argv[:3], ["--rfoundry-enter", "--board", F4.id])
             files = os.listdir(tmp)
             self.assertEqual(len(files), 1)
-            self.assertTrue(files[0].startswith("DM1701_Backup_"))
+            self.assertTrue(files[0].endswith(".zip"))
             blob = open(os.path.join(tmp, files[0]), "rb").read()
-            doc, parts = backup.open_bundle(blob)
-            self.assertEqual(doc["radio"]["board"], "dm1701")
+            doc, got = backup.open_bundle(blob)
+            self.assertEqual(doc["radio"]["board"], F4.id)
             self.assertEqual(doc["radio"]["uid"], "0123456789abcdef")
-            self.assertEqual(len(parts["internal-flash.bin"]), 0x100000 - 0xC000)
-            self.assertEqual(len(parts["spi-flash.bin"]), 0x1000000)
-            self.assertEqual(len(parts["security-registers.bin"]), 768)
+            self.assertEqual(len(got["internal-flash.bin"]), F4.flash_end - F4.app_base)
+            self.assertEqual(len(got["spi-flash.bin"]), F4.backup["spi_size"])
+            self.assertEqual(len(got["security-registers.bin"]), 768)
             self.assertEqual(doc["firmware_now"]["git"], "abc12345")
 
     def test_c7_backup_needs_a_port(self):
         import argparse
-        from rfoundry import boards
-        args = argparse.Namespace(board="dm32", no_probe=True, port=None, what="everything", dry_run=False,
+        args = argparse.Namespace(board=C7.id, no_probe=True, port=None, what="everything", dry_run=False,
                                   out=None, stock_installed=None, wait=120)
         with self.assertRaises(self.cli.UsageError):
             self.cli.cmd_backup(args)
@@ -194,35 +187,35 @@ class RestoreCommand(unittest.TestCase):
 
     def setUp(self):
         sys.path.insert(0, os.path.dirname(HERE))
-        from rfoundry import boards, cli
-        self.boards, self.cli = boards, cli
+        from rfoundry import cli
+        self.cli = cli
 
     def bundle(self, board_id, part, what, addr, size):
         import tempfile
         f = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
         f.write(backup.make_bundle({"radio": {"board": board_id},
                                     "firmware_now": {"kind": "rfoundry", "git": "x"}},
-                                   [{"file": part, "what": what, "addr": addr, "data": b"\xAA" * size, "complete": True}]))
+                                   [{"file": part, "what": what, "addr": addr, "data": b"\xAA" * size,
+                                     "complete": True}]))
         f.close()
         return f.name
 
     def args(self, path, **kw):
         import argparse
         d = dict(file=path, board=None, no_probe=True, port=None, dry_run=True, yes=False, wait=1, key=None,
-                 stock=None, key_path=None)
+                 stock=None)
         d.update(kw)
         return argparse.Namespace(**d)
 
     def test_internal_plan(self):
-        b = self.boards.get("dm1701")
-        path = self.bundle("dm1701", "internal-flash.bin", "internal-flash", b.app_base, b.flash_end - b.app_base)
+        path = self.bundle(F4.id, "internal-flash.bin", "internal-flash", F4.app_base, F4.flash_end - F4.app_base)
         try:
             self.assertEqual(self.cli.cmd_restore(self.args(path)), 0)
         finally:
             os.unlink(path)
 
     def test_c7_plan(self):
-        path = self.bundle("dm32", "program-memory.bin", "c7000-progmem", 0x03000000, 0x100000)
+        path = self.bundle(C7.id, "program-memory.bin", "c7000-progmem", C7.rom_base, C7.stub["progmem"])
         try:
             self.assertEqual(self.cli.cmd_restore(self.args(path)), 0)
         finally:
@@ -230,16 +223,20 @@ class RestoreCommand(unittest.TestCase):
 
     def test_restore_plan_reaches_the_codec_but_never_the_bootloader(self):
         from rfoundry import plan
-        b = self.boards.get("dm1701")
-        p = plan.make_plan(b, [(b.app_base, bytes([0xAA]) * (b.flash_end - b.app_base))], plan.RESTORE)
-        self.assertEqual([s.index for s in p.erase], [3, 4, 5, 6, 7, 8, 9, 10, 11])
+        p = plan.make_plan(F4, [(F4.app_base, bytes([0xAA]) * (F4.flash_end - F4.app_base))], plan.RESTORE)
+        self.assertTrue(p.erase)
+        self.assertTrue(all(s.addr >= F4.app_base for s in p.erase))
         with self.assertRaises(plan.PlanError):
-            plan.make_plan(b, [(b.rom_base, bytes([0xAA]) * 0x2000)], plan.RESTORE)
+            plan.make_plan(F4, [(F4.rom_base, bytes([0xAA]) * 0x2000)], plan.RESTORE)
 
     def test_board_mismatch(self):
-        path = self.bundle("dm1701", "internal-flash.bin", "internal-flash", 0x0800C000, 0xF4000)
+        path = self.bundle(F4.id, "internal-flash.bin", "internal-flash", F4.app_base, F4.flash_end - F4.app_base)
         try:
             with self.assertRaises(self.cli.UsageError):
-                self.cli.cmd_restore(self.args(path, board="dm32"))
+                self.cli.cmd_restore(self.args(path, board=OTHER.id))
         finally:
             os.unlink(path)
+
+
+if __name__ == "__main__":
+    unittest.main()

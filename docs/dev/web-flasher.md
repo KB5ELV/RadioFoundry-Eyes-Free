@@ -9,8 +9,9 @@ tree, unused by any page, with their tests. The browser tool used to back up, in
 The Python tools implement backup and restore now: `rfoundry/backup.py` writes and reads the same
 `rfoundry-backup/1` bundles, `rfoundry backup` reads a radio through its stub loader, and `rfoundry restore` writes a
 bundle back (plan.RESTORE, the codeplug sectors, the glyph rows); the desktop window calls both. The install-time
-stock-codeplug migration is Python too: `rfoundry/codeplug_stock.py` reads the MD-UV380 and MD-380 layouts and builds
-the open-firmware image (the site tests' synthetic fixture converts byte for byte as this page's `stock_tyt.js` did),
+stock-codeplug migration is Python too: `rfoundry/codeplug_stock.py` reads the UV380-family and the 256 KB MD-family
+stock layouts and builds the open-firmware image (the site tests' synthetic fixture converts byte for byte as this
+page's `stock_tyt.js` did),
 and `cmd_flash` runs it after an install over stock firmware. The bundle format, the read choices, the restore
 targets, the conversion and the safety rules described below remain the specification.
 
