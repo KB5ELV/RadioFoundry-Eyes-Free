@@ -5,7 +5,12 @@
 **The site no longer serves this tool.** On 2026-12-10 the owner had `/flash/` keep only the desktop flasher
 ([flasher_gui](../../tools/flasher_gui/README.md)): the page loads no flasher script, and the modules below stay in the
 tree, unused by any page, with their tests. The browser tool used to back up, install, update and restore a radio.
-This page is for people who change those modules; the site is described in [website.md](website.md).
+
+The Python tools implement backup and restore now: `rfoundry/backup.py` writes and reads the same
+`rfoundry-backup/1` bundles, `rfoundry backup` reads a radio through its stub loader, and `rfoundry restore` writes a
+bundle back (plan.RESTORE, the codeplug sectors, the glyph rows); the desktop window calls both. The bundle format,
+the read choices, the restore targets and the safety rules described below remain the specification. The
+install-time stock-codeplug migration is still the browser code's (the UV380-family parser has no Python port yet).
 
 The flasher is plain ES modules. The logic ports rfoundry, and the tests check the two agree:
 
