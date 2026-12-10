@@ -198,7 +198,7 @@ static void ui_task(void *arg)
 			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)
 				voice_stop();
 #endif
-			if (!was_off || ui_app_key_while_dark(&ev))
+			if (!was_off || ui_app_key_while_dark(&ev) || ui_voice_keys_live())
 				ui_app_key(&ev);
 #if CONFIG_VOICE
 			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)

@@ -12,6 +12,7 @@
 #include "board.h"
 #include "hal_input.h"
 #include "settings/settings.h"
+#include "radio/scan.h"
 #include "ui/ui_svc.h"
 
 static int checks, failures;
@@ -209,6 +210,26 @@ int main(void)
 	CHECK(said[0] != 0 && strcmp(said, knob) != 0);
 	run("back");
 
+	// The channel's place in the zone, then its name; a new zone first says the zone
+	run("back back back dlpos:2 wait:100");
+	ui_voice_tick();
+	said[0] = 0;
+	run("dlpos:4 wait:100");
+	ui_voice_tick();
+	CHECK(strncmp(said, "5|", 2) == 0 || strncmp(said, "4|", 2) == 0);
+	said[0] = 0;
+	run("zone+ wait:200");
+	CHECK(strncmp(said, "zone|", 5) == 0);
+
+	// Dual watch is a scan in the view, but the channel it keeps is still said when it changes
+	run("dualkey wait:200");
+	CHECK(sim_view()->scan == SCAN_DUAL);
+	uint16_t before = sim_view()->channel_number;
+	run("down wait:200");
+	CHECK(sim_view()->channel_number != before);
+	CHECK(said[0] != 0);
+	run("dualkey wait:200");
+
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
 	const radio_view_t *rv = sim_view();
@@ -243,6 +264,17 @@ int main(void)
 	ready = true;
 	run("down");
 	CHECK(said[0] != 0);
+
+	// Keys act on a dark screen with voice on (ui.c): at Status and above, with a pack
+	CHECK(ui_voice_keys_live());
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	CHECK(!ui_voice_keys_live());
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	CHECK(ui_voice_keys_live());
+	ready = false;
+	CHECK(!ui_voice_keys_live());
+	ready = true;
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 
 	// The levels: Off says nothing on a key and the status key refuses; Verbose adds the row's place
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);

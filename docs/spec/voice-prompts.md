@@ -160,9 +160,11 @@ text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmat
 As written (`core/ui/ui_voice.c`): the comparison runs after each press, long press and repeat, against what was said
 last (the screen, its argument and depth, the focus, and hashes of the focused row's label and value). Text is said as
 shown: the first of its text alternates, control codes and icons left out. A key that queued speech of its own (the
-status readout) is not talked over. Home says "home" when it is reached. A new channel, or a new VFO frequency, is said
-on any screen whatever changed it (a key, the channel knob, a host), at Status and above, but not while a scan runs
-(`ui_voice_tick`, every UI pass). Screens with their own drawing (Quick settings, the editors) say their title only.
+status readout) is not talked over. Home says "home" when it is reached. A new channel is said as its place in the zone and its
+name ("3, Valley"), a new zone first ("zone, Local"), the VFO as "VFO" and its frequency: on any screen, whatever
+changed it (a key, the channel knob, a host), at Status and above, but not while a zone or VFO scan runs; dual watch
+keeps saying its selected channel (`ui_voice_tick`, every UI pass). With voice on (Status and above, a pack) a key acts
+with the screen dark rather than only waking it (`ui_voice_keys_live`): the operator can't see that it was eaten. Screens with their own drawing (Quick settings, the editors) say their title only.
 
 ### 5.2 Who has the speaker
 

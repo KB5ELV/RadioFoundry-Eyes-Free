@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "config.h"
+
 // Say what the radio is set to: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color code,
 // power, scan, battery. What was being said stops first. False with no usable voice pack
 bool ui_voice_status(void);
@@ -15,6 +17,14 @@ bool ui_voice_status(void);
 // only the value changed: the value; on Home, a new channel: its name. Nothing when the key already queued speech
 // (the status readout) or nothing changed
 void ui_voice_key_done(void);
+
+// With voice prompts on (Status and above, a pack installed) a key acts with the screen dark: the first press doesn't
+// only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
+#if CONFIG_VOICE
+bool ui_voice_keys_live(void);
+#else
+static inline bool ui_voice_keys_live(void) { return false; }
+#endif
 
 // Every UI pass: a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
 // above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs

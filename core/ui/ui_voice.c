@@ -17,6 +17,7 @@
 #include "ui_svc.h"
 #include "radio/voice.h"
 #include "radio/voice_text.h"
+#include "radio/scan.h"
 #include "settings/settings.h"
 #include "board.h"
 #include "hal_input.h"
@@ -256,12 +257,25 @@ static uint32_t home_id(const radio_view_t *v)
 	return v->vfo ? v->ch.rx_hz ^ 0x80000000u : hash(v->ch.name) ^ v->channel_number;
 }
 
-static void say_home(const radio_view_t *v)
+// Home's channel: "VFO" and the frequency, or the channel's place in the zone and its name ("3, Valley"); the zone
+// first when it is new
+static void say_home(const radio_view_t *v, bool zone)
 {
+	if (zone && !v->vfo && v->zone_name[0] != 0) {
+		(void)voice_say("zone");
+		(void)voice_say(v->zone_name);
+	}
 	if (v->vfo) {
 		(void)voice_say("VFO");
 		say_freq(NULL, v->ch.rx_hz);
 	} else {
+		if (v->zone_size != 0) {
+			char buf[8];
+			sbuf_t b;
+			sb_init(&b, buf, sizeof buf);
+			sb_u32(&b, (uint32_t)v->zone_pos + 1u, 1);
+			(void)voice_say(buf);
+		}
 		(void)voice_say(v->ch.name);
 	}
 }
@@ -270,6 +284,7 @@ static void say_home(const radio_view_t *v)
 static struct {
 	bool valid;
 	uint32_t id;
+	uint16_t zone;
 } chan;
 
 void ui_voice_tick(void)
@@ -279,14 +294,23 @@ void ui_voice_tick(void)
 		return;
 	}
 	uint32_t id = home_id(v);
-	bool changed = chan.valid && id != chan.id;
+	bool zone = chan.valid && v->zone_index != chan.zone;
+	bool changed = chan.valid && (id != chan.id || zone);
 	chan.valid = true;
 	chan.id = id;
-	// A scan moves through the channels on its own: its stops are an event of their own (section 11, step 4)
-	if (changed && v->scan == 0 && voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
+	chan.zone = v->zone_index;
+	// A zone or VFO scan moves through the channels on its own: its stops are an event of their own (section 11, step
+	// 4). Dual watch (SCAN_DUAL) is a scan too, but its view stays on the selected channel, so that one is said
+	bool scanning = v->scan != SCAN_OFF && v->scan != SCAN_DUAL;
+	if (changed && !scanning && voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
 		voice_stop();	// a knob turned fast: only the channel it stops on is finished
-		say_home(v);
+		say_home(v, zone);
 	}
+}
+
+bool ui_voice_keys_live(void)
+{
+	return voice_ready() && level() >= SETTINGS_VOICE_STATUS;
 }
 
 void ui_voice_key_done(void)
@@ -306,9 +330,10 @@ void ui_voice_key_done(void)
 		uint32_t id = v != NULL ? home_id(v) : 0;
 		if (speak && v != NULL && screen) {
 			(void)voice_say("home");	// a new channel without a new screen: ui_voice_tick says it
-			say_home(v);
+			say_home(v, false);
 			chan.valid = true;
 			chan.id = id;
+			chan.zone = v->zone_index;
 		}
 		said.focus = 0;
 		said.row = id;
