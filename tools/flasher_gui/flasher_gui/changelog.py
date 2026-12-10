@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.23-bi4aoq"
+VERSION_LATEST = "v26.12.24-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,35 @@ VERSION_LATEST = "v26.12.23-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.24-bi4aoq",
+        "title": "整机备份/恢复回到桌面工具，安装后自动迁移原厂电台频率",
+        "title_en": "Backup and restore are in the desktop tool, and a stock radio's codeplug is migrated after the install",
+        "date": "2026-12-10",
+        "notes": [
+            "新：窗口里的 **Back Up…** 把电台整机读成一个 `.zip`（固件和码片、含电台频率和设置的数据 flash、出厂校准），"
+            "**Restore…** 把它写回；终端里是 `rfoundry backup` / `rfoundry restore`",
+            "新：从原厂固件安装完成后，自动读取原厂电台频率并迁移信道、联系人、接收组列表和区域"
+            "（UV380 家族和 256 KB MD 家族的原厂布局）；DM-32UV 的分页布局还没覆盖",
+            "恢复会保留电台自己的 VFO 和设置区；bootloader 永不写入，失败可以重来；恢复前会先询问，"
+            "因为要擦除固件",
+            "备份包含电台的校准和电台频率，请妥善保管，不要外传",
+            "固件代码没有变化；10 个镜像因版本号重编，已在用本固件的电台可以不重刷。Windows 和 Linux 窗口都带新按钮",
+        ],
+        "notes_en": [
+            "New: **Back Up...** in the window reads the whole radio into a `.zip` (firmware and codec, the data flash "
+            "with the codeplug and settings, the factory calibration), and **Restore...** writes it back; "
+            "`rfoundry backup` / `rfoundry restore` do the same in a terminal",
+            "New: after an install over the original firmware, the stock codeplug is read and its channels, contacts, "
+            "RX group lists and zones are migrated (the UV380-family and 256 KB MD-family stock layouts); the DM-32UV "
+            "paged layout is not covered yet",
+            "A restore keeps the radio's own VFOs and settings area; the bootloader is never written, so a failed "
+            "restore can be run again; it asks first because it erases the firmware",
+            "A backup holds the radio's calibration and codeplug: keep it private",
+            "The firmware code is unchanged; the 10 images are rebuilt for the version, so a radio already running this "
+            "firmware needs no re-flash. The Windows and Linux windows both carry the new buttons",
+        ],
+    },
     {
         "version": "v26.12.23-bi4aoq",
         "title": "Fusion 呼号能设了；MD-UV380 波段扩到 136-260 / 370-520 MHz",

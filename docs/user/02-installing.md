@@ -58,6 +58,12 @@ writes firmware only.
    the files are inside the executable, and it writes both rows in one step. The other radios with a display carry
    the face in the image.
 
+A radio installed over its original firmware still holds that firmware's codeplug. After the install the window reads
+it, converts its channels, contacts, RX group lists and zones, and writes them into the RadioFoundry codeplug. It
+runs when the radio answered nothing over the USB debug link (it ran its original firmware); `--no-migrate` turns it
+off. The UV380-family and the 256 KB MD-family stock layouts are converted. A stock codeplug that is not recognized is
+left as it is; the [Codeplug Editor](04-programming.md#the-codeplug-editor) can convert it.
+
 Then continue with [First boot](03-first-boot.md).
 
 ### Coming from another open firmware
@@ -75,11 +81,15 @@ the step.
 
 ### Backing up and restoring
 
-The desktop flasher writes firmware only; it does not back up or restore a radio. Before flashing, save the codeplug
-with the manufacturer's CPS or qdmr, and keep the manufacturer's firmware file. With those two, a radio can go back to
-its original firmware: write the manufacturer's file with the manufacturer's upgrade tool, then write the codeplug
-with the CPS. The site's [Codeplug Editor](04-programming.md#the-codeplug-editor) can read and convert an original
-codeplug to the RadioFoundry layout.
+**Back Up...** in the window reads the radio into a `.zip` the owner keeps (`rfoundry-backup/1`): the firmware and its
+codec, the data flash with the codeplug and the settings, and the factory calibration. It runs over USB while
+RadioFoundry is on; the radio needs a build with stub entry. **Restore...** writes that file back: the internal flash
+through the bootloader (the bootloader itself is never written), then the codeplug and the Chinese glyph rows over USB.
+It asks first, because it erases the firmware. `rfoundry backup` and `rfoundry restore` do the same in a terminal.
+
+Keep the backup private: it holds the radio's calibration and its codeplug. A restore keeps the radio's own VFOs and
+its settings area. A radio whose original firmware should come back needs the manufacturer's upgrade tool and file, as
+above.
 
 ## Windows: the bootloader driver
 
