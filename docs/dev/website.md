@@ -4,7 +4,8 @@
 
 The site is generated from the repository, like the PDF manual. It lists the radios, their screens
 and features, holds the documentation, and carries two tools that run in the browser with nothing sent to a server:
-the web flasher (back up, install, restore; [web-flasher.md](web-flasher.md)) and the Codeplug Editor
+the Install page (which hands out the desktop flasher, [flasher_gui](../../tools/flasher_gui/README.md)) and the
+Codeplug Editor
 ([codeplug-editor.md](codeplug-editor.md)). The site is the recommended way for users to install RadioFoundry and edit
 a codeplug ([Installing](../user/02-installing.md)); this page is for people who change it.
 

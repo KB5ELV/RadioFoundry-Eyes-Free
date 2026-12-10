@@ -5,26 +5,26 @@
 
 ## Installing
 
-The web installer's "Select the Symptom" step covers most of these on screen. The rows below also apply to the `rfoundry` command line.
+The desktop flasher and `rfoundry` report most of these while they work; the rows below explain what to do.
 
 | Problem | Cause and fix |
 |---|---|
 | "no radio bootloader found" | The radio isn't in its bootloader, or the cable is charge-only. Turn the radio off. Hold the radio's bootloader keys ([Radio reference](23-radios.md), your radio's "Installing" section) and turn it on; the screen stays dark. Try another USB port or cable. Windows: the bootloader's driver may be missing ([steps](02-installing.md#windows-the-bootloader-driver)) |
 | "access denied" | Linux: add the udev rule rfoundry prints, then unplug and replug. Windows: install the bootloader's driver with Zadig ([steps](02-installing.md#windows-the-bootloader-driver)) |
 | "the bootloader is busy" | Another program has it open (a CPS, a virtual machine with USB passthrough). Close it and replug |
-| The web installer says the radio's port or USB connection is in use | Close the other program or browser tab that uses the radio (a CPS, qdmr, a hotspot host, a second installer tab), then try again. Windows: the bootloader's driver ([steps](02-installing.md#windows-the-bootloader-driver)). Linux: your user needs access to the device |
-| The web installer can't use a firmware file | It says why: another radio's file, not the manufacturer's file, a version without a recipe yet, a damaged download. [What each one means](02-installing.md#when-the-installer-cant-use-a-file) |
-| The radio stays in update mode after an interrupted backup or install, and the power switch does nothing | Choose **Radio Stuck in Update Mode** in the web installer, pick the radio (and the cable, if it asks), and it restarts the radio into normal mode or says how ([details](02-installing.md#if-something-goes-wrong)). If the loader does not answer, take the battery out for a few seconds |
+| The flasher says the radio's port or USB connection is in use | Close the other program that uses the radio (a CPS, qdmr, a hotspot host, another flasher window), then try again. Windows: the bootloader's driver ([steps](02-installing.md#windows-the-bootloader-driver)). Linux: your user needs access to the device |
+| The flasher refuses a firmware file | It says why in its log: another radio's file, not the manufacturer's file, a version without a recipe yet, a damaged download. Give the manufacturer's file for your radio with the stock-file option, or a release image |
+| The radio stays in update mode after an interrupted install, and the power switch does nothing | Turn it off and on; if the switch does nothing, take the battery out for a few seconds. The manufacturer's upgrade tool can also restart it ([details](02-installing.md#if-something-goes-wrong)) |
 | The screen stays dark after flashing | The radio is still in its bootloader. Turn it off and on again without holding any key |
-| A white, backlit screen and a solid red LED at every power-on, and the radio never starts | The radio is stuck in its factory update mode because the application is missing or incomplete. Nothing else is damaged. Install again with the web installer ([Radio reference](23-radios.md), your radio's "Installing" section says whether this applies) |
-| "Preparing the radio failed", or the radio does not respond on its programming cable | Push the cable plug fully in and try again, or try a cable with an FTDI, CP210x or PL2303 chip. Slow cable mode is always on now: there is no separate button. If it still fails, select **Use Factory Update Mode**: hold the radio's update mode keys while you turn it on ([Radio reference](23-radios.md), your radio's "Installing" section). It needs the stock firmware file or a program memory backup for the codec ([Installing](02-installing.md#if-something-goes-wrong)) |
-| The web installer reports "Cable Problem Detected" | The programming cable itself is at fault, not the radio: it sends data nobody asked for, it dropped off the computer's USB, its adapter stopped responding, or the radio receives nothing through it. Unplug it from the computer, wait a few seconds, plug it straight into the computer (no hub), push the plug fully into the radio and select **Try Again**. If it returns, replace the cable with a better one, preferably one with an FTDI chip ([Installing](02-installing.md#if-something-goes-wrong)) |
+| A white, backlit screen and a solid red LED at every power-on, and the radio never starts | The radio is stuck in its factory update mode because the application is missing or incomplete. Nothing else is damaged. Install again with the desktop flasher ([Radio reference](23-radios.md), your radio's "Installing" section says whether this applies) |
+| The radio does not respond on its programming cable | Push the cable plug fully in and try again, or try a cable with an FTDI, CP210x or PL2303 chip, plugged straight into the computer. If it still fails, use the manufacturer's update mode: hold the radio's update mode keys while you turn it on ([Radio reference](23-radios.md), your radio's "Installing" section), and give the stock firmware file for the codec ([Installing](02-installing.md#if-something-goes-wrong)) |
+| The flasher cannot talk to the radio through the cable | The cable itself may be at fault: it sends data nobody asked for, it dropped off the computer's USB, or its adapter stopped responding. Unplug it from the computer, wait a few seconds, plug it straight into the computer (no hub), push the plug fully into the radio and try again. If it returns, replace the cable, preferably one with an FTDI chip ([Installing](02-installing.md#if-something-goes-wrong)) |
 | Flashing stopped half way | Put the radio in its bootloader and run the same command again. rfoundry never erases the bootloader |
 
 ## Command line installs (advanced)
 
-The web installer shows these on screen and walks through the fixes. They apply when you install with `rfoundry`,
-also from the installer's [manual install kit](02-installing.md#install-from-the-command-line-with-a-kit).
+The desktop flasher reports these and its log says what happened. They also apply when you install with `rfoundry`
+([Installing](02-installing.md#advanced-rfoundry-on-the-command-line)).
 
 | Problem | Cause and fix |
 |---|---|
@@ -87,7 +87,7 @@ Developers get the same and more over USB with `tools/rfoundry_debug.py diag` an
 ## Getting help
 
 Ask in the [RadioFoundry community group](https://www.facebook.com/groups/radiofoundry/) on Facebook: other users and
-the developers answer questions there, help with installs and post news. The web installer links the group and the
+the developers answer questions there, help with installs and post news. The project's pages link the group and the
 GitHub issues under every error message.
 
 ## Reporting a problem

@@ -111,8 +111,8 @@ Anytone AT-D578UV 是双接收机场景的目标机型：其硬件有两颗接�
 
 | 电台 | 可打开的文件 | 需先转换 |
 |---|---|---|
-| DM-1701、RT84 | 网页安装器的备份、电台数据闪存转储 | 厂商 MD-UV380 系列 CPS 文件（`.rdt`）：`dmrconf decode --manufacturer --radio dm1701 FILE.rdt FILE.yaml`，然后打开 YAML |
-| MD-380、MD-390、RT3 | 网页安装器的备份、电台数据闪存转储、厂商 CPS 文件（`.rdt`） | |
+| DM-1701、RT84 | 早期网页安装器所做备份、电台数据闪存转储 | 厂商 MD-UV380 系列 CPS 文件（`.rdt`）：`dmrconf decode --manufacturer --radio dm1701 FILE.rdt FILE.yaml`，然后打开 YAML |
+| MD-380、MD-390、RT3 | 早期网页安装器所做备份、电台数据闪存转储、厂商 CPS 文件（`.rdt`） | |
 
 ## 宝锋 DM-1701
 

@@ -4,24 +4,24 @@
 
 ## 安装
 
-网页安装器的“选择症状”步骤会在屏幕上涵盖其中大部分内容。下表也适用于 `rfoundry` 命令行。
+桌面烧录器和 `rfoundry` 在工作时会报告其中大部分问题；下表说明该怎么处理。
 
 | 问题 | 原因与处理 |
 |---|---|
 | “找不到电台引导程序” | 电台未处于引导程序，或线缆只能充电。关闭电台。按住电台的引导程序按键（[电台参考](23-radios.md)中你电台的“安装”一节）并开机；屏幕保持黑屏。换一个 USB 口或线缆。Windows：可能缺少引导程序驱动（[步骤](02-installing.md#windows-the-bootloader-driver)） |
 | “拒绝访问” | Linux：添加 rfoundry 打印的 udev 规则，然后拔插。Windows：用 Zadig 安装引导程序驱动（[步骤](02-installing.md#windows-the-bootloader-driver)） |
 | “引导程序忙” | 另一个程序占用了它（CPS、带 USB 直通的虚拟机）。关闭它并重新插入 |
-| 网页安装器提示电台端口或 USB 连接被占用 | 关闭占用电台的其他程序或浏览器标签（CPS、qdmr、热点主机、第二个安装器标签），然后重试。Windows：引导程序驱动（[步骤](02-installing.md#windows-the-bootloader-driver)）。Linux：你的用户需要有权访问该设备 |
-| 网页安装器无法使用某个固件文件 | 它会说明原因：其他电台的文件、不是厂商文件、尚无适配配方的版本、下载损坏。[各提示的含义](02-installing.md#when-the-installer-cant-use-a-file) |
-| 备份或安装中断后电台停留在更新模式，电源开关无效 | 在网页安装器中选择**电台停留在更新模式**，选择电台（若询问也选择线缆），它会重启电台到正常模式或说明方法（[详情](02-installing.md#if-something-goes-wrong)）。若加载器无应答，取出电池几秒 |
+| 烧录器提示电台端口或 USB 连接被占用 | 关闭占用电台的其他程序（CPS、qdmr、热点主机、另一个烧录窗口），然后重试。Windows：引导程序驱动（[步骤](02-installing.md#windows-the-bootloader-driver)）。Linux：你的用户需要有权访问该设备 |
+| 烧录器拒绝某个固件文件 | 日志会说明原因：其他电台的文件、不是厂商文件、尚无适配配方的版本、下载损坏。请用“原厂文件”选项提供适用于你电台的厂商文件，或使用发布镜像 |
+| 安装中断后电台停留在更新模式，电源开关无效 | 关闭再打开电台；若电源开关无效，取出电池几秒。厂商的升级工具也能把它重启（[详情](02-installing.md#if-something-goes-wrong)） |
 | 刷写后屏幕一直黑屏 | 电台仍在引导程序中。关机再开机，不要按任何键 |
-| 每次开机都是白色背光屏和常亮红灯，电台始终不启动 | 由于应用程序缺失或不完整，电台卡在厂商更新模式。其他部分没有损坏。请用网页安装器重新安装（[电台参考](23-radios.md)中你电台的“安装”一节说明是否适用） |
-| “准备电台失败”，或电台在编程线上无响应 | 把线缆插到底再试，或换用 FTDI、CP210x 或 PL2303 芯片的线缆。慢速线缆模式现在始终开启：没有单独的按钮。若仍失败，请选择**使用厂商更新模式**：开机时按住电台的更新模式按键（[电台参考](23-radios.md)中你电台的“安装”一节）。编解码器需要原厂固件文件或程序存储器备份（[安装](02-installing.md#if-something-goes-wrong)） |
+| 每次开机都是白色背光屏和常亮红灯，电台始终不启动 | 由于应用程序缺失或不完整，电台卡在厂商更新模式。其他部分没有损坏。请用桌面烧录器重新安装（[电台参考](23-radios.md)中你电台的“安装”一节说明是否适用） |
+| 电台在编程线上无响应 | 把线缆插到底再试，或换用 FTDI、CP210x 或 PL2303 芯片的线缆，并直接插到电脑。若仍失败，请使用厂商更新模式：开机时按住电台的更新模式按键（[电台参考](23-radios.md)中你电台的“安装”一节），并为编解码器提供原厂固件文件（[安装](02-installing.md#if-something-goes-wrong)） |
 | 刷写中途停止 | 把电台置于引导程序并再次运行同一命令。rfoundry 绝不擦除引导程序 |
 
 ## 命令行安装（进阶）
 
-网页安装器会在屏幕上显示这些内容并引导修复。使用 `rfoundry` 安装时同样适用，包括安装器的[手动安装包](02-installing.md#install-from-the-command-line-with-a-kit)。
+桌面烧录器会报告这些内容并记录到日志。使用 `rfoundry` 安装时同样适用（[安装](02-installing.md#advanced-rfoundry-on-the-command-line)）。
 
 | 问题 | 原因与处理 |
 |---|---|
@@ -74,7 +74,7 @@ tools/rfoundry_debug.py storage claim --out ~/rfoundry-backup    # 保存该区�
 
 ## 获取帮助
 
-请在 Facebook 的 [RadioFoundry 社区群组](https://www.facebook.com/groups/radiofoundry/)提问：其他用户和开发者会在那里回答问题、协助安装并发布消息。网页安装器会在每条错误信息下方链接该群组和 GitHub issues。
+请在 Facebook 的 [RadioFoundry 社区群组](https://www.facebook.com/groups/radiofoundry/)提问：其他用户和开发者会在那里回答问题、协助安装并发布消息。项目的页面会链接该群组和 GitHub issues。
 
 ## 报告问题
 

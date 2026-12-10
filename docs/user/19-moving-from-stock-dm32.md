@@ -9,8 +9,9 @@ whole move over the programming cable:
 2. It flashes RadioFoundry through the radio's own bootloader (update mode).
 3. It writes the codeplug back, plus the DMR ID (callsign) database.
 
-The web installer and the Codeplug Editor do the same in two steps ([Installing](02-installing.md)). Use this program
-to do all of it in one run. What has been checked on the radio is in the [Radio reference](23-radios.md#baofeng-dm-32uv),
+Earlier releases' web installer did the same in two steps in a browser; that page is no longer on the project's site.
+Use this program, or install with the desktop flasher and convert a codeplug saved with qdmr in the Codeplug Editor
+([Installing](02-installing.md)). This program does all of it in one run. What has been checked on the radio is in the [Radio reference](23-radios.md#baofeng-dm-32uv),
 and [the bring-up checklist](../testing/dm32-bringup.md) lists what is open. Keep Baofeng's firmware file
 (`DM32.01.01.049.bin`), so you can go back to stock.
 
@@ -71,14 +72,15 @@ python3 dm32_migrate.py restore --workdir ~/RadioFoundry-DM32-migration/20261011
 or a `.yaml`. `dm32_migrate.py import --from FILE` only converts and checks, with no radio needed. Files from Baofeng's
 own CPS aren't supported here. Read the radio with qdmr and save the codeplug from there.
 
-The web installer brings these over by itself at the end of an install from the stock firmware. Without qdmr, the [Codeplug Editor](04-programming.md#the-codeplug-editor) and the Tools page convert the stock codeplug straight from a
-data flash read: the web installer's backup `.zip` taken on the stock firmware, or the `data-memory.bin` or
-`original-channels.bin` in it. They bring over channels with their TX contact, contacts, RX group lists, zones, your
+An earlier release's web installer brought these over by itself at the end of an install from the stock firmware;
+that page is no longer on the project's site. Without qdmr, the [Codeplug Editor](04-programming.md#the-codeplug-editor)
+and the Tools page convert the stock codeplug straight from a data flash read: a `data-memory.bin` or
+`original-channels.bin`, such as one in a backup an earlier web installer made. They bring over channels with their TX contact, contacts, RX group lists, zones, your
 DMR ID and the boot text. Power, bandwidth, tones, time slot and color code come with each channel. Squelch, TX
 timeout and scan lists stay at RadioFoundry's defaults, and channels past the first 84 are not read yet
 ([the format](../spec/dm32-stock-codeplug.md)). qdmr 0.15 doesn't read the stock TX contacts, so this is the way to keep them.
 
-### From a web installer backup
+### From an earlier web installer backup
 
 `tools/backup_codeplug.py BACKUP.zip -o DIR` gets the stock codeplug out of the same backup offline, through qdmr's
 `dmrconf` (0.15 or newer), with every channel and the TX contacts dmrconf alone loses put back:

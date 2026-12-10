@@ -37,8 +37,9 @@ server: files, the codeplug and your RadioID API key stay on your computer.
    new codeplug without restarting.
 
 After a read, the editor says when a newer RadioFoundry release is out for the radio, and what it adds to reading and
-writing (faster transfers, the compact ID database). **Update Firmware** opens the [web installer's Update](02-installing.md#updating-radiofoundry)
-in a new tab and lets go of the radio's port, so the installer can connect. The codeplug and settings stay on the radio
+writing (faster transfers, the compact ID database). **Update Firmware** opens the
+[Install page](02-installing.md#updating-radiofoundry) in a new tab and lets go of the radio's port, so the desktop
+flasher can connect. The codeplug and settings stay on the radio
 through the update. If the update changes the radio's power levels, the power picked in Settings, for the VFOs and for
 APRS goes back to the radio's default: check it before you transmit. A channel's power in the codeplug maps to the
 nearest new level.
@@ -59,8 +60,8 @@ radio.
 
 The first write to a radio that came straight from its original firmware may ask to **Prepare Radio**. The original
 firmware's data is still in the area where RadioFoundry keeps its settings, and until that area is erased the radio
-can't store a codeplug or keep its settings when turned off. The [web installer](02-installing.md) does this by itself
-after the backup it takes when it installs RadioFoundry. The backup holds a copy of that data. The calibration isn't
+can't store a codeplug or keep its settings when turned off. The [Codeplug Editor](02-installing.md) offers this by itself
+before the first write, and saves the original data in the backup it takes first. The calibration isn't
 touched.
 
 A radio whose memory chip is too small for RadioFoundry's settings area can't store a codeplug at all. The editor
@@ -227,7 +228,7 @@ doesn't use it yet and keeps hunting for a control channel. A trunked channel ha
 **Open File** takes:
 
 - a codeplug file (`.bin`) saved by the editor, `tools/cps_client.py read` or a TFTP read;
-- a backup from the web installer (`.zip`);
+- a backup an earlier web installer made (`.zip`);
 - a qdmr codeplug (`.yaml`);
 - a channel list saved by CHIRP (`.csv`), or a CHIRP image (`.img`) of a radio the editor can read;
 - CSV files, one table each, or a `.zip` of them;
@@ -353,7 +354,7 @@ Read the codeplug and save it before you change it: **Save > Codeplug File (.bin
 A raw backup works too: `tools/cps_client.py read backup.bin` and `tools/cps_client.py write backup.bin` over the
 serial port, or TFTP in USB network mode ([USB network](15-usb-network.md#programming-over-the-network)).
 
-To get the codeplugs out of a web installer backup (the `.zip`) as qdmr YAML, run
+To get the codeplugs out of an earlier web installer's backup (the `.zip`) as qdmr YAML, run
 `tools/backup_codeplug.py BACKUP.zip -o DIR`. It writes RadioFoundry's codeplug and, where the backup holds it, the
 original (stock) one, each as a `.yaml` and a `.dfu`. Open the `.yaml` in the Codeplug Editor or in qdmr. It needs
 Python 3.11 or newer and qdmr's `dmrconf` (0.15 or newer), and it never touches the radio. This is how a stock
