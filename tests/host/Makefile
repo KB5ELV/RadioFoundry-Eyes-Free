@@ -720,6 +720,7 @@ i18nTestDefault: i18nTest.c $(I18N) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/
 # docs/ux/screens/sheets/). Built without the __attribute__ override above so the weak service stubs
 # (ui_svc_stub.c) give way to the simulator's.
 UIAPP   := $(UI) $(CORE)/ui/ui_app.c $(CORE)/ui/ui_menus.c $(CORE)/ui/ui_find.c $(CORE)/ui/ui_aprs.c $(CORE)/ui/ui_rooms.c $(CORE)/ui/ui_dstar.c $(CORE)/ui/ui_position.c $(CORE)/ui/ui_gps.c $(CORE)/ui/ui_satellite.c $(CORE)/ui/ui_dual.c $(CORE)/radio/tones.c \
+           $(CORE)/aprs/aprs_fmt.c \
            $(CORE)/codeplug/codeplug_talk.c $(CORE)/codeplug/zone_edit.c $(CORE)/codeplug/zone_shift.c $(CORE)/radio/radio_am.c \
            $(CORE)/radio/radio_bcast.c $(CORE)/support/sha256.c $(CORE)/support/image_hash.c \
            $(CORE)/support/support_info.c sim/ui_sim.c sim/ui_png.c
@@ -731,6 +732,7 @@ UIFLAGS := -std=gnu99 -Wall -Wextra -Wno-unused-parameter -Wshadow -g $(COVFLAGS
 UIDEPS  := $(UIAPP) $(ABOUT_H) $(LANG_H) $(wildcard $(CORE)/ui/*.h $(CORE)/ui/fonts/*.inc sim/ui_sim.h)
 TESTS   += uiFlowTest uiFlowTestNoColor uiSim
 TESTS   += uiFlowTestSatellite
+TESTS   += uiFlowTestPinyin
 
 uiFlowTest: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_P25=1 -DCONFIG_P25_TRUNK=1 -DCONFIG_NXDN=1 -o $@ uiFlowTest.c $(UIAPP) -lz
@@ -754,11 +756,21 @@ uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_t
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
+# With the pinyin input method (CONFIG_PINYIN, which needs CONFIG_LANG_ZH: its characters are the CJK face's): the
+# editor's fourth mode, the T9 bar's two levels, and how a picked character enters the name. The face is the 12 px
+# table the Chinese boards build, and the pinyin tables come from tools/pinyin_table.py
+uiFlowTestPinyin: uiFlowTest.c $(UIDEPS) $(CJK) $(CORE)/ui/pinyin.c $(CORE)/ui/pinyin_data.c
+	$(CC) $(UIFLAGS) -DCONFIG_PINYIN=1 -DCONFIG_LANG_ZH=1 -DCONFIG_CJK_CELL=12 -o $@ uiFlowTest.c $(UIAPP) $(CJK) \
+		$(CORE)/ui/pinyin.c $(CORE)/ui/pinyin_data.c -lz
+
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
-# off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
+# off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese.
+# Its generated table is the 12 px one the Chinese boards build (CONFIG_CJK_CELL=12): the 16 px default would read its
+# rows at the wrong stride and draw garbage. CJK_CELL=8 with CJK=...cjk_font_data_8.c renders what a 128x64 panel draws
+CJK_CELL ?= 12
 UI_LANG_FLAG := $(if $(UI_LANG),-DCONFIG_LANG_$(shell echo '$(UI_LANG)' | tr a-z A-Z)=1)
 uiSim: uiSim.c $(UIDEPS) $(CJK)
-	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
+	$(CC) $(UIFLAGS) $(UI_LANG_FLAG) -DCONFIG_CJK_CELL=$(CJK_CELL) -DCONFIG_SATELLITE_TLE=1 -o $@ uiSim.c $(UIAPP) $(CJK) -lz
 
 # The beep reel (tools/beep_reel.py). BEEP_DIR picks the beep.c and beep.h to build with, so CI can build the base
 # commit's beeps for a before and after comparison. We copy that beep.h into out/beep/radio/ and put out/beep first on
@@ -794,7 +806,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel pinyinTest uiVoiceTest
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiFlowTestPinyin uiSim beepReel pinyinTest uiVoiceTest
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -804,6 +816,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault 
 	./uiFlowTest
 	./uiFlowTestNoColor
 	./uiFlowTestSatellite
+	./uiFlowTestPinyin
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 	./pinyinTest

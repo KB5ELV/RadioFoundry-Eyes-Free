@@ -54,19 +54,25 @@ test("the newest release wins when two hold the same build", () => {
 	assert.equal(releaseImage(sel("FM", "DMR"), { releases: [old, now], board: "board-x" }), now);
 });
 
-test("the flasher asks the site's own image before the build service", () => {
+test("the flasher installs release images only: no build service is asked", () => {
 	const src = readFileSync(new URL("../static/js/flasher/app.js", import.meta.url), "utf8");
-	// the fetch-and-check path is the service's, on a site-relative URL, and it comes before the POST
-	const at = src.indexOf("const owned = releaseImage(sel");
-	assert.ok(at > 0, "requestBuild asks releaseImage");
-	const post = src.indexOf('api("POST", "builds"', at);
-	assert.ok(post > at, "the POST comes after the site's image");
-	assert.match(src.slice(at, post), /fetch\(ROOT \+ owned\.manifest\)/);
-	assert.match(src.slice(at, post), /await verify\(m, img, fb\(\), S\.board\.id\)/);
-	// every language says what the two paths do
+	// the request path is the site's own image, fetched and checked
+	const at = src.indexOf("async function requestBuild(sel");
+	assert.ok(at > 0 || src.indexOf("async function requestBuild") > 0, "requestBuild is there");
+	const body = src.slice(src.indexOf("async function requestBuild"));
+	assert.match(body, /releaseImage\(sel/);
+	assert.match(body, /fetch\(ROOT \+ owned\.manifest\)/);
+	assert.match(body, /await verify\(m, img, fb\(\), S\.board\.id\)/);
+	// and nothing in the flasher talks to the project's build service any more
+	assert.doesNotMatch(src, /api\.radiofoundry\.org/);
+	assert.doesNotMatch(src, /api\("POST", "builds"/);
+	assert.doesNotMatch(src, /builds\/match/);
+	assert.doesNotMatch(src, /\/v1\/samples|\/v1\/flashes/);
+	// every language says what the one path does, and what to do when no release matches
 	for (const lang of ["en", "es", "it", "zh"]) {
 		const cat = JSON.parse(readFileSync(new URL(`../i18n/${lang}.json`, import.meta.url), "utf8"));
-		for (const k of ["flash.build.fetching", "flash.build.release_image", "flash.build.from_release"]) assert.ok(cat[k], `${lang}: ${k}`);
+		for (const k of ["flash.build.fetching", "flash.build.release_image", "flash.build.from_release", "flash.build.no_release_image"])
+			assert.ok(cat[k], `${lang}: ${k}`);
 		assert.match(cat["flash.build.from_release"], /\{version\}/, lang);
 	}
 });

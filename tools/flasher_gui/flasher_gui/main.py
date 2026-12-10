@@ -12,6 +12,8 @@ executable, the radio's state is read before anything is asked, and only the que
 written ever reach the screen.
 """
 import argparse
+import hashlib
+import json
 import os
 import sys
 import threading
@@ -19,12 +21,12 @@ import traceback
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QFont, QTextCursor
-from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QInputDialog, QLabel,
                                QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from .changelog import (MAINTAINER, MAINTAINER_URL, RELEASES, REPO, VERSION_LATEST, as_text, current, release_url)
-from .payload import builds as load_builds
+from .payload import Build, builds as load_builds
 from .strings import S, pick_language, set_language
 
 
@@ -289,6 +291,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.builds = []
+        self.entries = []	# the payload's builds and, first, a firmware file the user chose from disk
         self.build = None
         self.thread = None
         self._checking = False
@@ -361,6 +364,11 @@ class MainWindow(QMainWindow):
         self.model_combo.currentIndexChanged.connect(self.on_model_changed)
         model_row.addWidget(model_label)
         model_row.addWidget(self.model_combo, 1)
+        # A build the pack does not carry: the user's own, or one downloaded after this program was made. Its .json
+        # manifest, when it is next to the image, names the board; without one the user says which radio it is for.
+        self.custom_button = QPushButton(S("button.custom"))
+        self.custom_button.clicked.connect(self.pick_custom)
+        model_row.addWidget(self.custom_button)
         v.addLayout(model_row)
         self.model_combo.setEnabled(False)
 
@@ -402,6 +410,12 @@ class MainWindow(QMainWindow):
         self.check_button = QPushButton(S("button.check"))
         self.check_button.clicked.connect(self.check_radio)
         buttons.addWidget(self.check_button)
+        self.backup_button = QPushButton(S("button.backup"))
+        self.backup_button.clicked.connect(self.back_up)
+        buttons.addWidget(self.backup_button)
+        self.restore_button = QPushButton(S("button.restore"))
+        self.restore_button.clicked.connect(self.restore)
+        buttons.addWidget(self.restore_button)
         self.font_button = QPushButton(S("button.font"))
         self.font_button.setToolTip(S("log.font_tooltip"))
         self.font_button.clicked.connect(self.burn_font)
@@ -491,7 +505,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtCore import QUrl
         QDesktopServices.openUrl(QUrl(url))
 
-    # --- the build this executable carries ---
+    # --- the builds this executable carries, and a firmware file the user chose ---
     def load_payload(self):
         try:
             self.builds = [b for b in load_builds() if b.exists()]
@@ -504,31 +518,51 @@ class MainWindow(QMainWindow):
             self.subtitle.setText(S("subtitle.none"))
             self.start_button.setEnabled(False)
             return
-        self.model_combo.blockSignals(True)
-        self.model_combo.clear()
-        for b in self.builds:
-            # The version and the git short hash matter here: a user reporting a crash on "the flasher" has to be able
-            # to say which build they ran without opening the log.
-            self.model_combo.addItem("%s - %s - git %s" % (b.board_name, b.version, b.git or "?"))
-        self.model_combo.setCurrentIndex(0)
-        self.model_combo.blockSignals(False)
-        self.model_combo.setEnabled(len(self.builds) > 1)
-        self.build = self.builds[0]
-        self.subtitle.setText(S("subtitle.multi", len(self.builds), self.build.version) if len(self.builds) > 1
-                              else S("subtitle.one", self.build.board_name, self.build.version,
-                                     self.build.git or "?"))
+        self.entries = list(self.builds)
+        self._fill_models(0)
         self.setWindowTitle(S("title_versioned", MAINTAINER, VERSION_LATEST))
-        # The font button is on for a board whose build reads its glyphs from the data flash (CONFIG_CJK_FONT_IN_FLASH);
-        # a build that carries the face in its image, or an English-only build, has nothing to burn.
-        from .payload import font_blob
-        self.font_button.setEnabled(font_blob() is not None and self._board_uses_flash_face())
+        self._update_font_button()
         # The first radio check is deferred to showEvent: it touches serial ports and USB, and doing that while the
         # window is still being built holds up its first paint.
         self._pending_check = True
 
+    def _fill_models(self, select=0):
+        """The model list: the payload's builds, or the firmware file the user chose first and them after it."""
+        self.model_combo.blockSignals(True)
+        self.model_combo.clear()
+        for b in self.entries:
+            if b.custom:
+                self.model_combo.addItem(S("custom.entry", b.board_name, b.version or "?"))
+            else:
+                # The version and the git short hash matter here: a user reporting a crash on "the flasher" has to be
+                # able to say which build they ran without opening the log.
+                self.model_combo.addItem("%s - %s - git %s" % (b.board_name, b.version, b.git or "?"))
+        if 0 <= select < len(self.entries):
+            self.model_combo.setCurrentIndex(select)
+        self.model_combo.blockSignals(False)
+        self.model_combo.setEnabled(len(self.entries) > 1)
+        self.build = self.entries[self.model_combo.currentIndex()]
+        self._show_subtitle()
+
+    def _show_subtitle(self):
+        if self.build.custom:
+            self.subtitle.setText(S("subtitle.custom", self.build.board_name, os.path.basename(self.build.image)))
+        elif len(self.builds) > 1:
+            self.subtitle.setText(S("subtitle.multi", len(self.builds), self.build.version))
+        else:
+            self.subtitle.setText(S("subtitle.one", self.build.board_name, self.build.version,
+                                     self.build.git or "?"))
+
+    def _update_font_button(self):
+        from .payload import font_blob
+        self.font_button.setEnabled(font_blob() is not None and self._board_uses_flash_face())
+
     def _board_uses_flash_face(self):
-        """True when the chosen build keeps its glyphs in the data flash: the manifest's features say so."""
-        import json
+        """True when the chosen build keeps its glyphs in the data flash: the manifest's features say so. A file
+        chosen from disk without a manifest says nothing, so the button stays off rather than writing a face into a
+        radio that may not have a table for it."""
+        if not self.build.manifest:
+            return False
         try:
             with open(self.build.manifest, encoding="utf-8") as f:
                 m = json.load(f)
@@ -538,12 +572,74 @@ class MainWindow(QMainWindow):
         except Exception:
             return False
 
+    def pick_custom(self):
+        """A firmware file the pack does not carry: its .json next to it names the board, else the user picks one."""
+        path, _ = QFileDialog.getOpenFileName(self, S("custom.dialog"), "", S("custom.filter"))
+        if not path:
+            return
+        path = os.path.abspath(path)
+        try:
+            from rfoundry import stockfw
+            with open(path, "rb") as f:
+                if f.read(len(stockfw.MAGIC)) == stockfw.MAGIC:
+                    QMessageBox.warning(self, S("custom.stock.title"), S("custom.stock.body"))
+                    return
+        except Exception:
+            pass	# not a reason to refuse the file: the flash reports what it is
+        man_path = os.path.splitext(path)[0] + ".json"
+        has_man = os.path.isfile(man_path)
+        board = None
+        version = ""
+        git = ""
+        board_name = ""
+        if has_man:
+            try:
+                with open(man_path, encoding="utf-8") as f:
+                    m = json.load(f)
+                board = boards_get(m.get("board") or "")
+                with open(path, "rb") as f:
+                    digest = hashlib.sha256(f.read()).hexdigest()
+                want = (m.get("image") or {}).get("sha256")
+                if want and digest != want:
+                    raise ValueError(S("custom.mismatch"))
+                version = m.get("version") or ""
+                git = (m.get("git") or "")[:8]
+                board_name = board.name
+                for opt, val in (m.get("build_options") or {}).items():
+                    v = board.build_option(opt, val)
+                    if v and v.get("title"):
+                        board_name = "%s %s" % (board_name, v["title"])
+            except Exception as e:
+                QMessageBox.critical(self, S("dialog.error"), S("custom.bad", str(e)))
+                return
+        else:
+            try:
+                from rfoundry import boards as boards_mod
+                choices = sorted(boards_mod.by(), key=lambda b: b.name)
+            except Exception as e:
+                QMessageBox.critical(self, S("dialog.error"), str(e))
+                return
+            labels = [b.name for b in choices]
+            label, ok = QInputDialog.getItem(self, S("custom.model.title"),
+                                             S("custom.model.prompt", os.path.basename(path)), labels, 0, False)
+            if not ok:
+                return
+            board = choices[labels.index(label)]
+            board_name = board.name
+        b = Build(path, man_path if has_man else None, board.id, board_name, version, git, custom=True)
+        # What the window is about now: the chosen file first, the payload's builds after it
+        self.entries = [b] + [x for x in self.builds]
+        self._fill_models(0)
+        self._state(S("state.unchecked"), "busy")
+        self.hint_label.setText("")
+        self.check_radio()
+
     @Slot(int)
     def on_model_changed(self, index):
-        if 0 <= index < len(self.builds):
-            self.build = self.builds[index]
-            from .payload import font_blob
-            self.font_button.setEnabled(font_blob() is not None and self._board_uses_flash_face())
+        if 0 <= index < len(self.entries):
+            self.build = self.entries[index]
+            self._show_subtitle()
+            self._update_font_button()
             self._state(S("state.unchecked"), "busy")
             self.hint_label.setText("")
             self.check_radio()
@@ -615,8 +711,14 @@ class MainWindow(QMainWindow):
                 self.start_button.setEnabled(False)
                 return
             if advice:
-                # The radio is on the cable and Windows gave it no COM port. The steps below are for a radio that is
-                # switched off, and this one is switched on and answering USB: they would send the user round in a circle.
+                # The radio is on the cable and the computer gave it no serial port. The steps below are for a radio
+                # that is switched off, and this one is switched on and answering USB: they would send the user round
+                # in a circle. Windows' missing driver and Linux's permission are different fixes.
+                self._state(S("state.no_port"), "warn")
+                self.start_button.setEnabled(True)
+                if sys.platform.startswith("linux"):
+                    self._hint(S("hint.no_port.linux"))
+                    return
                 drv = getattr(self, "_driver", None)
                 fix = S("hint.no_port.fix")
                 if drv == "winusb":  # the service name Windows reports for Zadig's binding
@@ -625,9 +727,7 @@ class MainWindow(QMainWindow):
                     why_not = S("hint.no_port.winusb")
                 else:
                     why_not = S("hint.no_port.other")
-                self._state(S("state.no_port"), "warn")
                 self._hint(S("hint.no_port", why_not, fix))
-                self.start_button.setEnabled(True)
                 return
             self._state(S("state.not_found"), "warn")
             self._hint(S("hint.not_found"))
@@ -796,16 +896,18 @@ class MainWindow(QMainWindow):
         QMessageBox.critical(self, S("dialog.error"), S("dialog.error.body"))
 
     def burn_font(self):
-        """Write the full GB2312 face into the radio's data flash.
+        """Write the full GB2312 face and the pinyin tables into the radio's data flash.
 
-        The full face is 176 KB of bitmaps, which the 720 KB application region cannot hold (it is already 98 % full
-        with this build), so it lives in the data flash and the firmware reads each glyph from there. rfoundry font does
-        the work through the flash stub, which means the radio must be RUNNING RadioFoundry with stub entry -- a radio
-        in its bootloader cannot be reached this way. Hence the order: flash the image, let it boot, then burn the font.
+        The full face is 176 KB of bitmaps, which the application region cannot hold beside the rest of the firmware,
+        so it lives in the data flash and the firmware reads each glyph from there; the pinyin tables sit in the row
+        after it. Both go through `rfoundry prepare`, which checks the face against the firmware's own index first and
+        then writes the rows, so a face from another build never lands on the radio. That needs the radio RUNNING
+        RadioFoundry with stub entry -- a radio in its bootloader cannot be reached this way. Hence the order: flash
+        the image, let it boot, then write the rows.
         """
         if self.thread is not None or self.build is None:
             return
-        from .payload import font_blob
+        from .payload import font_blob, pinyin_blob
         blob = font_blob()
         if blob is None:
             QMessageBox.information(self, S("dialog.font.none.title"), S("dialog.font.none.body"))
@@ -813,12 +915,16 @@ class MainWindow(QMainWindow):
         if not self._radio_running():
             QMessageBox.warning(self, S("dialog.font.order.title"), S("dialog.font.order.body"))
             return
-        # rfoundry font takes no --yes: it writes the row and verifies it without asking, and argparse rejects an
+        # prepare takes no --yes: it writes the rows and verifies them without asking, and argparse rejects an
         # argument the subcommand does not declare (a run against the radio failed on exactly that).
-        # The port is passed: rfoundry font's own fallback finds the radio, but here the check above already knows one
+        # The port is passed: prepare's own fallback finds the radio, but here the check above already knows one
         # answered, and passing it keeps the two from disagreeing about which port that was.
         port = self._running_port()
-        argv = ["font", blob, "--board", self.build.board] + (["--port", port] if port else [])
+        pinyin = pinyin_blob()
+        argv = ["prepare", "--board", self.build.board, "--font", blob]
+        if pinyin is not None:
+            argv += ["--pinyin", pinyin]
+        argv += (["--port", port] if port else [])
         self.log.clear()
         self.progress.setValue(0)
         self._set_busy(True)
@@ -828,6 +934,92 @@ class MainWindow(QMainWindow):
         self.thread.done.connect(self.on_font_done)
         self.thread.failed.connect(self.on_failed)
         self.thread.start()
+
+    def back_up(self):
+        """Read the running radio into a backup file (rfoundry backup): the firmware, the codeplug and the calibration.
+
+        The radio must run RadioFoundry with stub entry: the loader is entered over the debug link and reads the
+        internal flash and the data flash, then restarts the radio. Nothing is written to the radio."""
+        if self.thread is not None:
+            return
+        if not self._radio_running():
+            QMessageBox.warning(self, S("dialog.backup.need.title"), S("dialog.backup.need.body"))
+            return
+        from rfoundry import backup
+        import datetime
+        when = datetime.date.today().isoformat()
+        path, _ = QFileDialog.getSaveFileName(self, S("backup.dialog"),
+                                             os.path.join(backup.default_dir(), "Radio_Backup_%s.zip" % when),
+                                             S("backup.filter"))
+        if not path:
+            return
+        argv = ["backup", "--out", path, "--yes"]
+        self._backup_path = path
+        self.log.clear()
+        self.progress.setValue(0)
+        self._set_busy(True)
+        self._state(S("state.backup_busy"), "busy")
+        self._hint(S("hint.backup_busy"))
+        self.append("$ rfoundry " + " ".join(argv))
+        self.thread = FlashThread(argv, self.bridge)
+        self.thread.done.connect(self.on_backup_done)
+        self.thread.failed.connect(self.on_failed)
+        self.thread.start()
+
+    @Slot(int)
+    def on_backup_done(self, rc):
+        self.thread = None
+        self._set_busy(False)
+        if rc == 0:
+            self.progress.setValue(100)
+            self._state(S("state.backup_ok"), "ok")
+            self._hint(S("hint.backup_ok"))
+            QMessageBox.information(self, S("dialog.backup.done.title"),
+                                    S("dialog.backup.done.body", getattr(self, "_backup_path", "")))
+        else:
+            self.progress.setValue(0)
+            self._state(S("state.backup_fail"), "bad")
+            self._hint(S("hint.backup_fail"))
+
+    def restore(self):
+        """Write a backup file back (rfoundry restore): the internal flash, then the codeplug and the glyph rows.
+
+        The backup names its radio; the command refuses one for another model. A restore erases the firmware and
+        writes the backup's, so it asks first."""
+        if self.thread is not None:
+            return
+        path, _ = QFileDialog.getOpenFileName(self, S("restore.dialog"), "", S("restore.filter"))
+        if not path:
+            return
+        if QMessageBox.question(self, S("restore.confirm.title"),
+                                S("restore.confirm.body", os.path.basename(path)),
+                                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            return
+        argv = ["restore", path, "--yes"]
+        self.log.clear()
+        self.progress.setValue(0)
+        self._set_busy(True)
+        self._state(S("state.restore_busy"), "busy")
+        self._hint(S("hint.restore_busy"))
+        self.append("$ rfoundry " + " ".join(argv))
+        self.thread = FlashThread(argv, self.bridge)
+        self.thread.done.connect(self.on_restore_done)
+        self.thread.failed.connect(self.on_failed)
+        self.thread.start()
+
+    @Slot(int)
+    def on_restore_done(self, rc):
+        self.thread = None
+        self._set_busy(False)
+        if rc == 0:
+            self.progress.setValue(100)
+            self._state(S("state.restore_ok"), "ok")
+            self._hint(S("hint.restore_ok"))
+            QMessageBox.information(self, S("dialog.restore.done.title"), S("dialog.restore.done.body"))
+        else:
+            self.progress.setValue(0)
+            self._state(S("state.restore_fail"), "bad")
+            self._hint(S("hint.restore_fail"))
 
     @Slot(int)
     def on_font_done(self, rc):
@@ -860,6 +1052,8 @@ class MainWindow(QMainWindow):
     def _set_busy(self, busy):
         self.start_button.setEnabled(not busy)
         self.check_button.setEnabled(not busy)
+        self.backup_button.setEnabled(not busy)
+        self.restore_button.setEnabled(not busy)
         self.stock_check.setEnabled(not busy)
         self.stock_button.setEnabled(not busy and self.stock_check.isChecked())
         self.start_button.setText(S("button.start.busy") if busy else S("button.start"))

@@ -6,6 +6,7 @@
 #include "ysf/ysf_codeplug.h"
 #include "codeplug/codeplug_tag.h"
 #include "codeplug/codeplug_records.h"
+#include "codeplug/codeplug_kv.h"	// the radio-wide Fusion record's key
 
 #if CONFIG_YSF
 
@@ -98,12 +99,35 @@ bool ysf_chan_load(uint16_t number, const channel_t *ch, ysf_chan_t *out)
 	return true;
 }
 
+// The longest stored block kept on a rewrite: the most the generic layer writes (channel-modes.md 2.1)
+#define KEEP_MAX	64u
+
 bool ysf_station_load(ysf_station_t *out)
 {
 	uint8_t b[YSF_CP_STATION_LEN];
 	int len = codeplug_mode_settings(CODEPLUG_KIND_YSF, b, sizeof b);
 	ysf_station_decode(b, len < 0 ? -1 : (len < (int)sizeof b ? len : (int)sizeof b), out);
 	return len >= 0;
+}
+
+bool ysf_station_set_call(const char *call)
+{
+	// The whole stored block, so bytes past the station's own fields (a later firmware's, a CPS's) stay: up to what
+	// the generic layer keeps on a rewrite, the channel record's KEEP_MAX
+	uint8_t b[KEEP_MAX];
+	int len = codeplug_mode_settings(CODEPLUG_KIND_YSF, b, sizeof b);
+	if (len < 0) {
+		len = 0;	// no record yet: this write makes one
+	}
+	if (len < (int)YSF_CP_STATION_LEN) {
+		memset(b + len, 0, sizeof b - (size_t)len);
+		len = (int)YSF_CP_STATION_LEN;
+	}
+	ysf_station_t st;
+	ysf_station_decode(b, len, &st);
+	ysf_field_set(st.call, YSF_CALLSIGN_LEN, call);
+	ysf_station_encode(&st, b);
+	return codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), b, (uint16_t)len);
 }
 
 void ysf_field_set(char *dst, size_t len, const char *src)
@@ -116,9 +140,6 @@ void ysf_field_set(char *dst, size_t len, const char *src)
 		dst[i] = ' ';
 	}
 }
-
-// The longest stored block kept on a rewrite: the most the generic layer writes (channel-modes.md 2.1)
-#define KEEP_MAX	64u
 
 bool ysf_chan_write(uint16_t number, const char *name, const ysf_chan_t *c, bool tx)
 {

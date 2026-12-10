@@ -55,10 +55,23 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 BOARD_REQUIRED := FM
 # CONFIG_STUB_ENTRY is on with the host link (config/features.mk): the STM32F4 flash stub serves this radio through its
 # board record (board.toml [flash.stub], docs/spec/stub-stm32f4.md)
+# Chinese on this radio: every line of the 128x64 layout is at least 8 px high, so the 8 px face
+# (BOARD_CJK_FACE := 8, core/ui/cjk_font_data_8.c) fits without moving a line. The full GB2312 face beside every other
+# switch leaves the hotspot and satellite tracking no room in the 720 KB region: a Chinese build turns those two off,
+# an English one (CONFIG_LANG_ZH=n, the board default) keeps them. The 30 KB of pinyin tables do not fit beside the
+# face either, so the release leaves CONFIG_PINYIN off (it is off by default) and text entry stays the codeplug's
+CONFIG_CJK_CELL ?= 8
+BOARD_CJK_FACE := 8
+ifeq ($(CONFIG_LANG_ZH),y)
+CONFIG_HOTSPOT ?= n
+CONFIG_SATELLITE_TLE ?= n
+endif
+BOARD_UNSUPPORTED += CJK_FONT_IN_FLASH	# the board's flash map names no font row: the face is in the image
+BOARD_UNSUPPORTED += PINYIN_IN_FLASH	# the board's flash map names no pinyin row: the tables go in the image
 # Supported, but the maximal configuration leaves PPP off: it stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter. The all-feature image exceeds app FLASH with satellite tracking
 # enabled, so only the maximal build turns it off; the default build keeps it on.
-MAXIMAL_SKIP := NET_PPP LANG_ES LANG_IT LANG_FR LANG_ZH
+MAXIMAL_SKIP := NET_PPP LANG_ES LANG_IT LANG_FR LANG_ZH LANG_DEFAULT_ZH PINYIN
 MAXIMAL_VARS := CONFIG_SATELLITE_TLE=n
 # English only (the owner's choice, 2026-11-03)
 CONFIG_LANG_ES ?= n

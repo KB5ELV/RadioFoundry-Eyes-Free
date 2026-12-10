@@ -22,7 +22,7 @@ bringup = "docs/testing/mduv380-bringup.md"
 
 # One-line summaries for the site and the generated tables; the facts are in docs.hardware
 [hardware]
-bands = "136-174 / 400-480 MHz"
+bands = "136-260 / 370-520 MHz"
 power = "1 / 2 / 5 W (Plus: 10 W)"
 display = "1.77\" color, 160 × 128"
 gallery = "160x128"
@@ -61,6 +61,16 @@ extra = [
 	# goes to 1 bpp for the player's 2.4 KB. 127,368 B of RAM, 668,088 B of flash (5 Dec 2026); C4FM, VW and GPS stay
 	{ name = "voice", make = ["CONFIG_VOICE=y", "CONFIG_DISPLAY_MONO=y", "CONFIG_UI_COLOR=n"] },
 ]
+
+# The image this radio is released as: Chinese ships with it, so the released image carries it and its manifest says
+# CJK_FONT_IN_FLASH, which is what makes the flasher offer the glyph step (config/features.mk BOARD_CJK_FONT_IN_FLASH;
+# owner, 2026-12-02). LTO=1 fits it: the region is 95% full with the face in the data flash. YSF_WX is off by default
+# on this board (it shares the RAM with satellite tracking, which is on there) and this build has the room: satellite
+# tracking is what the release leaves out. Pinyin is in the released image too (owner, 2026-12-03), its tables in the
+# data flash row after the face, and Voice FR gives up the RAM it takes (owner: "YSF_VW 先关了")
+[release]
+make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_SATELLITE_TLE=n", "CONFIG_YSF_WX=y",
+	"CONFIG_PINYIN=y", "CONFIG_PINYIN_IN_FLASH=y", "CONFIG_YSF_VW=n", "LTO=1"]
 
 [flash]
 family = "usb-dfu"

@@ -66,7 +66,9 @@
 //   splash:loader       the same splash as the stub entry draws it, while the flashing tools have the radio
 //   shot:<name>         save the screen (sim_set_shot_dir)
 //   expect:<key>=<value>   check (see check()); value "*" = anything; shows=<text> / hides=<text>: a drawn
-//                          text contains it / none does; markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
+//                          text contains it / none does; strip=<text> / nostrip=<text>: one in the status strip does /
+//                          none does (the channel row's DMon is not the strip's MON);
+//                          markafter=<text> / nomarkafter=<text>: a mark is drawn just right of it / none is;
 //                          centered=<text>: a text that contains it is centered on the screen, to a character cell
 #include <stdio.h>
 #include <stdlib.h>
@@ -91,6 +93,7 @@
 #include "hotspot/hotspot.h"
 #include "stubentry/stub_entry.h"
 #include "ui/ui_svc_aprs.h"
+#include "aprs/aprs_fmt.h"		// aprs_distance_m, aprs_bearing_deg: the APRS range, as the radio computes it
 #include "codeplug/codeplug_tag.h"
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
@@ -539,6 +542,9 @@ static void aprs_sim_reset(void)
 	aprs_sim.cfg.level = 50;
 	aprs_sim.cfg.after_ptt = true;	// settings_defaults' default (docs/spec/aprs.md 6.1)
 }
+// Our own position: what the APRS view reports and what the popup's range measures from
+#define SIM_POS_LAT	337000000	// 33.7 N
+#define SIM_POS_LON	(-841000000)	// 84.1 W
 bool ui_svc_aprs_view(aprs_view_t *v)
 {
 	static const uint32_t hz[APRS_REGION_COUNT] = { 144390000, 144800000, 145175000, 144575000, 144640000, 144640000, 0 };
@@ -551,8 +557,8 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 	v->freq_hz = aprs_sim.cfg.region == APRS_REGION_CUSTOM ? aprs_sim.cfg.freq_hz : hz[aprs_sim.cfg.region % APRS_REGION_COUNT];
 	v->pos_valid = !aprs_sim.no_call && !aprs_sim.no_pos;
 	v->pos_src = POSITION_SRC_FIXED;
-	v->lat = 337000000;
-	v->lon = -841000000;
+	v->lat = SIM_POS_LAT;
+	v->lon = SIM_POS_LON;
 	v->next_s = aprs_sim.cfg.tx_on ? 245 : 0xFFFFu;
 	v->rf_sent = aprs_sim.sent;
 	v->rf_active = aprs_sim.rf_active;
@@ -572,15 +578,15 @@ bool ui_svc_aprs_view(aprs_view_t *v)
 #endif
 	return true;
 }
-// The popup's range: a fixed 18.5 km at bearing 0, as the heard-station tests already assert
+// The range and the way from our position (SIM_POS_LAT / _LON, the view's) to the given one, by the engine's own math
+// (core/aprs/aprs_fmt.c): the popup, the station pages and the heard rows all read the same figures
 bool ui_svc_aprs_range_at(int32_t lat, int32_t lon, uint32_t *m, uint16_t *deg)
 {
-	(void)lat; (void)lon;
 	if (aprs_sim.no_pos) {
 		return false;	// "aprs:nopos": no position of our own, so nothing to measure from
 	}
-	*m = 18500;
-	*deg = 0;
+	*m = aprs_distance_m(SIM_POS_LAT, SIM_POS_LON, lat, lon);
+	*deg = aprs_bearing_deg(SIM_POS_LAT, SIM_POS_LON, lat, lon);
 	return true;
 }
 void ui_svc_aprs_cfg(aprs_cfg_t *c) { *c = aprs_sim.cfg; }
@@ -626,14 +632,13 @@ bool ui_svc_aprs_station_find(const char *call, aprs_station_t *out)
 	}
 	return false;
 }
-// The engine's range for station 0 from our position (the sim has no aprs_fmt.c: the figures, not the math)
+// The engine's range for a station (the heard list's row and its detail page): the same service the radio's
+// ui_svc_aprs_range is, over the station's coordinates
 bool ui_svc_aprs_range(const aprs_station_t *s, uint32_t *m, uint16_t *deg)
 {
-	if (aprs_sim.off || aprs_sim.no_call || aprs_sim.no_pos || !s->has_pos)
+	if (aprs_sim.off || aprs_sim.no_call || !s->has_pos)
 		return false;
-	*m = 14461;
-	*deg = 40;
-	return true;
+	return ui_svc_aprs_range_at(s->lat, s->lon, m, deg);
 }
 uint8_t ui_svc_aprs_msg_count(void) { return aprs_sim.message ? 1 : 0; }
 bool ui_svc_aprs_msg(uint8_t i, aprs_msg_t *out, bool read)
@@ -1620,14 +1625,22 @@ void radio_req_monitor(bool down)
 {
 	if (down)
 		to_selected();
-	// As the radio core (#19): on DMR a short press toggles digital monitor on its release; FM holds it open
-	if (view.ch.mode == RADIO_MODE_DMR && !view.monitor) {
-		if (!down) {
-			view.dmr.hear_all_latch = !view.dmr.hear_all_latch;
-			view.dmr.hear_all = view.dmr.hear_all_latch;
-		}
-	} else {
-		view.monitor = down;
+	// As the radio core: the key held hears all on every mode. On DMR it ORs with the latch (quick tile 5, Monitor by
+	// default), which it does not touch
+	view.monitor = down;
+	if (view.ch.mode == RADIO_MODE_DMR)
+		view.dmr.hear_all = view.monitor || view.dmr.hear_all_latch;
+	changed();
+}
+static void rx_end(void);
+
+void radio_req_dmr_rx_stop(void)
+{
+	// As the radio core: the call being played goes silent, the caller stays the last heard, and no reply window
+	// opens (a call cut off is not one to answer)
+	if (view.dmr.state == RDMR_RX) {
+		rx_end();
+		view.dmr.reply_active = false;
 	}
 	changed();
 }
@@ -3137,6 +3150,7 @@ static bool press(const char *name, bool lng, char *err, size_t len)
 			ev.gesture = GESTURE_UP;
 			radio_req_monitor(false);
 			ui_app_key(&ev);
+			advance(PRESS_MS / 2);	// the release's frame, as a key press gets: the latch it toggled is drawn
 			return true;
 		}
 		input_event_t ev = { a, (uint8_t)(lng ? GESTURE_LONG : GESTURE_PRESS), 0 };
@@ -3289,6 +3303,21 @@ static bool check(const char *kv, char *err, size_t len)
 		for (int i = 0; i < live_n; i++)
 			if (strstr(live[i].s, want) != NULL)
 				snprintf(got, sizeof got, "shown in \"%s\"", live[i].s);
+	}
+	else if (strcmp(key, "strip") == 0) {	// a text in the status strip that contains the value (not the channel row)
+		snprintf(got, sizeof got, "not in the strip");
+		for (int i = 0; i < live_n; i++) {
+			if (live[i].y1 > ui_layout.strip_h || strstr(live[i].s, want) == NULL)
+				continue;
+			snprintf(got, sizeof got, "%s", want);
+			break;
+		}
+	}
+	else if (strcmp(key, "nostrip") == 0) {	// none does: the strip's own word, where the channel row's DMon is not one
+		snprintf(got, sizeof got, "%s", want);
+		for (int i = 0; i < live_n; i++)
+			if (live[i].y1 <= ui_layout.strip_h && strstr(live[i].s, want) != NULL)
+				snprintf(got, sizeof got, "in the strip: \"%s\"", live[i].s);
 	}
 	else if (strcmp(key, "volbar_at") == 0) snprintf(got, sizeof got, "%s", s.volbar_top ? "top" : "bottom");
 	else if (strcmp(key, "volbar") == 0) snprintf(got, sizeof got, "%d", s.volbar);	// the knob's bar, -1 = none

@@ -68,6 +68,11 @@
      "what": "the stock firmware's reserve pool, the top 10 good blocks: blocks 1998-2047 hold them with up to 40 bad blocks (hardware-db25d.md 6.6)"
     }
    ],
+   "backup": {
+    "stock": "full",
+    "rfoundry": "full",
+    "spi_size": 0
+   },
    "keep_codec_supported": false,
    "first_stage": [
     4096,
@@ -233,6 +238,11 @@
      "what": "factory flags in security register 3: power class, panel type, band limits (hardware-dm1701.md 13.2)"
     }
    ],
+   "backup": {
+    "stock": "none",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": true,
    "first_stage": null,
    "codec_tool": "codec_extract",
@@ -376,6 +386,11 @@
      "what": "factory calibration: the stock codeplug area's 4 KB page tagged 2, which can be any page of it (hardware-dm1801pro.md 6.4)"
     }
    ],
+   "backup": {
+    "stock": "full",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": false,
    "first_stage": null,
    "codec_tool": "hrc7000_codec",
@@ -504,6 +519,11 @@
      "what": "a decoded calibration copy an earlier firmware left, the fallback when no factory page is found (hardware-dm32.md 10.1, 17)"
     }
    ],
+   "backup": {
+    "stock": "full",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": false,
    "first_stage": null,
    "codec_tool": "hrc7000_codec",
@@ -664,6 +684,11 @@
      "what": "factory calibration in security registers 1 and 2 (hardware-md380.md 11.1)"
     }
    ],
+   "backup": {
+    "stock": "none",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": true,
    "first_stage": null,
    "codec_tool": "codec_extract",
@@ -847,6 +872,11 @@
     ]
    ],
    "protect": [],
+   "backup": {
+    "stock": "none",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": true,
    "first_stage": null,
    "codec_tool": "codec_extract",
@@ -1058,6 +1088,11 @@
      "what": "factory flags in security register 3: power class, panel type, band limits (hardware-mduv380.md 4, 11)"
     }
    ],
+   "backup": {
+    "stock": "none",
+    "rfoundry": "full",
+    "spi_size": 16777216
+   },
    "keep_codec_supported": true,
    "first_stage": null,
    "codec_tool": "codec_extract",
@@ -1237,6 +1272,11 @@
      "what": "the activation block (0x1FE000) and the factory calibration (0x1FF000) (hardware-rt10.md 4)"
     }
    ],
+   "backup": {
+    "stock": "full",
+    "rfoundry": "full",
+    "spi_size": 2097152
+   },
    "keep_codec_supported": true,
    "first_stage": null,
    "codec_tool": "hrc7000_codec",

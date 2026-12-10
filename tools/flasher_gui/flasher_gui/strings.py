@@ -75,7 +75,28 @@ TEXT = {
     "subtitle.multi": ("This program carries %d radios' firmware, all %s",
                        "这个程序带了 %d 个型号的固件，都是 %s"),
     "subtitle.one": ("Firmware inside: %s %s (git %s)", "内置固件：%s %s（git %s）"),
+    "subtitle.custom": ("Firmware file: %s (%s)", "固件文件：%s（%s）"),
     "model.label": ("Which radio:", "烧录哪个型号："),
+    "button.custom": ("Firmware file...", "自定义固件…"),
+    "custom.entry": ("Custom: %s (%s)", "自定义：%s（%s）"),
+    "backup.dialog": ("Save the radio's backup", "保存电台备份"),
+    "backup.filter": ("Backup files (*.zip)", "备份文件 (*.zip)"),
+    "restore.dialog": ("Choose a backup to write back", "选择要写回的备份"),
+    "restore.filter": ("Backup files (*.zip)", "备份文件 (*.zip)"),
+    "custom.dialog": ("Choose a firmware image", "选择固件文件"),
+    "custom.filter": ("RadioFoundry images (*.bin);;All files (*)", "RadioFoundry 镜像 (*.bin);;所有文件 (*)"),
+    "custom.model.title": ("Which radio is this image for?", "这个固件是给哪个型号的？"),
+    "custom.model.prompt": ("%s has no .json manifest next to it, so this tool cannot tell which radio it is for.\n\n"
+                            "Choose the model the image was built for. The flash cannot verify the image against a "
+                            "manifest.",
+                            "%s 旁边没有 .json 清单，工具无法判断它是哪个型号的。\n\n"
+                            "请选择这个固件对应的型号。刷写时无法用清单校验这个镜像。"),
+    "custom.bad": ("That firmware file cannot be used:\n\n%s", "这个固件文件不能用：\n\n%s"),
+    "custom.mismatch": ("the image does not match its .json manifest (the SHA-256 differs)",
+                        "镜像和它的 .json 清单对不上（SHA-256 不一致）"),
+    "custom.stock.title": ("That is an official firmware file", "这是原厂固件文件"),
+    "custom.stock.body": ("This is not a RadioFoundry image. Use it below, as the stock file the DMR codec comes from.",
+                          "这不是 RadioFoundry 镜像。请在下面把它当作原厂固件，用来取 DMR 码片。"),
 
     # --- the radio's state, one line, coloured ---
     "state.unchecked": ("Radio: not checked yet", "电台：尚未检查"),
@@ -92,6 +113,12 @@ TEXT = {
     "state.failed": ("Radio: the flash failed (see the log below)", "电台：刷写失败（见下面的日志）"),
     "state.error": ("Radio: an error (see the log below)", "电台：出错了（见下面的日志）"),
     "state.font_ok": ("Glyphs: written", "字库：已写入"),
+    "state.backup_busy": ("Radio: reading it into a backup...", "电台：正在读取并生成备份…"),
+    "state.backup_ok": ("Backup: saved", "备份：已保存"),
+    "state.backup_fail": ("Backup: the read failed (see the log below)", "备份：读取失败（见下面日志）"),
+    "state.restore_busy": ("Radio: writing the backup back...", "电台：正在写回备份…"),
+    "state.restore_ok": ("Radio: backup restored", "电台：备份已恢复"),
+    "state.restore_fail": ("Radio: the restore failed (see the log below)", "电台：恢复失败（见下面日志）"),
     "state.font_fail": ("Glyphs: the write failed (see the log below)", "字库：写入失败（见下面日志）"),
 
     # --- the hints under the state ---
@@ -120,6 +147,16 @@ TEXT = {
                      "device and has no port to talk to.<br><br>%s<br><br>%s",
                      "<b>电台连上了，但 Windows 给它的不是串口驱动。</b>工具看得到 USB 设备，"
                      "却没有可以对话的口。<br><br>%s<br><br>%s"),
+    "hint.no_port.linux": (
+        "<b>The radio is on the cable and answers USB, but this computer would not let the program open its serial "
+        "port.</b> On Linux that is a permission: your user needs the dialout group. Run "
+        "<code>sudo usermod -aG dialout $USER</code>, log in again, and press \"Check the radio again\". If the "
+        "bootloader cannot be opened when the flash starts, rfoundry prints the udev rule for it; add that and "
+        "replug the radio.",
+        "<b>电台已连上并能在 USB 上应答，但这台电脑不允许程序打开它的串口。</b>"
+        "Linux 上这是权限问题：需要把用户加入 dialout 组。执行 "
+        "<code>sudo usermod -aG dialout $USER</code>，重新登录后点「重新检查电台」。"
+        "如果开始烧录时打不开 bootloader，rfoundry 会打印对应的 udev 规则；添加后重新插拔电台。"),
     "hint.no_port.winusb": (
         "There will be no warning mark in Device Manager, because the driver <b>is installed, just the wrong one</b>: "
         "WinUSB is for the bootloader and carries no COM port. Zadig most likely installed WinUSB for <b>1FC9:0094</b> "
@@ -145,10 +182,40 @@ TEXT = {
                     "codec and no stock file. Fix it and press Start again.",
                     "失败原因在下面的日志里。常见原因：没进 bootloader、数据线只能充电、"
                     "或没有码片又没有选原厂固件。改好后点「开始烧录」重试。"),
-    "hint.font_ok": ("The full Chinese glyph set is in the radio. Any GB2312 character in a channel name now draws.",
-                     "全量汉字字库已写进电台。信道名里任何 GB2312 汉字都能显示了。"),
+    "hint.font_ok": ("The full Chinese glyph set and the pinyin tables are in the radio. Any GB2312 character in a "
+                     "channel name now draws, and Chinese is typed with pinyin.",
+                     "全量汉字字库和拼音表已写进电台。信道名里任何 GB2312 汉字都能显示，也能用拼音输入中文。"),
     "hint.font_fail": ("The usual causes: the radio is not running RadioFoundry, or the cable is charge-only.",
                        "常见原因：电台不在运行 RadioFoundry、或数据线只能充电。"),
+
+    "dialog.backup.need.title": ("The radio is not running RadioFoundry", "电台没有运行 RadioFoundry"),
+    "dialog.backup.need.body": ("A backup is read over the radio's debug link, so switch the radio on with "
+                                "RadioFoundry running and connect the cable.",
+                                "备份通过电台的调试链路读取。请让电台运行 RadioFoundry 并连上数据线。"),
+    "dialog.backup.done.title": ("Backup saved", "备份已保存"),
+    "dialog.backup.done.body": ("%s" + chr(10) * 2 + "Keep it private: it holds the radio's calibration.",
+                                "%s" + chr(10) * 2 + "请妥善保管：其中包含电台的校准数据。"),
+    "restore.confirm.title": ("Write the backup back?", "写回这个备份？"),
+    "restore.confirm.body": ("%s erases the radio's firmware and writes the backup's, then restores its codeplug and "
+                             "settings. Continue?", "%s 会擦除电台固件并写入备份里的固件，然后恢复电台频率和设置。"
+                             "继续吗？"),
+    "dialog.restore.done.title": ("Backup restored", "备份已恢复"),
+    "dialog.restore.done.body": ("The radio restarts with the backup's firmware, codeplug and settings.",
+                                 "电台会带着备份里的固件、电台频率和设置重启。"),
+
+    "hint.backup_busy": ("Reading the firmware, the codeplug and the calibration. Do not unplug the radio.",
+                         "正在读取固件、电台频率和校准。不要拔下电台。"),
+    "hint.backup_ok": ("The file holds the firmware, the codeplug and the calibration. Keep it private: it holds your "
+                       "radio's calibration.", "文件里有固件、电台频率和校准。请妥善保管：它包含电台的校准数据。"),
+    "hint.backup_fail": ("The usual causes: the radio does not run RadioFoundry, or its build has no stub entry.",
+                         "常见原因：电台没有运行 RadioFoundry，或它的构建没有 stub entry。"),
+    "hint.restore_busy": ("Writing the backup back. Do not unplug the radio until it says it finished.",
+                          "正在写回备份。在提示完成之前不要拔下电台。"),
+    "hint.restore_ok": ("The radio restarts with the backup's firmware, codeplug and settings.",
+                        "电台会带着备份里的固件、电台频率和设置重启。"),
+    "hint.restore_fail": ("Nothing else was changed. The log below says which step failed; the bootloader is never "
+                          "written, so a restore can be run again.", "其他内容没有改动。下面的日志会说明哪一步失败；"
+                          "引导程序不会被写入，所以可以重新恢复。"),
 
     # --- the codec source ---
     "stock.check": ("I have a stock firmware file, to take the codec from (DMR voice needs it)",
@@ -162,6 +229,8 @@ TEXT = {
                                 "\n\n点「确定」重新选择，或者取消勾选这一项。"),
 
     # --- the buttons ---
+    "button.backup": ("Back Up...", "备份…"),
+    "button.restore": ("Restore...", "恢复…"),
     "button.check": ("Check the radio again", "重新检查电台"),
     "button.font": ("Write the glyphs", "烧字库"),
     "button.start": ("Start flashing", "开始烧录"),
@@ -226,8 +295,9 @@ TEXT = {
                                "如果电台现在在 bootloader 里，先点「开始烧录」刷固件，"
                                "等电台开机之后再回来点「烧字库」。"),
     "dialog.font.done.title": ("Glyphs written", "字库完成"),
-    "dialog.font.done.body": ("The glyphs were written and verified.\n\nYou can disconnect the cable now.",
-                              "字库已写入并校验。\n\n现在可以断开数据线。"),
+    "dialog.font.done.body": ("The glyph set and the pinyin tables were written and verified.\n\nYou can "
+                              "disconnect the cable now.",
+                              "字库和拼音表已写入并校验。\n\n现在可以断开数据线。"),
 
     # --- the log pane's own lines ---
     "log.key_step": ("Reading and saving the bootloader key first: the flash replaces the firmware that answers.",
@@ -235,11 +305,14 @@ TEXT = {
                      "之后刷写就不用再找原厂文件了。"),
     "log.key_failed": ("The key was not read (%s). Carrying on; the flash may still want a stock file.",
                        "密钥没读到（%s）。继续刷写，但工具可能需要原厂固件文件。"),
-    "log.font_size": ("Glyphs: 176 KB into the data flash. Only changed sectors are written, then read back and checked.",
-                      "字库 176 KB，写进数据 flash。只写有变化的扇区，写完会读回来核对。"),
-    "log.font_tooltip": ("Write the full Chinese glyph set into the radio's data flash. Do it once after flashing; "
-                         "after that any Chinese character in a channel name draws.",
-                         "把全量汉字字库写进电台的数据 flash。固件刷完之后做一次，之后信道名里任何汉字都能显示"),
+    "log.font_size": ("Glyphs and pinyin: 176 KB + 32 KB into the data flash. Only changed sectors are written, "
+                      "then read back and checked.",
+                      "字库 176 KB 加拼音表 32 KB，写进数据 flash。只写有变化的扇区，写完会读回来核对。"),
+    "log.font_tooltip": ("Write the full Chinese glyph set and the pinyin tables into the radio's data flash. Do it "
+                         "once after flashing; after that any Chinese character in a channel name draws and Chinese is "
+                         "typed with pinyin.",
+                         "把全量汉字字库和拼音表写进电台的数据 flash。固件刷完之后做一次，之后信道名里任何汉字都能显示，"
+                         "也能在电台上用拼音输入中文"),
 
     # --- the release page ---
     "release.version": ("Version:", "版本："),

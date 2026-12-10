@@ -1130,14 +1130,12 @@ static void test_block_list(void)
 	run(500);
 	CHECK(RV->blocked == RROAM_BLOCK_OVERRIDE && RV->searches == 0);
 	req(RREQ_DMR_HEAR_ALL, 0);
-	// The monitor key (DMR: its press latches digital monitor, a second press ends it, #19)
+	// The monitor key held on DMR (digital monitor while it is down): an override, and nothing latched after
 	req(RREQ_MONITOR, 1);
-	req(RREQ_MONITOR, 0);
 	run(500);
-	CHECK(RV->searches == 0 && sm.view.dmr.hear_all_latch);
-	req(RREQ_MONITOR, 1);
+	CHECK(RV->searches == 0 && sm.view.monitor && sm.view.dmr.hear_all);
 	req(RREQ_MONITOR, 0);
-	CHECK(!sm.view.dmr.hear_all_latch);
+	CHECK(!sm.view.monitor && !sm.view.dmr.hear_all && !sm.view.dmr.hear_all_latch);
 	// Transmitting (B up, A up: the PTT goes through)
 	req(RREQ_PTT, 1);
 	run(2000);

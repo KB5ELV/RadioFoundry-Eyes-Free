@@ -362,7 +362,7 @@ msgctxt "LOCK_HINT_HOLD_BACK"
 msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock}"
 msgstr "{Verrou : mtn Retour|Verrou : mtn Retour}"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_rooms.c
 msgctxt "CHAN_TOAST_VFO_SAVES_ITSELF"
 msgid "VFO settings save automatically"
 msgstr "VFO auto-enregistré"
@@ -498,6 +498,11 @@ msgid " is empty: set it in qdmr"
 msgstr " vide: régler qdmr"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_CALL_STOPPED"
+msgid "Call stopped"
+msgstr "Appel arrêté"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_REPLY_ENDED"
 msgid "Reply ended"
 msgstr "Réponse terminée"
@@ -561,21 +566,6 @@ msgstr "VFO: mode unique"
 msgctxt "WHY_VOX_NOT_ON_RADIO_YET"
 msgid "VOX: not on this radio yet"
 msgstr "VOX : non disponible"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
-msgid "Room: pick a Fusion channel"
-msgstr "Salle : choisir un canal Fusion"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_ROOM_SET"
-msgid "Room set"
-msgstr "Salle réglée"
-
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "Aucun"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
@@ -858,6 +848,11 @@ msgid "10 min"
 msgstr "10 min"
 
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_15_MIN"
+msgid "15 min"
+msgstr "15 min"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 min"
@@ -871,6 +866,11 @@ msgstr "PTT"
 msgctxt "APRS_VALUE_SEND_AUTO"
 msgid "Auto"
 msgstr "Auto"
+
+#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "Aucun"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -3258,6 +3258,11 @@ msgid "Boot 2"
 msgstr "Démarrage 2"
 
 #: core/ui/ui_menus.c
+msgctxt "MYID_LABEL_YSF_CALL"
+msgid "Fusion callsign"
+msgstr "Indicatif Fusion"
+
+#: core/ui/ui_menus.c
 msgctxt "BODY_SAVED_IN_CODEPLUG"
 msgid "Saved in the codeplug"
 msgstr "Sauvé dans codeplug"
@@ -3764,8 +3769,8 @@ msgstr "Zones/Canaux reçus"
 
 #: core/ui/ui_menus.c core/ui/ui_rooms.c
 msgctxt "YSF_ROOMS_TITLE"
-msgid "Rooms"
-msgstr "Salles"
+msgid "YSF Rooms"
+msgstr "Salles YSF"
 
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
@@ -3781,6 +3786,11 @@ msgstr "Réseau"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "Série"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_WHY_ROOMS_NOT_FUSION"
+msgid "YSF Rooms: on a Fusion channel"
+msgstr "Salles YSF : sur un canal Fusion"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -3881,11 +3891,6 @@ msgstr "Degrés"
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
 msgid "Deg min sec"
 msgstr "Deg min sec"
-
-#: core/ui/ui_menus.c
-msgctxt "VALUE_15_MIN"
-msgid "15 min"
-msgstr "15 min"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_NOTHING"
@@ -4218,8 +4223,8 @@ msgid "Mic noise reduction"
 msgstr "Réduction bruit mic"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MONITOR_BY_DEFAULT"
-msgid "Monitor by default"
+msgctxt "SET_LABEL_MONITOR_ON_NEW_CHANNEL"
+msgid "Monitor new channel"
 msgstr "Moniteur par défaut"
 
 #: core/ui/ui_menus.c
@@ -4246,6 +4251,11 @@ msgstr "Réception SFR"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "ID CW SFR"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_DMON_NOW"
+msgid "Digital monitor now"
+msgstr "Moniteur numérique actuel"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4563,6 +4573,11 @@ msgid " steps"
 msgstr " étapes"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_DMON_NOT_IN_BUILD"
+msgid "Digital monitor: not in this build"
+msgstr "Moniteur num. N/D"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "Bip TX non supporté"
@@ -4613,11 +4628,6 @@ msgid "Mic AGC: not in this build"
 msgstr "AGC mic indispo"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_DMON_NOT_IN_BUILD"
-msgid "Digital monitor: not in this build"
-msgstr "Moniteur num. N/D"
-
-#: core/ui/ui_menus.c
 msgctxt "WHY_TALKER_ALIAS_NOT_IN_BUILD"
 msgid "Talker alias: not in this build"
 msgstr "Alias interloc. N/D"
@@ -4641,6 +4651,11 @@ msgstr "Pos. DMR non dispo."
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
 msgid "Diagnostics: not in this build"
 msgstr "Diag. non supporté"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_TOAST_DMON_KEY"
+msgid "Monitor key holds it, * 5 latches it"
+msgstr "La touche Monitor le maintient, * 5 le fixe"
 
 #: core/ui/ui_menus.c
 msgctxt "GPS_POSITION_SAVED"
@@ -4823,6 +4838,11 @@ msgid "Rooms: on a Fusion channel"
 msgstr "Salles : sur un canal Fusion"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_ROW_DEST"
+msgid "Talk to"
+msgstr "Appeler"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_STATUS"
 msgid "Refresh"
 msgstr "Actualiser"
@@ -4901,6 +4921,16 @@ msgstr "salles"
 msgctxt "YSF_WX_VALUE_TYPE_TEXT"
 msgid "Type text"
 msgstr "Saisir le texte"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_DEST_NEEDS_CHANNEL"
+msgid "Talk to: pick a Fusion channel"
+msgstr "Appeler : choisissez un canal Fusion"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_DEST_SET"
+msgid "Destination set"
+msgstr "Destination réglée"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"
@@ -5081,6 +5111,11 @@ msgstr "SCAN"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "RMNG"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_MON"
+msgid "MON"
+msgstr "MON"
 
 #: core/ui/ui_screens.c
 msgctxt "DSTAR_UR_LINK"
@@ -5741,6 +5776,11 @@ msgstr "Autre TG : non lu"
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON: moniteur num."
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_PTT_BACK"
+msgid "{PTT replies  Back stop|PTT reply  Back stop}"
+msgstr "{PTT répond  Back arrête|PTT répond  Back arrête}"
 
 #: core/ui/ui_screens.c
 msgctxt "STATE_RECEIVING"

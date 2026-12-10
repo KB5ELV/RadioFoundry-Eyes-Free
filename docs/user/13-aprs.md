@@ -35,7 +35,7 @@ frequency, your position and its source, and when the next beacon goes out. If t
 | Frequency | Your region: N America 144.390, Europe 144.800, Australia 145.175, New Zealand 144.575, Japan 144.660, China 144.640 MHz, or Custom (`tools/rfoundry_debug.py aprs set region custom`, then `aprs set freq_hz 144390000`) |
 | Power | As channel: APRS transmits at the radio's current power level. Or pick a level of its own, for example a low one for a nearby digipeater. Dimmed on radios that can't send APRS over the air |
 | Path | How far digipeaters pass your packets on: None, WIDE1-1, WIDE1-1,WIDE2-1 (the default), WIDE2-1 or WIDE2-2. See Path below. Dimmed on radios that can't send APRS over the air |
-| Interval | How often: Off, 1, 2, 5, 10 or 30 minutes |
+| Interval | How often: 1, 2, 5, 10, 15 or 30 minutes (Send mode turns beacons off; Auto's interval never steps to Off) |
 | SmartBeaconing | More often when you move fast, at once after a turn, rarely when you stand still |
 | Send via | AFSK (on FM), DMR, or both |
 | KISS on USB | The radio works as a KISS TNC for APRS programs on the computer |
@@ -107,8 +107,9 @@ through a nearby iGate. They appear under the sender's callsign, and the acknowl
 When a station's position is decoded, the screen shows it for about 3 seconds: the callsign in the top strip and
 large, how far away it is, which way (a word and its bearing), a compass rose with a needle pointing at it, and its
 latitude and longitude. On a 128-pixel panel the rose is left out and both coordinates share one line. The distance
-needs a fix of your own (your GPS, or the fixed position in Settings > Location); without one only the coordinates are
-shown. The same station is in **Stations heard** afterwards, with its distance, direction and how long ago it was heard.
+needs a fix of your own (your GPS, or the fixed position in Settings > Location); without one the panel says
+**No fix: no range** instead. The same station is in **Stations heard** afterwards, with its distance, direction and
+how long ago it was heard.
 
 When a message arrives, a banner ("APRS message from &lt;callsign&gt;") appears on the home screen for about 8 seconds.
 The home screen's last-activity area also shows the sender's callsign and how long ago the message came in, in place

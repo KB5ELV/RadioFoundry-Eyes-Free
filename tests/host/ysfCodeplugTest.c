@@ -291,6 +291,12 @@ static void test_station(void)
 	// The D-STAR record beside it is another key: neither reads the other's
 	CHECK(codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_DSTAR), (const uint8_t *)"N0CALL", 6));
 	CHECK(ysf_station_load(&got) && memcmp(got.call, "G4XYZ     ", 10) == 0);
+	// The callsign alone, as the radio's identity row writes it: the record's radio ID half stays, the text is
+	// normalised as the air field takes it, and blanking it leaves the radio name to be sent again
+	CHECK(ysf_station_set_call("m0abc"));
+	CHECK(ysf_station_load(&got) && memcmp(got.call, "M0ABC     ", 10) == 0 && memcmp(got.radio_id, "E0123", 5) == 0);
+	CHECK(ysf_station_set_call(""));
+	CHECK(ysf_station_load(&got) && memcmp(got.call, "          ", 10) == 0 && memcmp(got.radio_id, "E0123", 5) == 0);
 }
 #endif
 

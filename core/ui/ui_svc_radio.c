@@ -232,6 +232,39 @@ bool ui_svc_ysf_radio_id(uint32_t id)
 	return true;
 }
 
+// The callsign a Fusion over carries: the codeplug's radio-wide Fusion record, else the radio name (radio_ysf.c
+// station_load, which this mirrors). A name with no callsign character in it reads as none. Set by the identity row in
+// Settings > My radio, which writes the record; a CPS can write it too. Same characters a callsign field keeps (a
+// longer one cut to the field), as ui_svc_ysf_dest; the radio task restarts the mode so the next over sends it
+void ui_svc_ysf_callsign_get(char out[YSF_CALLSIGN_LEN + 1u])
+{
+	ysf_station_t st;
+	ysf_station_load(&st);
+	bool blank = true;
+	for (unsigned i = 0; i < YSF_CALLSIGN_LEN; i++) {
+		blank = blank && st.call[i] == ' ';
+	}
+	if (blank) {
+		char name[CODEPLUG_NAME_LEN + 1];
+		codeplug_radio_name(name);
+		ysf_field_set(st.call, YSF_CALLSIGN_LEN, name);
+	}
+	memcpy(out, st.call, YSF_CALLSIGN_LEN);
+	out[YSF_CALLSIGN_LEN] = '\0';
+	for (int i = YSF_CALLSIGN_LEN - 1; i >= 0 && (out[i] == ' ' || out[i] == '\0'); i--) {
+		out[i] = '\0';
+	}
+}
+
+bool ui_svc_ysf_callsign(const char *call)
+{
+	if (!ysf_station_set_call(call)) {
+		return false;
+	}
+	radio_req_reload();
+	return true;
+}
+
 #if CONFIG_YSF_WX
 // A room command for the node heard (docs/spec/ysf-modem.md 6): the radio core keys the short data transmission and
 // the answer arrives in the view's wx. False off a Fusion channel, or while one command waits

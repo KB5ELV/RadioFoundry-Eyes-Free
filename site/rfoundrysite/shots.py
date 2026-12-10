@@ -27,8 +27,12 @@ DPR = 2
 SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
-def url(gallery, name):
-	"""Where a page finds a screenshot's copy, from the site's root."""
+def url(gallery, name, lang=None):
+	"""Where a page finds a screenshot's copy, from the site's root. lang: a language whose own pictures exist
+	(static/img/screens/<lang>/): Chinese pages show the UI in Chinese. Every other language, and a screen a localized
+	set does not carry, falls back to the shared gallery."""
+	if lang and os.path.isfile(repo.path("site", "static", "img", "screens", lang, gallery, name + ".png")):
+		return "static/img/screens/%s/%s/%s.png" % (lang, gallery, name)
 	return "static/img/screens/%s/%s.png" % (gallery, name)
 
 

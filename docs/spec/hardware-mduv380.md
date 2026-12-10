@@ -376,9 +376,18 @@ there.
 
 This repo: [hardware-dm1701.md](hardware-dm1701.md) (sections cited) and [codec-mduv380.md](codec-mduv380.md). Everything else on this page is unverified.
 
-## Receive past the rated bands
+## Extended bands
 
-134-136, 200-260 and 480-520 MHz: the AT1846S data sheet. Receive only, FM, off by default ([radio-features.md](radio-features.md) 6.2). Not measured on the radio.
+The band table (`boards/mduv380/board.c`) is 136-260 and 370-520 MHz, receive and transmit, wider than the factory
+136-174 and 400-480 MHz. The AT1846S data sheet covers the chip's tuning range, but the radio's filters and PA are made
+for the factory bands: output power, spurs and sensitivity toward the edges are not measured on the radio. The
+calibration table holds points only inside the factory bands, so outside them the power and gain rows are extended
+flat from the nearest point. The user must check the output of a transmit frequency on a dummy load and spectrum
+analyzer, and transmit only where the rules allow.
+
+## Receive past the bands
+
+134-136 MHz: the AT1846S data sheet. Receive only, FM, off by default ([radio-features.md](radio-features.md) 6.2). Not measured on the radio.
 
 ## Voice prompts
 
@@ -404,8 +413,9 @@ decoders in one 20 ms block on the STM32F405 are unmeasured, so a prompt suspend
 The voice key at power-on is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before
 RadioFoundry runs.
 
-The radio has no USER_3 key, so in a voice build the status readout is side key 1's long press (`SK1_LONG` in
-boards/mduv380/board.c); Copy to VFO, its long press otherwise, stays in the channel's Actions and Settings > Keys.
+The radio has no USER_3 key, so in a voice build the status readout is side key 2's long press (`SK2_LONG` in
+boards/mduv380/board.c). Side key 1's hold stays the monitor, the radio's only way to open the squelch; dual watch,
+side key 2's hold otherwise, stays in the quick settings and Settings > Keys.
 
 The programming cable shares the accessory jack with the speaker and mic: with its plug in, the speaker is muted. To
 hear a prompt, take the plug out at the radio. Putting it back leaves the host holding the old USB device, so neither

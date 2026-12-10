@@ -203,7 +203,16 @@ CONFIG_CJK_CELL ?= 16
 # few KB) and each glyph is read from the card at CONFIG_CJK_FONT_ADDR. For a board whose application region can't hold
 # a whole vocabulary (a full GB2312 level 1 face is 88 KB at a 12 px cell). Needs CONFIG_CJK_GLYPHS; the image is loaded
 # there once by the flashing tool (tools/cjkfont.py --out-bin writes it)
+#
+# A board that has the data-flash row (board.toml [flash.stub] font) says so with BOARD_CJK_FONT_IN_FLASH := y in its
+# config.mk: Chinese is then always the full GB2312 face, never the in-image subset the catalogs alone cover. The
+# subset draws a box for any name outside them, and on such a board that is not a trade-off a build may make (owner,
+# 2026-12-02). A build that turns it off there is an error, below
+ifneq ($(BOARD_CJK_FONT_IN_FLASH),)
+CONFIG_CJK_FONT_IN_FLASH ?= $(CONFIG_LANG_ZH)
+else
 CONFIG_CJK_FONT_IN_FLASH ?= n
+endif
 CONFIG_CJK_FONT_ADDR ?= 0xF40000
 # The pinyin input method (core/ui/pinyin.c): type Latin letters on the keypad, pick from the Chinese characters they
 # spell. 30 KB of tables and no RAM. Needs CONFIG_LANG_ZH, whose face draws the characters
@@ -437,6 +446,13 @@ $(if $(and $(call feature_on,DMR_AES),$(if $(call feature_on,DMR_PRIVACY),,x)),$
 $(if $(and $(call feature_on,CJK_GLYPHS),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_CJK_GLYPHS=y needs CONFIG_LANG_ZH=y))
 $(if $(and $(call feature_on,PINYIN),$(if $(call feature_on,LANG_ZH),,x)),$(error CONFIG_PINYIN=y needs CONFIG_LANG_ZH=y))
 $(if $(and $(call feature_on,CJK_FONT_IN_FLASH),$(if $(call feature_on,CJK_GLYPHS),,x)),$(error CONFIG_CJK_FONT_IN_FLASH=y needs CONFIG_CJK_GLYPHS=y))
+# A board that has the data-flash font row (BOARD_CJK_FONT_IN_FLASH) draws every character GB2312 codes in its Chinese
+# builds. The in-image subset covers the catalogs' characters only and draws a box for any other name, which is not a
+# Chinese build of such a radio (owner, 2026-12-02). features.mk defaults the switch on above; this catches a build
+# that turned it off by hand
+ifneq ($(BOARD_CJK_FONT_IN_FLASH),)
+$(if $(and $(call feature_on,LANG_ZH),$(if $(call feature_on,CJK_FONT_IN_FLASH),,x)),$(error CONFIG_CJK_FONT_IN_FLASH=n with CONFIG_LANG_ZH=y: this board has a data-flash font row and its Chinese builds draw every character GB2312 codes, not the catalogs' subset (docs/build-config.md CONFIG_CJK_FONT_IN_FLASH)))
+endif
 $(if $(and $(call feature_on,PINYIN_IN_FLASH),$(if $(call feature_on,PINYIN),,x)),$(error CONFIG_PINYIN_IN_FLASH=y needs CONFIG_PINYIN=y))
 $(foreach f,SFR_DUALPATH_RX SFR_CWID,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,SFR),,x)),$(error CONFIG_$(f)=y needs CONFIG_SFR=y)))
 $(foreach f,DMR_TRUNK_TX,$(if $(and $(call feature_on,$(f)),$(if $(call feature_on,DMR_TRUNK),,x)),$(error CONFIG_$(f)=y needs CONFIG_DMR_TRUNK=y)))

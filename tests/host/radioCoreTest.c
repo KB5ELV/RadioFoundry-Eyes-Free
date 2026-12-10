@@ -2126,21 +2126,47 @@ static void test_dmr_rx(void)
 	CHECK(!radio_view_wakes(&sm.view));	// one we don't play doesn't
 	run(500);			// fades out
 	CHECK(sm.view.state == RS_IDLE);
-	// MONITOR on DMR: a short press toggles digital monitor (the hear all latch) on its release (#19)
+	// MONITOR on DMR: held, digital monitor (every talkgroup, any color code, either slot); let go, off again. The
+	// latch is the quick tile 5 and Settings > Monitor by default now, not the key (owner, 2026-12-01)
 	req(RREQ_MONITOR, 1);
-	CHECK(!d->hear_all_latch && !sm.view.monitor);
-	req(RREQ_MONITOR, 0);
-	CHECK(d->hear_all && d->hear_all_latch && !sm.view.monitor && !hw.audio);
+	CHECK(sm.view.monitor && d->hear_all && !d->hear_all_latch && !hw.audio);
 	CHECK(sim.cc_filter == -1 && sim.locked_ts == 0);	// any color code, either slot
 	hear_call(true, 3100, 9997777, 2, 1, true);
 	CHECK(d->last.dst == 3100);
-	// Released after its hold function ran: no toggle
+	req(RREQ_MONITOR, 0);
+	CHECK(!sm.view.monitor && !d->hear_all && !d->hear_all_latch && sim.cc_filter == 2);
+	// A release after its hold function ran (arg 2) is the same release: nothing stays on
 	req(RREQ_MONITOR, 1);
+	CHECK(sm.view.monitor && d->hear_all);
 	req(RREQ_MONITOR, 2);
-	CHECK(d->hear_all_latch);
+	CHECK(!sm.view.monitor && !d->hear_all && !d->hear_all_latch);
+	// The key let go during a call cuts it off: the rest of the over is silent and not taken again
+	req(RREQ_MONITOR, 1);
+	hear_call(true, 3100, 9997777, 2, 1, false);	// still playing: no terminator yet
+	CHECK(d->state == RDMR_RX);
+	req(RREQ_MONITOR, 0);
+	run(20);
+	CHECK(d->state == RDMR_IDLE && !d->reply_active);
+	hear_call(true, 3100, 9997777, 2, 1, false);	// the same over again: refused
+	CHECK(d->state == RDMR_IDLE);
+	// Its terminator ends the stop latch: the talker's next over is a new call and plays
+	burst_lc((uint8_t[9]){ 0 }, 2, true);
+	uint8_t stop_lc[9];
+	mk_lc(stop_lc, true, 3100, 9997777);
+	burst_lc(stop_lc, 2, true);
+	run(100);
+	req(RREQ_MONITOR, 1);
+	hear_call(true, 3100, 9997777, 2, 1, false);
+	CHECK(d->state == RDMR_RX);
+	req(RREQ_MONITOR, 0);
+	run(500);
+	// A latched monitor survives the key: * 5's latch is not the key's to clear
+	req(RREQ_DMR_HEAR_ALL, 1);
 	req(RREQ_MONITOR, 1);
 	req(RREQ_MONITOR, 0);
-	CHECK(!d->hear_all && !d->hear_all_latch && sim.cc_filter == 2);
+	CHECK(d->hear_all_latch && d->hear_all && !sm.view.monitor);
+	req(RREQ_DMR_HEAR_ALL, 0);
+	CHECK(!d->hear_all && !d->hear_all_latch);
 	// Another color code: ignored
 	hear_call(true, 201, 9991234, 5, 1, false);
 	CHECK(sm.view.state == RS_IDLE);
@@ -4196,10 +4222,7 @@ static void test_ui_requests(void)
 	req(RREQ_DMR_HEAR_ALL, 1);
 	req(RREQ_MONITOR, 1);
 	req(RREQ_MONITOR, 0);
-	CHECK(!d->hear_all_latch);		// the monitor key's press turned it off again
-	req(RREQ_MONITOR, 1);
-	req(RREQ_MONITOR, 0);
-	CHECK(d->hear_all && d->hear_all_latch);	// and on
+	CHECK(d->hear_all_latch);		// the monitor key leaves the latch as it was
 	req(RREQ_CH_STEP, 1);
 	req(RREQ_CH_STEP, -1);
 	run(50);
@@ -4502,6 +4525,25 @@ static void test_ui_dual(void)
 	CHECK(ui_svc_dual(pair, 0));		// a request saves the position
 	boot();
 	CHECK(!sm.view.vfo && sm.view.zone_index == 0 && sm.view.zone_pos == 0);
+#if CONFIG_P25
+	// A mode chosen for now keeps its kind across a hop. mode_request sets it, and a Fusion engine starts only on a
+	// channel whose kind is Fusion: without the kind, the pane came back as its mode with the codeplug's tag, and its
+	// PTT went out as FM
+	req(RREQ_MODE, RADIO_MODE_P25);
+	CHECK(sm.view.ch.mode == RADIO_MODE_P25 && sm.view.ch.kind == CODEPLUG_KIND_P25);
+	CHECK(ui_svc_dual(pair, 0));
+	for (int i = 0; i < 1000 && sm.dual_at != 1; i++) {
+		poll_for(RADIO_POLL_MS);
+	}
+	CHECK(sm.dual_at == 1);
+	for (int i = 0; i < 1000 && sm.dual_at != 0; i++) {
+		poll_for(RADIO_POLL_MS);
+	}
+	CHECK(sm.dual_at == 0 && sm.view.ch.mode == RADIO_MODE_P25 && sm.view.ch.kind == CODEPLUG_KIND_P25);
+	req(RREQ_MODE, RADIO_MODE_FM);
+	CHECK(sm.view.ch.kind == CODEPLUG_KIND_NONE && (sm.view.temp & RADIO_TEMP_MODE) == 0);
+	CHECK(ui_svc_dual(NULL, 0));
+#endif
 }
 
 // Two VFOs: dual watch gives each channel its own; each keeps its frequency, both come back at power on, and Copy to
@@ -4805,9 +4847,8 @@ static void test_ui_glue(void)
 	CHECK(d->ts == 2 && d->cc == 9);
 	CHECK(ui_svc_hear_all(true) && d->hear_all_latch);
 	CHECK(ui_svc_hear_all(false) && !d->hear_all_latch);
-	CHECK(ui_svc_monitor(true) && !sm.view.monitor && !d->hear_all_latch);	// DMR: a press, toggled on release
-	CHECK(ui_svc_monitor(false) && d->hear_all_latch);
-	CHECK(ui_svc_monitor(true) && ui_svc_monitor(false) && !d->hear_all_latch);
+	CHECK(ui_svc_monitor(true) && sm.view.monitor && d->hear_all);	// DMR: held, digital monitor on
+	CHECK(ui_svc_monitor(false) && !sm.view.monitor && !d->hear_all && !d->hear_all_latch);
 	// Save to channel: nothing written by the call itself, the housekeeping job writes timeslot and color code
 	int w = cp_writes;
 	CHECK(ui_svc_save_channel());

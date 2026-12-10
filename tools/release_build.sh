@@ -37,15 +37,29 @@ echo "release_build: $TOOLCHAIN: $boards"
 builds=$(mktemp)
 trap 'rm -f "$builds"' EXIT
 for b in $(echo "$boards" | tr , ' '); do
-	# the default image, then each build option value's ("name VAR=value...", tools/boards.py builds)
+	# The make words this board's released image is built with ([release] make): a board whose Chinese ships with it
+	# is released as a Chinese build. Both halves take them, so the image and its manifest agree (the manifest is what
+	# the tools read to decide whether Chinese is in the build). Empty: the default configuration
+	rel_words=$("$PY" tools/boards.py builds "$b" --release-make)
+	rel_defines=""
+	# Only the CONFIG_ words go to release.py --define: it describes the manifest's switch list, and a setting like
+	# LTO=1 is a make variable it does not take (it refused one and stopped the Arm job, release v26.12.5)
+	for w in $rel_words; do
+		case ${w%%=*} in CONFIG_*) rel_defines="$rel_defines --define $w" ;; esac
+	done
+	# the default image (in its release configuration), then each build option value's ("name VAR=value...",
+	# tools/boards.py builds). Every image of the board takes the release words: a build option changes the band or the
+	# power stage, not what the image carries, so a Chinese release's VHF or 10 W image is Chinese too (the two used to
+	# be built with the board's default configuration and shipped English beside the Chinese default image). The words
+	# go to make and to release.py's --define; the args column alone goes to --build-option
 	{ echo default; "$PY" tools/boards.py builds "$b"; } > "$builds"
 	while read -r name args <&3; do
 		opts=""
 		for a in $args; do opts="$opts --build-option $a"; done
 		echo "== $b $name"
 		# shellcheck disable=SC2086
-		make BOARD="$b" RELEASE="$RELEASE" $args -j"$JOBS"
+		make BOARD="$b" RELEASE="$RELEASE" $rel_words $args -j"$JOBS"
 		# shellcheck disable=SC2086
-		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT"
+		"$PY" tools/release.py --board "$b" $opts --version "$VERSION" --out "$OUT" $rel_defines
 	done 3< "$builds"
 done

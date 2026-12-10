@@ -189,6 +189,10 @@ BOARD_SCHEMA = {
                                     "values": _req(("list", {"id": _req(str), "title": _req(str), "text": _req(str),
                                                              "board_name": _req(str)}))})),
     "ci": _opt({"extra": _req(("list", {"name": _req(str), "make": _req(STR_LIST)}))}),
+    # The make words this board's released image is built with, when that is not its default configuration: a radio
+    # whose Chinese ships with it (its glyphs in the data flash) is released as a Chinese build, and its manifest then
+    # says CJK_FONT_IN_FLASH so the tools offer the glyph row (tools/release.py --define). Empty: the default build
+    "release": _opt({"make": _opt(STR_LIST)}),
     "flash": _req({
         "family": _req(tuple(FAMILIES)),
         "keep_codec": _req(bool),
@@ -342,7 +346,11 @@ def validate(value, spec, where):
 
 def make_vars(root, board, names, args=()):
     """{name: value} of make variables as the build sees them for BOARD (board.mk, config.mk and their conditionals):
-    the Makefile's print-vars target. args: more make arguments (BAND=vhf, VARIANT=amateur)."""
+    the Makefile's print-vars target. args: more make arguments (BAND=vhf, VARIANT=amateur).
+
+    RFOUNDRY_MAKE_TIMEOUT is the seconds one print-vars may take (default 60). A checkout on a slow mount needs a
+    larger one: there every make start reads the whole include tree, and 65 s a board is what turned a healthy tree
+    into "make print-vars timed out" on the machine that writes these."""
     import subprocess
     # Without the calling make's variables: run from a build's registry rule, MAKEFLAGS would carry its BUILD and
     # CONFIG_ overrides into this make, which then read another build's values and touched its build directory
@@ -351,8 +359,12 @@ def make_vars(root, board, names, args=()):
     env = {k: v for k, v in os.environ.items()
            if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES") and not k.startswith("CONFIG_")}
     try:
+        limit = float(os.environ.get("RFOUNDRY_MAKE_TIMEOUT") or 60)
+    except ValueError:
+        limit = 60.0
+    try:
         r = subprocess.run(["make", "-s", "--no-print-directory", "-C", root, "BOARD=" + board, *args,
-                            "print-vars", "VARS=" + " ".join(names)], capture_output=True, text=True, timeout=60,
+                            "print-vars", "VARS=" + " ".join(names)], capture_output=True, text=True, timeout=limit,
                            env=env)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise RegistryError("make print-vars for %s: %s" % (board, e))
@@ -886,6 +898,10 @@ class Board:
 
     def ci_extra(self):
         return [(e["name"], list(e["make"])) for e in self.data.get("ci", {}).get("extra", [])]
+
+    def release_make(self):
+        """The make words this board's released image is built with ([]: its default configuration)."""
+        return list(self.data.get("release", {}).get("make", []))
 
 
 def _read_toml(path):
@@ -1519,6 +1535,8 @@ def rfoundry_view(boards):
             "sectors": [list(s) for s in b.sectors()], "protected": [list(p) for p in b.protected],
             # [[flash.protect]]: what no tool erases or writes, by memory, offsets from the memory's start (rfoundry/protect.py)
             "protect": b.protect,
+            # [flash] backup: what a backup reads from stock firmware and from RadioFoundry, and the SPI chip's size
+            "backup": fl["backup"],
             "keep_codec_supported": fl["keep_codec"],
             "first_stage": [b.first_stage[0], b.first_stage[1].hex()] if b.first_stage else None,
             "codec_tool": d["codec"]["tool"], "codec_stock": list(d["codec"].get("stock", [])),
@@ -1648,6 +1666,9 @@ def site_view(boards, root=ROOT):
             "looks": json.loads(json.dumps(d.get("looks", []))),
             "unsupported": dict(b.unsupported), "not_written": dict(b.not_written),
             "default_off": dict(b.default_off), "volts": b.volts,
+            # the make words the released image is built with ([release] make): a page shows a switch as on where the
+            # release turns it on (Chinese on every radio this fork publishes), not where the plain default has it
+            "release_make": b.release_make(),
             "clock": hw["clock"]["rtc"],
             # the hardware variants and how the flasher reads them ([hardware] variants)
             "variants": json.loads(json.dumps(hw.get("variants", []))), "variant_pattern": hw.get("variant_pattern"),
@@ -2308,6 +2329,8 @@ def main(argv=None):
     p = sub.add_parser("builds", help="a board's images besides the default ('name make-args', one per line)")
     p.add_argument("board")
     p.add_argument("--extra", action="store_true", help="the [ci] extra configurations instead")
+    p.add_argument("--release-make", action="store_true",
+                   help="the make words the released image is built with ([release] make), one per line, or nothing")
     p = sub.add_parser("json", help="the merged view")
     p.add_argument("--for", dest="view", choices=("all", "rfoundry", "site", "build"), default="all",
                    help="all: every field; rfoundry: the flashing tools' registry.json; site: the web site's boards; "
@@ -2375,8 +2398,12 @@ def main(argv=None):
             if a.board not in boards:
                 raise RegistryError("unknown board %r (known: %s)" % (a.board, ", ".join(boards)))
             b = boards[a.board]
-            for name, args in (b.ci_extra() if a.extra else b.builds()):
-                print(" ".join([name] + args))
+            if a.release_make:
+                for w in b.release_make():
+                    print(w)
+            else:
+                for name, args in (b.ci_extra() if a.extra else b.builds()):
+                    print(" ".join([name] + args))
         elif a.cmd == "json":
             text = dumps({"rfoundry": rfoundry_view, "site": site_view, "build": build_view,
                           "all": full_view}[a.view](boards))

@@ -153,10 +153,15 @@ static bool syllable_fits(const char *field, const uint8_t *digits, uint8_t n)
 	return true;
 }
 
-// The characters a run of keypad digits can spell (CONFIG_PINYIN, T9): every reading whose first n letters sit on
-// those digits, in table order. The table is sorted by the letters, not by the digits, so this walks every reading
-// rather than bisecting: 400 readings, each a few byte comparisons, is cheaper than a second index.
-uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
+// The readings a run of keypad digits can spell, in the order the bar offers them. The table is sorted by the letters,
+// not by the digits, so this walks every reading rather than bisecting: 400 readings, each a few byte comparisons, is
+// cheaper than a second index.
+//
+// Two things decide the order. A reading exactly as long as the run is what the user spelled (64 is ni, not mian or
+// mian's neighbours), so it goes first; within each group the readings come in pinyin_syllable_order, set by their
+// most used character. That is what makes 64 offer 你 and 94664 offer 中 on the first page, as a phone does; walking
+// the table's alphabetical order put 你 96th.
+static uint16_t readings_walk(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
 			      uint16_t *next)
 {
 	uint16_t skipped = 0, got = 0;
@@ -164,31 +169,110 @@ uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, u
 	*next = 0;
 	if (digits == NULL || n == 0 || n > PINYIN_LETTERS_MAX || cap == 0)
 		return 0;
-	for (uint16_t syl = 0; syl < pinyin_syllable_count; syl++) {
-		char field[PINYIN_SYLLABLE_BYTES];
-		if (!syllable_at(syl, field))
-			return got;
-		if (!syllable_fits(field, digits, n))
-			continue;
-		uint16_t first = syllable_first_entry(syl);
-		uint16_t end = first;
-		while (end < pinyin_entry_count) {
-			uint16_t cp, s2;
-			if (!entry_at(end, &cp, &s2))
+	for (uint8_t exact = 1; exact <= 2; exact++) {
+		for (uint16_t k = 0; k < pinyin_syllable_count; k++) {
+			uint16_t syl = pinyin_syllable_order[k];
+			char field[PINYIN_SYLLABLE_BYTES];
+			if (!syllable_at(syl, field))
 				return got;
-			if (s2 != syl)
-				break;
+			if ((strlen(field) == n) != (exact == 1))
+				continue;		// the other group: the run spells this reading, or only begins it
+			if (!syllable_fits(field, digits, n))
+				continue;
 			if (skipped < from) {
 				skipped++;
-			} else if (got >= cap) {
+				continue;
+			}
+			if (got >= cap) {
 				*next = (uint16_t)(from + got);
 				return got;
-			} else {
-				out[got++] = cp;
 			}
-			end++;
+			out[got++] = syl;
 		}
 	}
+	return got;
+}
+
+// The characters of one reading, most used first (the entries are written in that order)
+uint16_t pinyin_candidates_reading(uint16_t syllable, uint16_t from, uint16_t *out, uint16_t cap, uint16_t *next)
+{
+	uint16_t skipped = 0, got = 0;
+
+	*next = 0;
+	if (syllable >= pinyin_syllable_count || cap == 0)
+		return 0;
+	for (uint16_t i = syllable_first_entry(syllable); i < pinyin_entry_count; i++) {
+		uint16_t cp, s2;
+		if (!entry_at(i, &cp, &s2))
+			return got;
+		if (s2 != syllable)
+			break;
+		if (skipped < from) {
+			skipped++;
+		} else if (got >= cap) {
+			*next = (uint16_t)(from + got);
+			return got;
+		} else {
+			out[got++] = cp;
+		}
+	}
+	return got;
+}
+
+void pinyin_syllable_text(uint16_t syllable, char *out)
+{
+	if (syllable >= pinyin_syllable_count || !syllable_at(syllable, out)) {
+		out[0] = '\0';
+		return;
+	}
+	out[PINYIN_SYLLABLE_BYTES - 1] = '\0';	// the table's fields are NUL padded, this is the belt and braces
+}
+
+uint16_t pinyin_readings_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
+			    uint16_t *next)
+{
+	return readings_walk(digits, n, from, out, cap, next);
+}
+
+// The characters a run of keypad digits can spell, flattened: every character of every reading the run reaches, in the
+// readings' order and each reading's most used first. The editor's bar shows the readings and then the one picked
+// (pinyin_candidates_reading); this stays for a caller that wants them all in one list, and for the tests.
+//
+// `from` counts characters across the whole flattening, so a page can begin in the middle of a reading: the walk keeps
+// a position and skips that many. No RAM beyond the page itself.
+uint16_t pinyin_candidates_t9(const uint8_t *digits, uint8_t n, uint16_t from, uint16_t *out, uint16_t cap,
+			      uint16_t *next)
+{
+	uint16_t total = 0, got = 0;
+	uint16_t syl_from = 0, syl_page;
+
+	*next = 0;
+	if (digits == NULL || n == 0 || n > PINYIN_LETTERS_MAX || cap == 0)
+		return 0;
+	do {
+		uint16_t syl_buf[4];
+		uint8_t syl_n = (uint8_t)readings_walk(digits, n, syl_from, syl_buf, 4, &syl_page);
+		for (uint8_t r = 0; r < syl_n; r++) {
+			// Count this reading's characters, copying the ones the page wants. The page is filled from the front,
+			// so a character is only written when it belongs in it
+			uint16_t ch_from = 0, ch_next;
+			do {
+				uint16_t page[8];
+				uint16_t k, page_n = pinyin_candidates_reading(syl_buf[r], ch_from, page, 8, &ch_next);
+				for (k = 0; k < page_n; k++) {
+					if (total >= from && got < cap)
+						out[got++] = page[k];
+					total++;
+				}
+				ch_from = ch_next;
+			} while (ch_next != 0 && got < cap);
+			if (got >= cap) {
+				*next = total;		// where the next page starts, in this flattening
+				return got;
+			}
+		}
+		syl_from = syl_page;
+	} while (syl_page != 0);
 	return got;
 }
 

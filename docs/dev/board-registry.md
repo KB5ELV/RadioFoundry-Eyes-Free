@@ -129,6 +129,12 @@ to the build directory and the image: `make BOARD=<id> BAND=vhf` writes `build/<
 |---|---|
 | `extra` | A list of `{ name, make }`: more configurations ci.sh builds for this board, with their make arguments |
 
+### [release]
+
+| Key | Meaning |
+|---|---|
+| `make` | The make words the released image is built with: a board whose Chinese ships with it is released as a Chinese build (`tools/release_build.sh`). Empty or absent: the board's default configuration. The words reach make and `tools/release.py --define` (its manifest lists the switches), and every image of the board takes them, a `[[build_options]]` value's too |
+
 ### [flash]
 
 | Key | Meaning |

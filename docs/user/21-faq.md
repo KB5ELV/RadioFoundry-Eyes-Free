@@ -39,17 +39,13 @@ own name. If you're adding a feature, we'd be glad to have it here, credited to 
 hardware can run it: start a [discussion](https://github.com/radiofoundry/radiofoundry/discussions) or send a pull
 request. Details: [using RadioFoundry in your project](../../FORKING.md).
 
-**The web flasher or the Codeplug Editor failed. How do I report it?**
+**The desktop flasher or the Codeplug Editor failed. How do I report it?**
 
-On radiofoundry.org most errors are reported automatically: the message says so and gives a reference. Type what you
-were doing in the box under it and click **Send Details**; the developers review every report and work on the
-underlying problem. To send more, or where reporting is off or blocked, use **Report a Problem**.
-
-Click **Report a Problem** under the error message, describe what you were doing, and download the report. It's a zip
-file with the steps the page took, the errors and your browser's details. Email it to the developers, attach it to a
-GitHub issue or share it in the [community group](https://www.facebook.com/groups/radiofoundry/). If the problem is reading or writing a codeplug, tick the box that includes it: a codeplug holds your
-callsign, DMR ID and contacts, so it's left out unless you add it. Developers can also open the browser's console
-(F12): every error is printed there with its details.
+The desktop flasher shows the error and its log on screen: copy them into a GitHub issue or a message in the
+[community group](https://www.facebook.com/groups/radiofoundry/). For the Codeplug Editor, describe what you were
+doing, the error and your browser's details; if the problem is reading or writing a codeplug, include the file. A
+codeplug holds your callsign, DMR ID and contacts, so it's left out unless you add it. Developers can also open the
+browser's console (F12): every error is printed there with its details.
 
 **Writing a codeplug fails with "The radio refused to write the codeplug". What now?**
 
@@ -88,7 +84,7 @@ Edge, Opera) and builds the DMR ID database from RadioID.net
 
 **Can I use a phone?**
 
-Android, yes: Chrome on Android runs the web installer and the Codeplug Editor. Plug the radio's USB cable or the
+Android, for codeplugs: Chrome on Android runs the Codeplug Editor. Installing firmware needs a computer. Plug the radio's USB cable or the
 programming cable into the phone through a USB OTG adapter.
 
 **Do not switch to another app or let the screen time out while a radio transfer is active.** Android slows a page in the

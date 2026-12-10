@@ -37,6 +37,16 @@ FM with CTCSS/DCS, DMR voice with the radio's own codec, DMR data and text, the 
 the PPP network services and each split duplex half work on air. Open: VHF transmit and VOX."""
 release = "stable"
 
+# Chinese is part of what this radio ships: the 8 px full GB2312 face and the pinyin tables are in the image (config.mk
+# BOARD_CJK_FACE), so the 128x64 panel draws Chinese without a data-flash step.
+[ci]
+extra = [
+	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_PINYIN=y"] },
+]
+
+[release]
+make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_PINYIN=y"]
+
 # The same Baofeng serial updater as the other HR_C7000 boards, with its own ID string; the same flash map, the same codec slot and
 # the same erase of the whole application area
 [flash]

@@ -3,21 +3,26 @@
 
 # A Chinese build, from a pack
 
-A radio that shows Chinese needs three things written to it, in one order: the firmware image, the glyph bitmaps and
-the pinyin tables. A *Chinese pack* holds all three and the tool that writes them, so there is nothing to build and
-nothing to download separately.
+A radio that shows Chinese needs its firmware image, and on some radios two more files written after it: the glyph
+bitmaps and the pinyin tables in the radio's data flash. A *Chinese pack* holds all three and the tool that writes
+them, so there is nothing to build and nothing to download separately.
 
 A pack is made per radio (`rfoundry-<radio>-<version>-zh.zip`) and names the image it carries. If the name has
 `-unofficial` in it, it was built from a modified tree and the RadioFoundry project does not support it: ask whoever
 published the pack.
 
-## Why three files
+## Why three files, or one
 
-The firmware keeps the Chinese glyphs and the pinyin tables in the radio's **data flash**, not in the image. That
-flash has room for 176 KB of glyphs; the 720 KB application region does not, once the rest of the firmware is in it.
-So the image alone gives a radio that draws boxes where Chinese should be.
+On a radio whose application region has no room for the whole Chinese face, the firmware keeps the glyphs and the
+pinyin tables in the radio's **data flash**, not in the image: that flash has room for 176 KB of glyphs, the 720 KB
+application region does not once the rest of the firmware is in it. So the image alone gives a radio that draws boxes
+where Chinese should be, and `rfoundry prepare` writes all three.
 
-`rfoundry prepare` writes all three and checks them against each other first: the font carries a record of the
+A radio whose region holds the whole face carries it in the image (`BOARD_CJK_FACE` in its `config.mk`), and its pack
+is the image alone: flash it and Chinese draws. The flasher's model list, its glyph button (grey for such a radio)
+and the pack's `README.txt` say which kind a radio is.
+
+Where there are three files, `rfoundry prepare` checks them against each other first: the font carries a record of the
 character count and the glyph index's hash, the firmware reports the index it looks characters up with, and a font
 from another build is refused before anything is written. That check is the difference between correct glyphs and the
 wrong character on every line.
@@ -60,8 +65,10 @@ On Windows the radio's bootloader needs a driver the first time: see
 4. **Switch the radio on.** It starts in Chinese. If it does not, open Settings > Display > Language (设置 > 显示 > 语言)
    and pick 中文.
 
-5. **Type a Chinese name.** In a name field, each number key is the letters on it (2 = abc, 3 = def …). The bar above
-   shows the readings of the digits typed so far; the arrow keys walk them and OK takes one.
+5. **Type a Chinese name.** Press `#` until the title says PIN. Each number key is the letters on it (2 = abc,
+   3 = def …), so 64 spells ni and mi and more. The bar above shows the readings those digits spell; OK opens the one
+   on the highlight, the bar becomes its characters, and OK again writes the character you pick into the name. BACK
+   goes back to the readings, then drops a digit. The arrow keys walk the bar; past either end they turn its page.
 
 ## Characters the bitmaps do not carry
 

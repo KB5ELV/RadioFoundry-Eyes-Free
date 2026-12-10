@@ -160,6 +160,142 @@ static void test_t9(void)
 	}
 }
 
+// The bar's order: the character a speaker means comes first, as a phone offers it. Before the order table the
+// candidates came out in code point order and 你 was 64's 96th, 中 94664's 8th, 一 94's 292nd -- the owner's report
+// that the input method did not work like a phone's nine keys (2026-12-06)
+static void test_first_choice(void)
+{
+	static const struct { const char *keys; uint16_t cp; const char *what; } want[] = {
+		{ "64", 0x4F60, "你" },		// ni, against mian and min on the same keys
+		{ "94664", 0x4E2D, "中" },	// zhong, against xiong
+		{ "94", 0x4E00, "一" },		// yi
+		{ "744", 0x662F, "是" },	// shi
+		{ "33", 0x7684, "的" },		// de, against deng
+		{ "96", 0x6211, "我" },		// wo
+		{ "943", 0x8FD9, "这" },	// zhe
+		{ "82", 0x4ED6, "他" },		// ta
+		{ "426", 0x597D, "好" },	// hao
+		{ "3426", 0x7535, "电" },	// dian
+	};
+	uint16_t out[8], next;
+
+	for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
+		uint8_t digits[PINYIN_LETTERS_MAX];
+		uint8_t n = (uint8_t)strlen(want[i].keys);
+		for (uint8_t k = 0; k < n; k++)
+			digits[k] = (uint8_t)(want[i].keys[k] - '0');
+		uint16_t got = pinyin_candidates_t9(digits, n, 0, out, 8, &next);
+		if (got == 0 || out[0] != want[i].cp) {
+			failures++;
+			printf("FAIL %s: %s should be the first choice of %s, got U+%04X\n", __FILE__,
+			       want[i].what, want[i].keys, got ? out[0] : 0);
+		}
+		checks++;
+	}
+
+	// A reading exactly as long as the run comes before a longer one on the same keys: every ni character is there
+	// before mian's (面 is a common character too, but the run only begins its reading). Walking the whole list, the
+	// last ni comes before the first mian
+	{
+		static const uint8_t ni[2] = { 6, 4 };
+		uint16_t total = 0, page = 0, last_ni = 0, first_mian = 0;
+		bool seen_mian = false, seen_ni = false;
+		do {
+			uint16_t got = pinyin_candidates_t9(ni, 2, page, out, 8, &next);
+			for (uint16_t k = 0; k < got; k++) {
+				if (out[k] == 0x9762) {		// 面 (mian)
+					if (!first_mian)
+						first_mian = (uint16_t)(total + k + 1);
+					seen_mian = true;
+				}
+				if (out[k] == 0x4F60) {		// 你 (ni)
+					last_ni = (uint16_t)(total + k + 1);
+					seen_ni = true;
+				}
+			}
+			total = (uint16_t)(total + got);
+			page = next;
+		} while (next != 0 && total < 6000);
+		CHECK(seen_ni);
+		CHECK(seen_mian);
+		CHECK(last_ni < first_mian);
+	}
+}
+
+// The bar's two levels: a digit run's readings, then the characters of the one picked. A run spells several readings
+// (7464 is ping and qing), and a page of mixed characters from all of them made the user page through characters the
+// reading they meant did not have.
+static void test_readings(void)
+{
+	uint16_t out[8], next;
+	char text[PINYIN_SYLLABLE_BYTES];
+	static const uint8_t ping[4] = { 7, 4, 6, 4 };	// ping and qing
+	static const uint8_t ni[2] = { 6, 4 };		// ni, and the readings it only begins (mian, min ...)
+
+	// 7464's readings, the ones the run spells first: qing and ping, from the list the bar is built from (情 is in
+	// more Chinese text than 平, so its reading comes first)
+	uint16_t n = pinyin_readings_t9(ping, 4, 0, out, 6, &next);
+	CHECK(n >= 2);
+	bool has_ping = false, has_qing = false;
+	for (uint16_t i = 0; i < n; i++) {
+		pinyin_syllable_text(out[i], text);
+		has_ping = has_ping || strcmp(text, "ping") == 0;
+		has_qing = has_qing || strcmp(text, "qing") == 0;
+	}
+	CHECK(has_ping);
+	CHECK(has_qing);
+	pinyin_syllable_text(out[0], text);
+	CHECK(strcmp(text, "qing") == 0);	// the most used first: qing, then ping
+
+	// 64's first reading is ni itself, and the page after it holds the longer ones
+	n = pinyin_readings_t9(ni, 2, 0, out, 8, &next);
+	CHECK(n > 0);
+	pinyin_syllable_text(out[0], text);
+	CHECK(strcmp(text, "ni") == 0);
+
+	// One reading's characters, most used first: ni's own page starts at 你
+	uint16_t syl = out[0];
+	uint16_t got = pinyin_candidates_reading(syl, 0, out, 8, &next);
+	CHECK(got > 0);
+	CHECK(out[0] == 0x4F60);		// 你
+	CHECK(got == 8 && next != 0);		// more than a page of ni characters
+
+	// Paging a reading: the second page holds none of the first
+	{
+		uint16_t a[8], b[8], nx;
+		uint16_t na = pinyin_candidates_reading(syl, 0, a, 8, &nx);
+		uint16_t nb = pinyin_candidates_reading(syl, nx, b, 8, &next);
+		CHECK(na == 8 && nb > 0);
+		bool repeated = false;
+		for (uint16_t i = 0; i < nb; i++)
+			for (uint16_t k = 0; k < na; k++)
+				repeated = repeated || b[i] == a[k];
+		CHECK(!repeated);
+	}
+
+	// A reading past the table has no characters, and an empty one has no text
+	CHECK(pinyin_candidates_reading(pinyin_syllable_count, 0, out, 8, &next) == 0);
+	pinyin_syllable_text(pinyin_syllable_count, text);
+	CHECK(text[0] == '\0');
+
+	// Reading one page's worth of a run and then the next never repeats a character: the flattened walk keeps its
+	// place across readings (64 reaches ni, then the readings it begins)
+	{
+		uint16_t a[8], b[8], total = 0, page = 0;
+		bool repeats = false, seen_0 = false;
+		got = pinyin_candidates_t9(ni, 2, 0, a, 8, &next);
+		got = pinyin_candidates_t9(ni, 2, next, b, 8, &page);
+		for (uint16_t i = 0; i < got; i++) {
+			seen_0 = false;
+			for (uint16_t k = 0; k < 8; k++)
+				seen_0 = seen_0 || b[i] == a[k];
+			repeats = repeats || seen_0;
+		}
+		(void)total;
+		CHECK(!repeats);
+	}
+}
+
 int main(void)
 {
 	test_tables();
@@ -167,6 +303,8 @@ int main(void)
 	test_pages();
 	test_utf8();
 	test_t9();
+	test_first_choice();
+	test_readings();
 	if (failures == 0)
 		printf("# pinyinTest: %d checks, PASSED\n", checks);
 	else

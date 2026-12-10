@@ -533,11 +533,16 @@ class Site:
 		ctx = {"flagship_id": flagship["id"], "flagship_name": flagship["name"],
 		       "cards": "".join(self.radio_card(lang, b) for b in self.boards),
 		       "dev_rows": self.dev_rows(lang), "request_card": self.request_card(lang), "variants": self.variant_cards(lang),
-		       "radio_count": str(len(self.boards)), "feature_count": str(len(self.features))}
+		       "radio_count": str(len(self.boards)), "feature_count": str(len(self.features)),
+		       "flasher_url": self.repo_url + "/releases/latest",
+		       # a language with its own rendered panels (static/img/screens/<lang>/) shows those; the screens' file
+		       # names stay shared, so a screen the localized set lacks falls back through shots.url
+		       "screens_root": ("static/img/screens/%s" % lang
+					if os.path.isdir(repo.path("site", "static", "img", "screens", lang)) else "static/img/screens")}
 		content = self.tpl.render("home", ctx, lang)
 		# the carousel's screens, all one height (site.css --shot-h)
 		shot_h = shots.css_px(".carousel", "--shot-h")
-		for g in set(re.findall(r'<figure class="carousel-slide"><img src="[^"]*static/img/screens/([^/"]+)/', content)):
+		for g in set(re.findall(r'<figure class="carousel-slide"><img src="[^"]*static/img/screens/(?:zh/)?([^/"]+)/', content)):
 			w, h = shots.size(g)
 			self.shots.use(g, w * shot_h / h)
 		# the drawings with the boot screen: the flagship's own in the hero, every one (looks too) on a card
@@ -619,8 +624,8 @@ class Site:
 			items.append('<figure class="shot"><button type="button" class="shot-show" title="%s" data-src="{{root}}%s">'
 				     '<img src="{{root}}%s" alt="%s" width="%d" height="%d" loading="lazy"></button><figcaption>%s'
 				     '</figcaption></figure>'
-				     % (html.escape(self.t(lang, "radio.show_on_radio")), shots.url(b["gallery"], n),
-					shots.url(b["gallery"], n), html.escape(cap), 2 * sw, 2 * sh, html.escape(cap)))
+				     % (html.escape(self.t(lang, "radio.show_on_radio")), shots.url(b["gallery"], n, lang),
+					shots.url(b["gallery"], n, lang), html.escape(cap), 2 * sw, 2 * sh, html.escape(cap)))
 			if len(items) == 6:
 				break
 		shot_list = ['<div class="shots">%s</div>' % "".join(items)] if items else []
@@ -639,7 +644,7 @@ class Site:
 		if display:
 			screen_img = ('<img class="device-screen" id="device-screen" src="{{root}}%s" alt="" '
 				      'style="left:%g%%;top:%g%%;width:%g%%;height:%g%%">'
-				      % (shots.url(b["gallery"], "boot"), pct["left"], pct["top"], pct["width"], pct["height"]))
+				      % (shots.url(b["gallery"], "boot", lang), pct["left"], pct["top"], pct["width"], pct["height"]))
 			image_note = '<figcaption class="muted small">%s</figcaption>' % html.escape(self.t(lang, "radio.image_note"))
 			screens_section = ('<section class="wrap section" id="screens">\n\t<h2>%s</h2>\n\t%s\n</section>\n'
 					   % (html.escape(self.t(lang, "radio.screens_title")), "".join(shot_list)))
@@ -688,7 +693,7 @@ class Site:
 					cap = html.escape(self.screen_caption(lang, n))
 					items.append('<figure class="gshot%s"><img src="{{root}}%s" alt="%s" width="%d" height="%d" '
 						     'loading="lazy"><figcaption>%s</figcaption></figure>'
-						     % (" gshot-variant" if "__" in n else "", shots.url(b["gallery"], n), cap, scale * sw,
+						     % (" gshot-variant" if "__" in n else "", shots.url(b["gallery"], n, lang), cap, scale * sw,
 							scale * sh, cap))
 				if items:
 					groups.append('<h3>%s</h3><div class="gshots">%s</div>'
@@ -749,19 +754,11 @@ class Site:
 			  self.tpl.render("features", ctx, lang), "features", nav="features")
 
 	def flash_page(self, lang):
-		# the radio's picture with its screen laid over it (static/js/flasher/radiotop.js)
-		for b in self.boards:
-			self.drawn(b, b["frame_geometry"], shots.css_px(".rt-pic", "max-width"))
-		# the beta notice's text is in the page itself (beta_notice.html), not needed by the scripts
-		subset = {k: v for k, v in self.i18n.subset(lang, ("flash.", "state.", "status.", "variant.", "group.", "feature.", "report.", "editor.qdmr.note.")).items()
-			  if not k.startswith("flash.beta.")}
-		strings = json.dumps(subset, ensure_ascii=False).replace("</", "<\\/")
-		scripts = ('<script type="application/json" id="i18n">%s</script>'
-			   '<script type="module" src="{{root}}static/js/flasher/app.js?v=%s"></script>' % (strings, self.asset_version))
-		# the beta notice, opened once per browser session (static/js/flasher/beta.js)
-		beta = self.tpl.partial("beta_notice", {"repo": self.repo_url, "community": COMMUNITY_URL, "home": "{{home}}"}, lang)	# page() fills in home
-		self.page(lang, "flash/index.html", self.t(lang, "flash.title"), self.tpl.render("flash", {"beta": beta}, lang),
-			  "flash", scripts=scripts, nav="flash", footer=self.tpl.partial("flash_log", {"errors": self.errors_paragraph(lang)}, lang))
+		# This page hands the radio owner the desktop flasher: the browser installer was removed, so nothing here
+		# reaches for WebUSB, the flasher's scripts or its report log. The release page carries both builds.
+		self.page(lang, "flash/index.html", self.t(lang, "flash.title"),
+			  self.tpl.render("flash", {"flasher_url": self.repo_url + "/releases/latest"}, lang),
+			  "flash", nav="flash")
 
 	def tools_page(self, lang):
 		strings = json.dumps(self.i18n.subset(lang, ("tools.", "flash.convert.")),

@@ -108,6 +108,12 @@ static struct {
 	uint8_t term_lc[DMR_LC_BYTES];	// the LC of the last call a terminator ended, and when
 	uint32_t term_ms;
 	bool term_seen;
+	// The call the user stopped (dmr_call_rx_stop): its LC, until its terminator, another LC, or the window runs out.
+	// Refused in rx_lc so neither a header nor a late entry plays it again (the same-LC guard only holds while a call
+	// is open, and a stop closes it)
+	uint8_t stop_lc[DMR_LC_BYTES];
+	uint32_t stop_seen_ms;
+	bool stop_seen;
 	dmr_ta_t ta;
 	// late entry
 	bool le_active;
@@ -623,6 +629,18 @@ static void rx_lc(const uint8_t lc[DMR_LC_BYTES], const dmr_burst_t *b, bool lat
 		return;
 	if (s.rx != RXC_NONE && memcmp(lc, s.call_lc, DMR_LC_BYTES) == 0)
 		return;
+	// The call the user stopped: the rest of that over is not taken again, by its header or by a late entry. The
+	// window is the over's length, and its own terminator, a different LC or the timeout frees the LC for a new call
+	if (s.stop_seen) {
+		if (elapsed(now, s.stop_seen_ms, true, DMR_CALL_STOP_MS)) {
+			s.stop_seen = false;
+		} else if (memcmp(lc, s.stop_lc, DMR_LC_BYTES) == 0) {
+			stats.rx_stop_dropped++;
+			return;
+		} else {
+			s.stop_seen = false;	// another call: the stopped one is over
+		}
+	}
 	dmr_lc_unpack(lc, &l);
 
 	bool continuing = s.rx != RXC_NONE;
@@ -1204,6 +1222,13 @@ static void rx_burst(const dmr_burst_t *b, uint32_t now, uint32_t slot)
 		}
 		break;
 	case DMR_BURST_TERMINATOR_LC:
+		// A stopped call's terminator ends the stop latch too, with no call open (s.rx == RXC_NONE): the talker's
+		// next over is a new call and plays
+		if (s.rx == RXC_NONE && s.stop_seen && rx_header_lc(b, DMR_RS_MASK_TERMINATOR, lc) &&
+		    memcmp(lc, s.stop_lc, DMR_LC_BYTES) == 0) {
+			s.stop_seen = false;
+			break;
+		}
 		if (s.rx != RXC_NONE && rx_header_lc(b, DMR_RS_MASK_TERMINATOR, lc)) {
 			dmr_lc_t l;
 
@@ -2135,6 +2160,7 @@ void dmr_call_configure(const dmr_call_config_t *cfg)
 			s.tx = s.ptt ? TX_DENIED : TX_NONE;
 		rx_end(s.now);
 		s.rpt_seen = s.rpt_bursts = false;
+		s.stop_seen = false;	// a stop is for the channel it was made on
 	}
 	s.cfg = *cfg;
 	if (s.cfg.ts != 2)
@@ -2213,6 +2239,23 @@ void dmr_call_reply_cancel(void)
 {
 	s.reply_set = false;
 	s.dirty = true;
+}
+
+// The user stops the call being played (BACK on Home, a monitor key let go): the rest of this over is silent. The
+// call ends the way any does for the books (its caller stays the last heard), but no reply window opens: a call the
+// user cut off is not one to answer. Its LC is latched (stop_lc) so the next burst does not start it again; the latch
+// ends with its terminator, another call's LC, or DMR_CALL_STOP_MS
+void dmr_call_rx_stop(void)
+{
+	if (s.rx != RXC_PLAY) {
+		return;	// nothing plays: a call heard as not ours already is
+	}
+	memcpy(s.stop_lc, s.call_lc, DMR_LC_BYTES);
+	s.stop_seen_ms = s.now;
+	s.stop_seen = true;
+	rx_end(s.now);		// the sink, the last heard, the fade books
+	s.reply_set = false;	// no reply window for a call cut off: it is not one to answer
+	stats.rx_end_stop++;
 }
 
 // Data or CSBK bursts heard lately on our slot: RX in the view, though no call is running (they don't set s.rx)

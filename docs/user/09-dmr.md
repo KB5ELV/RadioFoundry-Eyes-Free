@@ -261,16 +261,24 @@ call at a time, the first it hears, until that call ends. The call screen shows 
 when it differs from the channel's ("TS2 CC7"). To talk to them, set the channel to that timeslot and color code
 (**\***, **2** and **\***, **3**).
 
-- Press **Monitor** on a DMR channel (a short press; it acts when you let go). The radio shows "Digital monitor on" and
-  the chips show "DMon". Press it again to turn it off. On an FM channel the same key opens the squelch while you hold it.
-- Or **\***, **5**.
+- Hold **Monitor** on a DMR channel. While you hold it the status bar says "MON" and the chips show "DMon", and you
+  hear every talkgroup on the frequency; let go and you are back to the channel's own talkgroup. On an FM channel the
+  same key opens the squelch while you hold it.
+- To keep it on without holding the key, press **\***, **5** (it says "Digital monitor on", and the status bar keeps
+  "MON" until you turn it off).
 - Or a key set to **Monitor toggle** in [Settings > Keys](17-settings.md), which does what **\***, **5** does.
+- Settings > Talk & listen > **Monitor on a new DMR channel** turns it on by itself each time you select a DMR channel.
+  The same page's **Digital monitor now** row shows whether it is on right now.
 
-Digital monitor stays on until you turn it off, change the channel or the mode, or press **Back** on Home. A
-[scan](12-scan.md) started with it on keeps it on at every channel. While it
+Turned on with **\***, **5**, digital monitor stays on until you turn it off, change the channel or the mode, or press
+**Back** on Home. A [scan](12-scan.md) started with it on keeps it on at every channel. While it
 is on, the reply window lets you answer any call you heard with **PTT**. **PTT** always sends on the channel's
 timeslot and color code, so a call heard on another one doesn't hear the reply. While digital monitor plays a call on
 the other timeslot, the channel counts as busy.
+
+**Back** on Home stops the call being played ("Call stopped"): it goes silent at once and the rest of that
+transmission is not played either, so a talkgroup you do not want to hear cannot start again until the speaker's next
+over.
 
 On a [Tier III trunked channel](#setting-one-up) digital monitor follows calls on every talkgroup of the system, not
 only the channel's RX group list. It still plays only the system's calls, on their own timeslot. While it plays one,

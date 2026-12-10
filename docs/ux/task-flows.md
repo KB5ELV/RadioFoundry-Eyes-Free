@@ -276,8 +276,9 @@ In the VFO: `QUICK`, `4` ("Mode") switches the VFO FM / DMR on its frequency, ke
 
 ## 19. Monitor and hear all
 
-- `MONITOR`. FM: hold it, the squelch opens. DMR: press it, digital monitor (hear all: all TGs on this frequency and timeslot) goes on; press again for off (#19).
-- Latched from quick settings: `QUICK`, `5`. Home shows "DMon" (DMR) or "Mon" (FM) until turned off or the channel changes.
+- `MONITOR`. FM: hold it, the squelch opens. DMR: hold it, digital monitor (hear all: all TGs on this frequency and timeslot) is on while the key is down, and letting go ends the call it was letting through.
+- Latched from quick settings: `QUICK`, `5`. Home shows "DMon" (DMR) or "Mon" (FM) until turned off or the channel changes; the strip says MON either way, held or latched.
+- `BACK` on Home stops the call being played: silent at once, and the rest of that over is not played either.
 - While hear all is on, every call shows its TG; the reply window lets you answer on it with `PTT`.
 
 | | K | M | V | F | Budget |

@@ -4,7 +4,7 @@
 
 如何在电台上安装并使用 RadioFoundry。各章描述 RadioFoundry 在每款电台上的行为。[电台参考](23-radios.md) 列出各机型之间的差异：按键、功率档位、电池、电源开关和显示屏，以及每款电台已经验证过的项目。每个发行版还附带由这些文件生成的 PDF 手册（`tools/build_manual.sh`，按文件名顺序）。
 
-从网站 [radiofoundry.org](https://radiofoundry.org) 开始：**网页安装器**可以安装、更新、备份和恢复电台，**电台频率编辑器**可以编辑信道、区域和联系人。两者都在 Chromium 浏览器中运行。下文各章把命令行工具作为替代方式。
+从发布页的**桌面烧录器**开始：它可以安装和更新电台。项目网站的**电台频率编辑器**可以编辑信道、区域和联系人，在 Chromium 浏览器中运行。下文各章把命令行工具作为替代方式。
 
 <img src="../ux/screens/160x120i5/home_dmr.png" width="200" alt="DMR 信道上的主屏幕">
 <img src="../ux/screens/160x120i5/quick_dmr.png" width="200" alt="快速设置">
@@ -15,7 +15,7 @@
 ### 入门
 
 1. [简介](01-introduction.md)：RadioFoundry 是什么、项目状态、约定
-2. [安装](02-installing.md)：先讲网页安装器，再讲进阶的 rfoundry 命令行；更新、备份、回退
+2. [安装](02-installing.md)：先讲桌面烧录器，再讲进阶的 rfoundry 命令行；更新、回退
 3. [首次启动](03-first-boot.md)：内置信道、最初的几项检查
 4. [为电台编程](04-programming.md)：电台频率编辑器、qdmr、RadioID 联系人
 
@@ -45,7 +45,7 @@
 
 ### 从原厂固件迁移
 
-这些章节适用于仍运行厂商固件、且电台频率值得保留的电台。一个程序即可安装 RadioFoundry 并迁移电台频率。没有对应章节时，用网页安装器安装，并在电台频率编辑器中打开它的备份（[安装](02-installing.md#install-with-the-web-installer)）。
+这些章节适用于仍运行厂商固件、且电台频率值得保留的电台。一个程序即可安装 RadioFoundry 并迁移电台频率。没有对应章节时，先用厂商 CPS 或 qdmr 保存电台频率备份，用桌面烧录器安装，再在电台频率编辑器中打开备份（[安装](02-installing.md#install-with-the-desktop-flasher)）。
 
 [电台参考](23-radios.md) 会从各电台的“安装”一节链接到对应章节。
 

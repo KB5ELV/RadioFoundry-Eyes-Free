@@ -368,6 +368,13 @@ spaces when none is set (Rem4 too). To a named station or group, CM group and th
 a call to everyone without a radio ID went as CM group to `ALL`: the standard allows it, but no Yaesu radio sends it
 (each has a radio ID), and a Yaesu FTM-510DE showed no caller for it, with the source callsign in its usual place.
 
+The source callsign (CSD1's second half, and CSD2's uplink) is, in order: the codeplug's radio-wide Fusion record
+(what a CPS writes, and what Settings > My radio > DMR ID and name > Fusion callsign writes on the radio through
+`ysf_station_set_call`), else the radio name. Only the characters a callsign field keeps reach the air: a name with
+none of them (a Chinese name, a slogan) leaves the field blank, and PTT is refused rather than putting spaces where a
+caller belongs. The mode reads it when it starts (`station_load`), and the identity row restarts the mode after a
+write, so the next over carries the callsign just typed.
+
 ### 3.6 Receive
 
 | State | Leaves on |
@@ -611,8 +618,8 @@ to a few seconds later:
 
 | Item | Rule |
 |---|---|
-| Where | Tools > Rooms (`ui_rooms.c`; tool 9, `CONFIG_YSF_WX`). Off a Fusion channel the commands are refused and the screen says so |
-| The page | Refresh (asks the status), Node ID, Node, Node name, Room ID, Room (the room the node is in), Connect (the room ID typed with the digits while this row is focused; OK connects), Disconnect, Room list, Search |
+| Where | Tools > YSF Rooms (`ui_rooms.c`; the last tool, past the numbers 1-9, `CONFIG_YSF_WX`), and the Room tile (quick tile 6 on a Fusion channel) opens the same page. Off a Fusion channel the tool is dimmed and the commands are refused |
+| The page | Talk to (the destination this radio calls, which the Room tile shows), Refresh (asks the status), Node ID, Node, Node name, Room ID, Room (the room the node is in), Connect (the room ID typed with the digits while this row is focused; OK connects), Disconnect, Room list, Search |
 | The list | OK on a room joins it. Its rows are the node's page of rooms: name, ID and users, the first 8 of a page (no panel shows more at once; `YSF_WX_ROOMS`). BACK goes back to the node's page |
 | Waiting | Until the node answers what was asked: "Waiting..."; a command unanswered after `RADIO_YSF_WX_WAIT_MS` (8 s) is dropped and the rows show the last reply |
 | State | The parser (`ysf_wx_rx_t`) holds the node's last reply, the room list included, and `radio_ysf_wx()` hands out that one copy: the screens read it rather than copy it, since `radio_view_t` is copied four times in the image (the radio task's, the UI's, the storage service's and dual watch's). The view keeps only `wx_asked` / `wx_pending` |

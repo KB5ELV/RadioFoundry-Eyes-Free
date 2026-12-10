@@ -828,6 +828,32 @@ static void test_refusals(void)
 	voc_present = true;
 }
 
+// Our callsign, which the identity row on the radio sets: the codeplug's Fusion record over the radio name, and the
+// record writable there (ysf_station_set_call). A radio whose record is blank sends the radio name; one that wrote a
+// callsign sends that; clearing it goes back to the name. The name is what an owner sets when the CPS wrote no record,
+// so a name made of callsign characters has to reach the air
+static void test_station_call(void)
+{
+	channel(0, 0, NULL);			// no record: the radio name stands in
+	CHECK(codeplug_set_radio_name("M0ABC"), "radio name");
+	radio_ysf_init(&audio);
+	CHECK(radio_ysf_start(5, &ch, 0), "start");
+	radio_ysf_view_t v;
+	radio_ysf_view(&v);
+	CHECK(strcmp(v.tx_src, "M0ABC") == 0, "the radio name as the callsign: '%s'", v.tx_src);
+	radio_ysf_stop();
+	CHECK(ysf_station_set_call("g4xyz"), "write the record");
+	CHECK(radio_ysf_start(5, &ch, 0), "start");
+	radio_ysf_view(&v);
+	CHECK(strcmp(v.tx_src, "G4XYZ") == 0, "the record's callsign over the name: '%s'", v.tx_src);
+	radio_ysf_stop();
+	CHECK(ysf_station_set_call(""), "clear the record");
+	CHECK(radio_ysf_start(5, &ch, 0), "start");
+	radio_ysf_view(&v);
+	CHECK(strcmp(v.tx_src, "M0ABC") == 0, "cleared: the name again: '%s'", v.tx_src);
+	radio_ysf_stop();
+}
+
 // After PTT release the board's interrupt stops asking for halves (nothing of the route is measured on a radio yet):
 // the transmission still ends within the drain bound and the pull is stopped, so the core unkeys rather than holding
 // a dead carrier until the time-out. Held PTT stays the core's to time out
@@ -1248,6 +1274,7 @@ int main(void)
 	test_transmit_whole_terminator();
 	test_settings_cal();
 	test_refusals();
+	test_station_call();
 	test_stalled_route();
 	test_stop_mid_tx();
 	test_no_area();

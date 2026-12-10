@@ -60,6 +60,10 @@ DMR needs your DMR ID. Without one, the radio refuses to transmit on DMR channel
 **Settings > My radio > DMR ID and name** shows the ID the radio has, and sets one on the radio: it is written into
 the codeplug.
 
+Fusion (C4FM) needs a callsign. The same screen has **Fusion callsign**, which shows the callsign the next C4FM over
+will carry and sets it: until one is set the radio sends the radio name, and if that holds no callsign either (a
+Chinese name, say), it refuses to transmit on a Fusion channel. A Yaesu radio shows that callsign as the caller.
+
 ## Checks after installing
 
 1. **Settings > My radio > About** (also under **Advanced**) shows "RadioFoundry" with the version you flashed and the radio model. Below

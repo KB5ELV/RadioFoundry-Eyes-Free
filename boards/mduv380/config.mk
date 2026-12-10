@@ -14,9 +14,9 @@ CONFIG_DISPLAY_INSET_LEFT ?= 2
 CONFIG_APRS_IGATE ?= n
 # The maximal configuration builds the hotspot rather than Voice FR, the two wanting the same RAM (below): a CONFIG_VARS
 # entry because VW is on by default, and MAXIMAL_SKIP alone stops only a switch the maximal build would turn on
-# Wires-X rooms (CONFIG_YSF_WX, 0.7 KB of RAM) is off there too, for the same reason: the app region's RAM has no room
-# beside every switch at once
-MAXIMAL_VARS := LTO=1 CONFIG_YSF_VW=n CONFIG_YSF_WX=n
+# Wires-X rooms stay on in the maximal build: they are on by default here and their 0.7 KB fits beside the hotspot
+# (VW is what goes, and it is the larger of the two)
+MAXIMAL_VARS := LTO=1 CONFIG_YSF_VW=n
 # Left out of tools/ci.sh's maximal configuration: PPP stands in for the USB network adapter on UART-only radios
 # (docs/spec/ppp.md), and this one has the adapter; the APRS iGate is off by default (above); French, off by default,
 # so that the maximal build keeps satellite tracking and still fits the app region; Chinese too, whose code point index
@@ -48,23 +48,35 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # (tools/cjkfont.py --gb2312) any name a user types draws, and with CONFIG_PINYIN a Chinese name is entered on the
 # radio. Those two tables do not fit the app region (176 KB of glyphs and 32 KB of pinyin tables), so that build keeps
 # them in the data flash at 0xF40000 and 0xF6C000 (below) and `rfoundry font` writes them there. Off by default like
-# Chinese on every radio: the `chinese` CI extra builds it, and a radio without the blob burned in draws boxes
+# Chinese on every radio: the `chinese` CI extra builds it, and a radio without the blob burned in draws boxes.
+# BOARD_CJK_FONT_IN_FLASH: a Chinese build of this radio always reads the full GB2312 face from the data flash, never
+# the in-image subset the catalogs alone cover (config/features.mk)
+BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
+# Pinyin input for a Chinese build (owner, 2026-12-03): its tables are 32 KB and go in the data flash row
+# after the glyph bitmaps (board.toml [flash.stub] pinyin), so the application region pays only the search
+# code. Both follow CONFIG_LANG_ZH: an English build carries neither the face nor the tables
+CONFIG_PINYIN ?= $(CONFIG_LANG_ZH)
+CONFIG_PINYIN_IN_FLASH ?= $(CONFIG_PINYIN)
 BOARD_NOT_WRITTEN += DSTAR	# GMSK, and this board has no flat FM transmit tap (docs/spec/dstar-modem.md 1.1)
 # Voice FR is not a flat-tap feature: it is a codec (core/mbe) on the same C4FM route DN takes, which this board runs.
-# It is on by default here. What it costs is RAM: 4,288 B measured, and this radio has room for exactly one of VW and the
+# It was on by default; off now (owner, 2026-12-03: "YSF_VW 先关了"), because its 3,964 B of RAM are what pinyin needs
+# in the release build. What it costs is RAM: 4,288 B measured, and this radio has room for exactly one of VW and the
 # hotspot, so the hotspot is the choice instead (below). A platform whose vocoder lends the codec's state block
 # (HAL_VOCODER_LEND_BYTES) spends a few hundred bytes instead (296 B where the vocoder lends); this one lends nothing, so
-# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). 130,960 B of 131,068 with VW on and the hotspot
-# off: 108 B free, which is why nothing else may be added to this build (measured 27 Nov 2026)
-CONFIG_YSF_VW ?= $(CONFIG_YSF)
+# radio_ysf_vw keeps its 3,964 B here (radio_ysf.h RADIO_YSF_VW_IN_AREA). A custom build can still turn it on:
+# CONFIG_YSF_VW=y with CONFIG_HOTSPOT=n
+CONFIG_YSF_VW ?= n
+BOARD_DEFAULT_OFF += YSF_VW	# works; off by default for the RAM pinyin and the rooms take
 
-# Wires-X rooms: the status, connect and room list commands to the node a Fusion channel hears (docs/spec/ysf-modem.md 6).
-# Off by default on this radio: the RAM this build has is spoken for (108 B free with Voice FR on, above), and the rooms'
-# reply parsers want 0.8 KB. On where the radio has the room; here it is a custom build's choice, and turning Voice FR
-# off (CONFIG_YSF_VW=n) frees enough for it on this radio
+# Wires-X rooms: the status, connect, disconnect, room list and search commands to the node a Fusion channel hears
+# (docs/spec/ysf-modem.md 6, docs/user/14b-fusion.md). It shares the RAM with satellite tracking, which this board
+# has by default (its G models are bought for it): the parser wants 0.7 KB and the default build is 380 B over with
+# both (measured 2026-12-03: RAM 131,448 of 131,068). So it is NOT on by default: the Chinese image this radio ships
+# is built with CONFIG_SATELLITE_TLE=n (board.toml [release] make), where it fits with 6.6 KB to spare, and that
+# build turns the rooms on. A default (English, satellite on) build leaves them out, and CONFIG_YSF_WX=y there is
+# the caller's to ask for.
 CONFIG_YSF_WX ?= n
-BOARD_DEFAULT_OFF += YSF_WX	# works, and needs 0.8 KB of RAM this build gives to Voice FR
 
 # The hotspot and Voice FR take the same RAM, and this board has them for one: its buffers are 2,496 B, VW's codec state
 # 4,288 B, and the build has 1,900 B left with neither. A handheld is more often on the air than acting as a modem, so

@@ -424,7 +424,12 @@ frequency, not amateur, no AFSK), the position and its source, the next beacon a
 position now, Send mode (Off, PTT, Auto), Frequency (region: N America 144.390, Europe 144.800, Australia 145.175, New Zealand
 144.575, Japan 144.660, China 144.640, Custom), Power (As channel, then each of the board's levels), Path (the
 digipeater path of RF packets: None, WIDE1-1, WIDE1-1,WIDE2-1, WIDE2-1, WIDE2-2; OK steps to the next and WIDE2-2
-wraps to None), Interval (Off, 1, 2, 5, 10, 30 min), SmartBeaconing, Send via (AFSK, DMR, Both), KISS on USB, Stations
+wraps to None), Interval (1, 2, 5, 10, 15, 30 min; OK steps up and 30 wraps to 1, hold steps back). The rate
+rows are Auto's and only Auto edits them: Off is the Send mode row's, and the interval never steps to 0, because
+0 with after-PTT on and SmartBeaconing off is exactly the PTT shape: stepping there changed the mode, dimmed the
+row and reset the rate to 10 min on the way back to Auto, so 1, 2 and 5 min could not be selected at all. Auto
+sets SmartBeaconing on when it is entered, so its rows always count from a rate. Next row: SmartBeaconing, Send
+via (AFSK, DMR, Both), KISS on USB, Stations
 heard (RX builds: the list, most recent first, dimmed when heard through a digipeater; a station with a position shows
 its distance and compass point from ours, `position_now` as DMR GPS Info uses it, "14.5 km NE" by `sb_range`,
 left out first when the row is too narrow, and nothing without a position on either side; that row's age is the
@@ -487,11 +492,15 @@ doesn't ring. `ui_app_tick` polls `pos_serial` next to the unread count, and on 
 `ui_draw_position_popup` takes the whole panel for those seconds, clearing it over the screen beneath, and
 `ui_app_tick` clears the state when its time is up. The layout, top to bottom: a strip with the source and the
 callsign, the callsign large, the source again, the distance (`sb_range_short`, no compass point), the way as a
-translated word and its bearing (`sb_compass_word` + the degrees), then the two coordinates (`sb_coord`, a hemisphere
-letter after each). On a panel 160 px wide and up a compass rose sits at the right of the middle block (rim, half ring,
-the four cardinal ticks, "N", and a needle toward the bearing), its radius from the height left and capped at a third
-of the panel. On a 128 px panel there is no rose and no second callsign line (the strip has it), the distance and the
-way drop a size, and both coordinates share one line at four decimals: 64 rows leave no more.
+translated word and its bearing (`sb_compass_word` + the degrees), then the two coordinates. On a panel whose visible
+width is 150 px and up (the 160 px class, its insets included) a compass rose sits at the right of the middle block
+(rim, half ring, the four cardinal ticks, "N", and a needle toward the bearing), its radius from the height left and
+capped at a third of the panel. A translated compass word longer than the column beside the rose (`Northeast`) drops
+to the small size rather than running under the rim. The coordinates use `sb_coord` (a hemisphere letter after each)
+on two lines when the rows left allow it, else one line at four decimals (`sb_degrees`) in the column clear of the
+rim, dropping to the tiny size when the small one is a few pixels too wide. On a 128 px panel there is no rose and no
+second callsign line (the strip has it), the distance and the way drop a size, and both coordinates share one line at
+four decimals: 64 rows leave no more.
 
 **The source is the mode it came from**: `APRS` for a packet on RF, `DMR` for a caller's GPS Info — a position panel
 that said APRS on a DMR channel named a frequency the radio was not on. Both are the same panel otherwise, and

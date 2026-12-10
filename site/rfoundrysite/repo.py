@@ -34,11 +34,14 @@ def git(*args, default=""):
 		return default
 
 
-def make(board, target, variant=None):
-	"""Output of a make query target (print-config, print-unsupported, ...) for a board and variant."""
+def make(board, target, variant=None, words=()):
+	"""Output of a make query target (print-config, print-unsupported, ...) for a board and variant. words: extra
+	make assignments (a board's [release] make), so a query can ask what the released image is built with rather than
+	what the plain default would be."""
 	cmd = ["make", "-s", "--no-print-directory", "BOARD=" + board, target]
 	if variant:
 		cmd.insert(3, "VARIANT=" + variant)
+	cmd[4:4] = list(words)
 	r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
 	if r.returncode:
 		raise SourceError("make %s for %s%s failed: %s" % (target, board, " " + variant if variant else "",
@@ -247,9 +250,15 @@ def boards(feature_names, variant_ids):
 		r["not_written_reasons"] = r["not_written"]
 		r["not_written"] = list(r["not_written"])
 		r["required"] = make(bid, "print-required").split()
+		# The words the board's released image is built with ([release] make): the page shows what a visitor gets by
+		# flashing the release, which is the only build this fork publishes. A switch the release turns on (Chinese, its
+		# face, pinyin) is "on" there even where the plain default has it off.
+		rel_words = tuple(r.get("release_make") or ())
 		r["config"] = {}
 		for v in variant_ids:
-			cfg = dict(l.split("=", 1) for l in make(bid, "print-config", None if v == "full" else v).split())
+			# a variant is a named configuration, so its own words are the query; the default image is the release's
+			words = () if v != "full" else rel_words
+			cfg = dict(l.split("=", 1) for l in make(bid, "print-config", None if v == "full" else v, words).split())
 			unknown = set(cfg) - set(feature_names)
 			if unknown:
 				raise SourceError("make print-config for %s lists unknown switches %s" % (bid, sorted(unknown)))

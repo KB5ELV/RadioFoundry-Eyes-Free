@@ -364,7 +364,7 @@ msgctxt "LOCK_HINT_HOLD_BACK"
 msgid "{Keys locked: hold Back to unlock|Locked: hold Back to unlock}"
 msgstr "{按键已锁：长按返回解锁|已锁：长按返回解锁}"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_rooms.c
 msgctxt "CHAN_TOAST_VFO_SAVES_ITSELF"
 msgid "VFO settings save automatically"
 msgstr "VFO 设置自动保存"
@@ -500,6 +500,11 @@ msgid " is empty: set it in qdmr"
 msgstr " 为空：请在 qdmr 设置"
 
 #: core/ui/ui_app.c
+msgctxt "HOME_TOAST_CALL_STOPPED"
+msgid "Call stopped"
+msgstr "通话已停止"
+
+#: core/ui/ui_app.c
 msgctxt "HOME_TOAST_REPLY_ENDED"
 msgid "Reply ended"
 msgstr "回复已结束"
@@ -563,21 +568,6 @@ msgstr "VFO：本版本仅一种模式"
 msgctxt "WHY_VOX_NOT_ON_RADIO_YET"
 msgid "VOX: not on this radio yet"
 msgstr "VOX：本机尚未支持"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_WHY_ROOM_NEEDS_CHANNEL"
-msgid "Room: pick a Fusion channel"
-msgstr "房间：请选 Fusion 信道"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_ROOM_SET"
-msgid "Room set"
-msgstr "房间已设置"
-
-#: core/ui/ui_app.c core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_screens.c
-msgctxt "VALUE_NONE"
-msgid "None"
-msgstr "无"
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_BANDWIDTH_25_KHZ"
@@ -860,6 +850,11 @@ msgid "10 min"
 msgstr "10 分钟"
 
 #: core/ui/ui_aprs.c core/ui/ui_menus.c
+msgctxt "VALUE_15_MIN"
+msgid "15 min"
+msgstr "15 分钟"
+
+#: core/ui/ui_aprs.c core/ui/ui_menus.c
 msgctxt "VALUE_30_MIN"
 msgid "30 min"
 msgstr "30 分钟"
@@ -873,6 +868,11 @@ msgstr "PTT"
 msgctxt "APRS_VALUE_SEND_AUTO"
 msgid "Auto"
 msgstr "自动"
+
+#: core/ui/ui_aprs.c core/ui/ui_dstar.c core/ui/ui_menus.c core/ui/ui_rooms.c core/ui/ui_screens.c
+msgctxt "VALUE_NONE"
+msgid "None"
+msgstr "无"
 
 #: core/ui/ui_aprs.c
 msgctxt "APRS_VALUE_BOTH"
@@ -3260,6 +3260,11 @@ msgid "Boot 2"
 msgstr "启动文字2"
 
 #: core/ui/ui_menus.c
+msgctxt "MYID_LABEL_YSF_CALL"
+msgid "Fusion callsign"
+msgstr "Fusion 呼号"
+
+#: core/ui/ui_menus.c
 msgctxt "BODY_SAVED_IN_CODEPLUG"
 msgid "Saved in the codeplug"
 msgstr "保存在电台频率中"
@@ -3766,8 +3771,8 @@ msgstr "收到的区域/信道"
 
 #: core/ui/ui_menus.c core/ui/ui_rooms.c
 msgctxt "YSF_ROOMS_TITLE"
-msgid "Rooms"
-msgstr "房间"
+msgid "YSF Rooms"
+msgstr "YSF 房间"
 
 #: core/ui/ui_menus.c
 msgctxt "WORD_DUAL_WATCH"
@@ -3783,6 +3788,11 @@ msgstr "网络"
 msgctxt "TOOLS_VALUE_USB_SERIAL"
 msgid "Serial"
 msgstr "串口"
+
+#: core/ui/ui_menus.c
+msgctxt "TOOLS_WHY_ROOMS_NOT_FUSION"
+msgid "YSF Rooms: on a Fusion channel"
+msgstr "YSF 房间：需在 C4FM 信道上"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_VALUE_BACKLIGHT_10S_DIM"
@@ -3883,11 +3893,6 @@ msgstr "度"
 msgctxt "SET_VALUE_POSFMT_DEG_MIN_SEC"
 msgid "Deg min sec"
 msgstr "度分秒"
-
-#: core/ui/ui_menus.c
-msgctxt "VALUE_15_MIN"
-msgid "15 min"
-msgstr "15 分钟"
 
 #: core/ui/ui_menus.c
 msgctxt "KEYFN_VALUE_NOTHING"
@@ -4220,9 +4225,9 @@ msgid "Mic noise reduction"
 msgstr "麦克风降噪"
 
 #: core/ui/ui_menus.c
-msgctxt "SET_LABEL_MONITOR_BY_DEFAULT"
-msgid "Monitor by default"
-msgstr "默认监听"
+msgctxt "SET_LABEL_MONITOR_ON_NEW_CHANNEL"
+msgid "Monitor new channel"
+msgstr "新 DMR 信道默认监听"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_SHOW_TALKER_ALIAS"
@@ -4248,6 +4253,11 @@ msgstr "单频中继接收"
 msgctxt "SET_LABEL_SFR_CW_ID"
 msgid "SFR CW ID"
 msgstr "单频中继 CW ID"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_ROW_DMON_NOW"
+msgid "Digital monitor now"
+msgstr "当前数字监听"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_PRIVACY_KEY_TYPE"
@@ -4565,6 +4575,11 @@ msgid " steps"
 msgstr " 步"
 
 #: core/ui/ui_menus.c
+msgctxt "WHY_DMON_NOT_IN_BUILD"
+msgid "Digital monitor: not in this build"
+msgstr "数字监听：本版本无"
+
+#: core/ui/ui_menus.c
 msgctxt "WHY_PERMIT_TONE_NOT_IN_BUILD"
 msgid "Talk permit tone: not in this build"
 msgstr "通话许可音：本版本无"
@@ -4615,11 +4630,6 @@ msgid "Mic AGC: not in this build"
 msgstr "麦克风 AGC：本版本无"
 
 #: core/ui/ui_menus.c
-msgctxt "WHY_DMON_NOT_IN_BUILD"
-msgid "Digital monitor: not in this build"
-msgstr "数字监听：本版本无"
-
-#: core/ui/ui_menus.c
 msgctxt "WHY_TALKER_ALIAS_NOT_IN_BUILD"
 msgid "Talker alias: not in this build"
 msgstr "主叫别名：本版本无"
@@ -4643,6 +4653,11 @@ msgstr "DMR 定位：本版本无"
 msgctxt "WHY_DIAGNOSTICS_NOT_IN_BUILD"
 msgid "Diagnostics: not in this build"
 msgstr "诊断：本版本无"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_TOAST_DMON_KEY"
+msgid "Monitor key holds it, * 5 latches it"
+msgstr "监听键按住生效，* 5 保持开启"
 
 #: core/ui/ui_menus.c
 msgctxt "GPS_POSITION_SAVED"
@@ -4825,6 +4840,11 @@ msgid "Rooms: on a Fusion channel"
 msgstr "房间：需在 C4FM 信道上"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_ROOMS_ROW_DEST"
+msgid "Talk to"
+msgstr "通话对象"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_STATUS"
 msgid "Refresh"
 msgstr "刷新"
@@ -4903,6 +4923,16 @@ msgstr "个房间"
 msgctxt "YSF_WX_VALUE_TYPE_TEXT"
 msgid "Type text"
 msgstr "请输入文字"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_DEST_NEEDS_CHANNEL"
+msgid "Talk to: pick a Fusion channel"
+msgstr "通话对象：请选 Fusion 信道"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_DEST_SET"
+msgid "Destination set"
+msgstr "通话对象已设置"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"
@@ -5083,6 +5113,11 @@ msgstr "扫描"
 msgctxt "TOP_CHIP_ROAM"
 msgid "ROAM"
 msgstr "漫游"
+
+#: core/ui/ui_screens.c
+msgctxt "TOP_CHIP_MON"
+msgid "MON"
+msgstr "监听"
 
 #: core/ui/ui_screens.c
 msgctxt "DSTAR_UR_LINK"
@@ -5743,6 +5778,11 @@ msgstr "其他通话组：不播放"
 msgctxt "CALL_HINT_MON_DMON"
 msgid "MON: digital monitor"
 msgstr "MON：数字监听"
+
+#: core/ui/ui_screens.c
+msgctxt "CALL_HINT_PTT_BACK"
+msgid "{PTT replies  Back stop|PTT reply  Back stop}"
+msgstr "{PTT 回复  返回 停止|PTT 回复  返回 停止}"
 
 #: core/ui/ui_screens.c
 msgctxt "STATE_RECEIVING"

@@ -246,7 +246,21 @@ stays on the last one. In 123 a digit types itself, and a held digit types itsel
 CONTEXT (`#`) cycles ABC → 123 → abc (ABC first). BACK deletes the last character and, on an empty field, leaves
 without changing the name (the phone convention, the one exception to P4); QUICK (`*`) and Left delete too, and in
 text entry QUICK doesn't open quick settings. OK keeps the name. Without a keypad (class F): Up / Down step the last character (down past the space deletes it), OK adds the next
-one, long OK keeps. Names stop at `CODEPLUG_NAME_LEN` (16).
+one, long OK keeps. Names stop at the stored record's field: 16 octets for a channel, a contact and a zone name (`CODEPLUG_OPENFW_NAME_LEN`),
+which is 16 Latin characters or five Chinese ones (three octets each). A longer name is never accepted, so it is never
+cut mid-character on the way to the codeplug.
+
+**Pinyin** (`CONFIG_PINYIN`, a build with the CJK face) adds a fourth mode, `#` again after abc: PIN. There a keypad
+digit is not a letter to cycle but a letter of the reading on its face, as on a phone: 2 is one of a b c, so a run of
+digits spells every reading those keys can make. 64 is n i and m i (ni, mi) and more (mian, min ...); 7464 is p i n g
+and q i n g. The bar over the hint shows the readings the run spells, a reading as long as the run first (64 is ni, not
+mian), then the rest, each reading in the order its most used character has in Chinese text (so 64 offers ni before
+mi). The digits typed sit left of the readings; the pick is on the highlight. OK opens the highlighted reading: the bar
+becomes its characters, its most used first and the reading's spelling at the left, and OK again writes the picked
+character into the name and starts the digits over. BACK steps out of a reading's characters to the readings, then
+drops a digit, then a character of the name, then leaves. The encoder and Up / Down walk the bar's entries and turn
+the page past either end. `#` out of the mode drops the digits typed and not taken. The readings and their order come
+from `tools/pinyin_table.py`; a symbol has no reading and is typed in ABC.
 
 Typed rows (frequencies, the ID): BACK takes back the last digit, and with none typed closes the editor; OK keeps what
 is typed, and with nothing typed leaves the row as it was. A new RX frequency moves TX with it, keeping a repeater's
@@ -390,15 +404,16 @@ shown as it is. The tables are built by `tools/i18n.py` from the marks and `core
 | Switching | At once, no restart; nothing caches translated text. Stored in `settings_t.lang` ([settings-store.md](settings-store.md) 3); a stored language the image lacks reads as English |
 | Default | Until the user picks one (the setting empty, also after a factory reset), the build's default: the language whose `CONFIG_LANG_DEFAULT_<CODE>` is on, else English. Picking English stores `en`, so it stays English in any build. The web flasher sets the switch from its Radio language choice |
 | Characters | One byte a character: ASCII, the glyph bytes of `font.h`, and Latin-1 0xA0..0xFF. The fonts carry the Latin-1 glyphs only in a build with a language (`CONFIG_LANG_ANY`); the 5x8 font has none. Without them a Latin-1 byte is drawn as its letter without the accent ("Espanol"), so names stay readable |
-| CJK languages | A language whose script the fonts have no glyph for (Chinese, `CONFIG_LANG_ZH`) writes its catalog in UTF-8 instead, marked by an `X-Glyphs: utf8` header. The text layer decodes a character at a time (`gfx_utf8_next`), draws it from the CJK face (`core/ui/cjk_font_data.c`, one 16x16 glyph per character the catalogs use, built by `tools/cjkfont.py`), and advances 16 px; Latin and digits in the same line keep their font's cell. The 16 px cell is the height of the 8x16 font: in a larger font it sits at the bottom of the cell, on the Latin baseline. A line must therefore be 16 px high, and while a wide language is in use the text layer's layouts move up to a font that tall: the 240 px class moves its text pages from 6x12 to 8x16, and the 160 px class (160x120, 160x128) moves lists, labels, the status strip, the hints and the text pages too, which costs Home its zone line and a 160x120 panel 2 of its 7 list rows (`ui_layout_init`). English and Spanish keep the tighter layout in the same image. A line still drawn in a font shorter than 16 px clips the glyph's top rows (`gfx_text`), so a 128x64 layout, which cannot afford 16 px lines at all, leaves `CONFIG_LANG_ZH` off (`BOARD_UNSUPPORTED`). A character with no glyph is a box. Text is cut at the end, whole characters only (`gfx_text_fit`), and a line may wrap after any CJK character (`wrap_line`): neither ever splits a character |
+| CJK languages | A language whose script the fonts have no glyph for (Chinese, `CONFIG_LANG_ZH`) writes its catalog in UTF-8 instead, marked by an `X-Glyphs: utf8` header. The text layer decodes a character at a time (`gfx_utf8_next`), draws it from the CJK face (`core/ui/cjk_font_data*.c`, one `CONFIG_CJK_CELL`-square glyph per character the board's face covers, built by `tools/cjkfont.py`), and advances a cell; Latin and digits in the same line keep their font's cell. The cell is the height of the 8x16 font by default: in a larger font it sits at the bottom of the cell, on the Latin baseline. A line must therefore be as high as the cell, and while a wide language is in use the layouts move up to a font that tall where they draw shorter words: with the 16 px cell the 240 px class moves its text pages from 6x12 to 8x16, and the 160 px class (160x120, 160x128) moves lists, labels, the status strip, the hints and the text pages too, which costs Home its zone line and a 160x120 panel 2 of its 7 list rows (`ui_layout_init`). English and Spanish keep the tighter layout in the same image. **A board names a cell that fits the lines it already draws, and then nothing moves:** 12 px matches the 6x12 font of the 160 px class, 8 px matches the 5x8 and 6x8 words of a 128x64 panel. A line still drawn in a font shorter than the cell clips the glyph's top rows (`gfx_text`), so a board whose layout cannot give Chinese a line as high as its cell leaves `CONFIG_LANG_ZH` off (`BOARD_UNSUPPORTED`). A character with no glyph is a box. Text is cut at the end, whole characters only (`gfx_text_fit`), and a line may wrap after any CJK character (`wrap_line`): neither ever splits a character |
 | Lengths | A translation may be longer than its English. Text goes into fixed buffers through `str_copy` or `sb_str`, which cut it; a row too long for the screen is shortened as any row is (`gfx_text_fit`, text alternates) |
 | Not translated | Search words of the settings (Find matches the English words and the shown name), debug link names and values, protocol text sent off the radio (APRS, the debug link). The canned text messages are the exception: sent in the language in use |
 
-A panel whose words stay shorter than 16 px needs its own CJK face and a layout to go with it. The face is a
-hand-tuned bitmap at that line height: an outline font scaled to 12x12 loses the strokes of all but the simplest
-characters (`tools/cjkfont.py`). It needs an advance width and row pitch of its own in `ui_layout_init`, and every
-screen that draws words needs checking at the new pitch. The generated 16x16 face is cropped there and cannot be
-reused, so a board with such a panel keeps `CONFIG_LANG_ZH` unsupported until a face with a suitable license exists.
+A panel whose words stay shorter than 16 px needs a CJK face drawn at that line height, and a font that has one: an
+outline font scaled down loses the strokes of all but the simplest characters (`tools/cjkfont.py`), so the face comes
+from an OFL pixel font designed at the cell's own size (Fusion Pixel Font, 8, 10 and 12 px). The cell is the board's
+`CONFIG_CJK_CELL` and the face its `BOARD_CJK_FACE`; the layout needs no change, because the cell is no taller than the
+words it draws beside (`ui_layout_init`, 2.5 above). A panel whose shortest words are still taller than its cell would
+clip the glyph, and such a board keeps `CONFIG_LANG_ZH` unsupported.
 
 ### 2.6 D-STAR
 
@@ -469,7 +484,10 @@ UI gives an error beep and "PTT is off while locked: hold * to unlock".
 The same setting blocks Tone burst DOWN; UP always passes so locking cannot prevent an existing burst from ending.
 
 The state pill follows `radio_view_t.state`. RX also shows while the monitor holds an FM squelch open (MON stays beside
-the mode). DMR's monitor key is digital monitor and leaves it IDLE.
+the mode). DMR's monitor key is digital monitor and leaves the pill IDLE, with MON beside the mode while it is on: while
+the key is held (`radio_view_t.monitor`), and while the latch is on (`ui_state_t.hear_all`, which follows the radio view,
+or `radio_view_t.dmr.hear_all`, which is the hold ORed with the latch). The strip says what the radio takes (either
+timeslot, any color code) instead of leaving a call on the other slot with no word on screen saying why.
 
 On DMR the pill shows TX whenever the stack is on the air, with or without PTT. Data burst lists (ARS, SMS, a
 position, a call alert or its ACK, the IP gateway, a roaming probe) set `RS_TX` with `RDMR_TX_DATA` (`dmr_follow`).
@@ -507,13 +525,13 @@ position in the list is its role. Each role has a press and a long press, and ea
 |---|---|:-:|:-:|
 | Default (0) | what the board's key map gives | yes | yes |
 | Nothing (1) | none | yes | yes |
-| Monitor (2) | MONITOR as raw edges; the radio core picks by mode (#19): FM, the squelch open while held; DMR, a short press toggles digital monitor (the hear all latch) on its release | yes | no (but the key's hold slot works with it: on DMR channels a hold runs the hold function and doesn't toggle; on FM holding is the squelch break and the UI drops it) |
+| Monitor (2) | MONITOR as raw edges; the radio core picks by mode: FM, the squelch open while held; DMR, digital monitor (hear all) while held, and the call it was letting through ends when the key is released (`dmr_call_rx_stop`). The latch is quick tile 5 and Settings > Monitor by default, not the key | yes | no (but the key's hold slot works with it: on DMR channels a hold runs the hold function too; on FM holding is the squelch break and the UI drops it) |
 | Talk target (3) | TALK_TARGET | yes | yes |
 | Power level (4) | POWER: the next level | yes | yes |
 | Next zone (5), Prev zone (6) | ZONE_UP, ZONE_DOWN | yes | yes |
 | Scan (7) | SCAN: on / off | yes | yes |
 | Emergency (8) | EMERGENCY, hold to activate (1.5 s) | no: P2 | yes |
-| (9) | retired (was Hear all / Digital monitor): reads as Default. The Monitor function toggles digital monitor on DMR (#19) | no | no |
+| (9) | retired (was Hear all / Digital monitor): reads as Default. The Monitor function holds digital monitor on DMR | no | no |
 | (10) | retired (was Monitor on/off): reads as Default. The Monitor function does both jobs (#19) | no | no |
 | Key lock (11) | LOCK: lock, and unlock while locked (as long QUICK) | yes | yes |
 | Call back (12) | CALL_BACK: talk for now to the last call heard, its talkgroup or, for a private call, its caller (`dmr-voice.md` 2) | yes | yes |

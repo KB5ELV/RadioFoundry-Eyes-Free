@@ -2,10 +2,22 @@
 	<h1>{{t flash.title}}</h1>
 	<p class="lead">{{t flash.lead}}</p>
 </section>
-{{{ beta }}}
+
 <section class="wrap section">
-	<noscript><p class="notice">{{t flash.noscript}}</p></noscript>
-	<div id="flasher" class="flasher" aria-live="polite">
-		<p class="muted">{{t flash.loading}}</p>
-	</div>
+	<aside class="notice desktop-flasher">
+		<h2>{{t flash.desktop.title}}</h2>
+		<p>{{t flash.desktop.text}}</p>
+		<p><a class="btn" href="{{flasher_url}}" target="_blank" rel="noopener">{{t flash.desktop.download}}</a></p>
+	</aside>
+</section>
+
+<section class="wrap section">
+	<h2>{{t flash.how_title}}</h2>
+	<ol>
+		<li>{{t flash.how_1}}</li>
+		<li>{{t flash.how_2}}</li>
+		<li>{{t flash.how_3}}</li>
+		<li>{{t flash.how_4}}</li>
+	</ol>
+	<p><a href="{{home}}docs/user/index.html">{{t flash.manual}}</a></p>
 </section>

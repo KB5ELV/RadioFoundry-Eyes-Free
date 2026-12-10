@@ -64,11 +64,18 @@ BOARD_NOT_WRITTEN += DSTAR	# no flat FM paths in board.audio_tap (docs/spec/dsta
 BOARD_NOT_WRITTEN += YSF	# transmit only: Fusion hears nothing back
 BOARD_NOT_WRITTEN += YSF_VW	# needs YSF, whose over a VW frame rides on
 
-# Chinese needs a 16x16 glyph for every character it draws (core/ui/cjk_font_data.c): the translation face plus a
-# reviewed list of Chinese names and repeater words is about 27 KB, and this 464 KB region is already 99 % full
-# without it. Chinese must not build here (the 720 KB and 880 KB radios carry it)
-BOARD_UNSUPPORTED += LANG_ZH	# the CJK glyphs won't fit beside the default build in 464 KB
-BOARD_UNSUPPORTED += LANG_DEFAULT_ZH	# needs LANG_ZH
+# Chinese on this radio: the 160 px layout draws its words in the 6x12 font, so a 12 px cell needs no line to move,
+# and the 848 KB application region has room for the whole GB2312 face in the image (BOARD_CJK_FACE := full) and the
+# pinyin tables: a channel name never draws a box. The old note that 464 KB was too small went with the layout that
+# kept the codec in sectors 3-10; the application now has 848 KB (hardware-md380.md, flash map)
+CONFIG_CJK_CELL ?= 12
+BOARD_CJK_FACE := full
+# The face and the pinyin tables are in the image, so this board has no data-flash rows for them
+BOARD_UNSUPPORTED += CJK_FONT_IN_FLASH	# the board's flash map names no font row: the face is in the image
+BOARD_UNSUPPORTED += PINYIN_IN_FLASH	# the board's flash map names no pinyin row: the tables are in the image
+# The maximal build turns every switch on, where the Chinese face does not fit beside all of them; the [ci] extra
+# "chinese" build checks the released configuration instead
+MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH
 # P25 and NXDN transmit on the HR_C5000's physical layer mode (board.air, hardware-md380.md 4.11), but receive isn't
 # written: the chip gives no physical layer records, and NXDN's receive needs a flat discriminator copy, which this
 # radio isn't known to give the MCU (same section). Off until receive works

@@ -47,6 +47,10 @@ void ysf_station_encode(const ysf_station_t *s, uint8_t out[YSF_CP_STATION_LEN])
 bool ysf_chan_load(uint16_t number, const channel_t *ch, ysf_chan_t *out);
 // The radio-wide record; false when it is absent (out holds blanks)
 bool ysf_station_load(ysf_station_t *out);
+// Set the record's callsign half (the radio's own Fusion callsign, the CSD1 source every over carries), keeping its
+// radio ID half and any bytes a later firmware stored past the block. A blank call clears it, so the radio core sends
+// the radio name again. False when the codeplug couldn't be written
+bool ysf_station_set_call(const char *call);
 
 // A C string (NULL: none) into an on-air field of len characters: upper-cased, characters a callsign field doesn't take
 // made spaces, cut or padded with spaces

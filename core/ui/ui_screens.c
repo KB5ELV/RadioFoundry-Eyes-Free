@@ -318,6 +318,8 @@ static const char *mode_word(const radio_view_t *v)
 // The same for a dual watch pane, from the channel picked for it (the receiver may be on the other one)
 static const char *dual_mode_word(const ui_dual_pane_t *p)
 {
+	if (p->kind != CODEPLUG_KIND_NONE)
+		return codeplug_kind_name(p->kind);	// as Home's mode word: a kinded channel its kind's short name
 	return p->am ? "AM" : ui_mode_name(p->mode);
 }
 #endif
@@ -557,8 +559,20 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 	else if (v->roam.state == RROAM_STATE_SEARCH && strip_fits(f, lx, rx, TR(TOP_CHIP_ROAM, "ROAM")))
 		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_ROAM, "ROAM"), swarn);	// searching the zone's sites
 #endif
-	else if (v->monitor && !v->aprs_tx && strip_fits(f, lx, rx, "MON"))
-		lx = gfx_text(f, lx + f->w, ty, "MON", swarn);
+#if CONFIG_DMR
+	else if ((v->ch.mode == RADIO_MODE_DMR ? (s->hear_all || v->dmr.hear_all) : v->monitor) && !v->aprs_tx &&
+		 strip_fits(f, lx, rx, TR(TOP_CHIP_MON, "MON")))
+		// A DMR channel in digital monitor takes either time slot and any color code: while the monitor key is held, and
+		// while the latch is on (quick tile 5, Settings > Monitor new channel, a scan that carried it). FM's MON is the
+		// squelch held open by the key. Both DMR sources are read: the radio's published view.dmr.hear_all is the hold
+		// ORed with the latch, and ui_st.hear_all is the latch alone, which the tick copies in before the view arrives.
+		// Without the word the radio played a call on the other slot with nothing on screen saying why (owner,
+		// 2026-12-01)
+		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_MON, "MON"), swarn);
+	else
+#endif
+	if (v->monitor && !v->aprs_tx && strip_fits(f, lx, rx, TR(TOP_CHIP_MON, "MON")))
+		lx = gfx_text(f, lx + f->w, ty, TR(TOP_CHIP_MON, "MON"), swarn);	// FM: the squelch held open
 #if CONFIG_USB_NETWORK && CONFIG_HOSTLINK
 	// USB as a network adapter (Tools > USB network): the serial tools are off. IP, and once the PC has the link up an
 	// up and a down arrow right after it, as a phone shows its data link. The arrows stand close, each head beside the
@@ -2410,7 +2424,8 @@ static void draw_dmr_call(const radio_view_t *v, const ui_state_t *s)
 		draw_meter(0, y + L->small->h / 4, w - tw - L->small->w, L->small->h / 2, dbm);
 	}
 	ui_draw_hint(d->state == RDMR_RX_OTHER ? TR(CALL_HINT_MON_DMON, "MON: digital monitor") :
-		TR(HINT_PTT_REPLIES, "PTT replies"), false);
+		TR(CALL_HINT_PTT_BACK, TEXT_ALT_OPEN "PTT replies  Back stop"
+			TEXT_ALT_NEXT "PTT reply  Back stop" TEXT_ALT_CLOSE), false);
 }
 #endif
 
@@ -2762,7 +2777,8 @@ static const char *home_hint(const radio_view_t *v, const ui_state_t *s)
 			return TR(HOME_HINT_REPLY, "# caller  Back end reply");
 		if (!v->dmr.codec)
 			return TR(WHY_NO_CODEC, "No codec: voice off");
-		if (v->dmr.hear_all)
+		// A latch BACK turns off; a key held right now has nothing for BACK to do
+		if (s->hear_all)
 			return TR(HOME_HINT_DMON, "Digital monitor  Back off");
 	}
 #endif
@@ -4138,7 +4154,9 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 {
 	const ui_layout_t *L = &ui_layout;
 	int w = gfx_width();
-	bool dial = w >= 160;		// a rose needs room: the 160 px class and up
+	// A rose needs room: the 160 px class and up. The class is a visible width of 150 px and up, so a 160 px panel
+	// whose insets take 5 px each side still has the dial the rest of its class draws
+	bool dial = w >= 150;
 	char buf[48];
 	sbuf_t b;
 	uint32_t m = 0;
@@ -4186,6 +4204,7 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 		}
 	}
 	int tw = w - 4;
+	int clear_w = tw;	// the text column beside the rose, clear of its rim
 	if (rose_r > 0) {
 		int cx = w - rose_r - 4, cy = y + (bottom - y) / 2;
 		if (have_range) {
@@ -4195,6 +4214,7 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 			pos_circle(cx, cy, rose_r, ui_col.line);
 		}
 		tw = cx - 2 * 2;	// the text column ends where the rose begins, less a 2 px gap each side
+		clear_w = cx - rose_r - 4;	// ... and this one clear of the rim, for a line through its middle
 	}
 	if (have_range) {
 		// The distance large, the way below it as a translated word and its bearing
@@ -4210,40 +4230,51 @@ static void station_position_draw(const char *call, int32_t lat, int32_t lon, bo
 		sb_chr(&b, ' ');
 		sb_u32(&b, deg, 3);
 		sb_str(&b, GLYPH_DEGREE);
-		const font_t *wf = dial ? L->medium : L->small;
+		// The medium size when the translated word and its bearing fit the column clear of the rim and leave room for
+		// both coordinate lines; a long word ("Northeast") or a short panel takes the small one, so the coordinates
+		// stay whole
+		const font_t *wf = L->small;
+		if (dial && gfx_text_width(L->medium, buf) <= clear_w &&
+		    y + L->medium->h + 1 + 2 * L->small->h <= L->hint_y) {
+			wf = L->medium;
+		}
 		gfx_text_fit(wf, buf, tw, buf, sizeof buf);
 		gfx_text(wf, 2, y, buf, ui_col.fg);
 		y += wf->h + 1;
 	} else {
 		// No fix of our own: say so where the distance and the way would be. Without it the panel showed the station's
-		// coordinates alone, which read as if the radio knew where it was and the station had no range. The small size:
-		// the medium one cut the words on a panel whose rose leaves a narrow column
-		const font_t *wf = L->small;
-		gfx_text_fit(wf, TR(POSITION_WHY_NO_FIX, "No fix: no range"), tw, buf, sizeof buf);
+		// coordinates alone, which read as if the radio knew where it was and the station had no range. The small size,
+		// dropping to the tiny one on a panel whose rose leaves a column too narrow for the words
+		const char *why = TR(POSITION_WHY_NO_FIX, "No fix: no range");
+		const font_t *wf = gfx_text_width(L->small, why) <= tw ? L->small : L->tiny;
+		gfx_text_fit(wf, why, tw, buf, sizeof buf);
 		gfx_text(wf, 2, y, buf, ui_col.warn);
 		y += wf->h + 1;
 	}
-	// Where it is: a hemisphere letter after each, as an operator reads a coordinate. On the narrow class both fit
-	// on one line (three decimals each, about 300 m), which the 64 rows leave room for
-	sb_init(&b, buf, sizeof buf);
-	if (dial) {
+	// Where it is: a hemisphere letter after each, as an operator reads a coordinate. The dial panels have room for
+	// two lines when the rows left allow it (the last one's bottom row may be the hint row's own top row); a shorter
+	// one shares one line at four decimals, as the narrow class does, so the longitude is never the line that goes. That
+	// one line takes the tiny size when the small one is a few pixels too wide for the column beside the rose.
+	if (dial && y + 2 * L->small->h <= L->hint_y) {
+		sb_init(&b, buf, sizeof buf);
 		sb_coord(&b, lat, 'N', 'S');
-		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
-		if (y + L->small->h <= bottom) {
-			gfx_text(L->small, 2, y, buf, ui_col.fg);
-			y += L->small->h;
-		}
+		gfx_text_fit(L->small, buf, tw, buf, sizeof buf);
+		gfx_text(L->small, 2, y, buf, ui_col.fg);
+		y += L->small->h;
 		sb_init(&b, buf, sizeof buf);
 		sb_coord(&b, lon, 'E', 'W');
-		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
+		gfx_text_fit(L->small, buf, tw, buf, sizeof buf);
+		gfx_text(L->small, 2, y, buf, ui_col.fg);
 	} else {
+		sb_init(&b, buf, sizeof buf);
 		sb_degrees(&b, lat);
 		sb_chr(&b, ' ');
 		sb_degrees(&b, lon);
-		gfx_text_fit(L->small, buf, w - 4, buf, sizeof buf);
-	}
-	if (y + L->small->h <= bottom) {
-		gfx_text(L->small, 2, y, buf, ui_col.fg);
+		const font_t *cf = gfx_text_width(L->small, buf) <= clear_w ? L->small : L->tiny;
+		gfx_text_fit(cf, buf, clear_w, buf, sizeof buf);
+		if (y + cf->h <= bottom) {
+			gfx_text(cf, 2, y, buf, ui_col.fg);
+		}
 	}
 
 	// The bottom line says what the row below it is, as every screen's hint row does
@@ -4529,7 +4560,8 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 		sb_u32(&b, editing ? s->dgid_edit : v->ysf.tx_dgid, 1);
 		return v->ch.mode == RADIO_MODE_YSF && CONFIG_YSF;
 	case QT_ROOM:
-		// The room this radio asks for: the codeplug record's destination, "ALL" until one is set
+		// The room this radio asks for: the codeplug record's destination, "ALL" until one is set. The tile opens the
+		// Rooms page (ui_app.c's quick tile), so its value is the destination the page's commands are sent with
 		sb_str(&b, v->ysf.tx_dest[0] != 0 ? v->ysf.tx_dest : TR(VALUE_NONE, "None"));
 		return v->ch.mode == RADIO_MODE_YSF && CONFIG_YSF;
 #endif

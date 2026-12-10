@@ -283,14 +283,28 @@ static void copy_name(char *dst, const uint8_t *src, unsigned len)
 }
 
 // A name field: the text, then 0xFF padding. A 0xFF byte in the text would end the field there, so it is written as '?',
-// the byte the CPS writes for a character a name can't hold (U+00FF): the name is never cut where it stood
+// the byte the CPS writes for a character a name can't hold (U+00FF): the name is never cut where it stood. A three-byte
+// UTF-8 character is kept or dropped whole: the field is 16 octets and a Chinese character is 3, so a name of 6 would
+// otherwise end in a lead byte whose continuations fell past the field, which reads as a stray Latin-1 byte
 static void put_name(uint8_t *dst, const char *src, unsigned len)
 {
 	unsigned n = 0;
 	memset(dst, 0xFF, len);
 	while (n < len && src[n] != '\0') {
 		uint8_t c = (uint8_t)src[n];
-		dst[n++] = c == 0xFFu ? '?' : c;
+		unsigned seq = 1;
+		if ((c & 0xF0u) == 0xE0u && src[n + 1u] != '\0' && src[n + 2u] != '\0' &&
+		    ((uint8_t)src[n + 1u] & 0xC0u) == 0x80u && ((uint8_t)src[n + 2u] & 0xC0u) == 0x80u) {
+			seq = 3;		// a whole character, or none of it
+		}
+		if (n + seq > len) {
+			break;
+		}
+		for (unsigned k = 0; k < seq; k++) {
+			uint8_t b = (uint8_t)src[n + k];
+			dst[n + k] = b == 0xFFu ? '?' : b;
+		}
+		n += seq;
 	}
 }
 

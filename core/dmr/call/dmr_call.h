@@ -42,6 +42,7 @@
 #define DMR_CALL_TX_TERMINATORS		1
 #define DMR_CALL_FADE_MS		390	// no voice burst on the call for this long ends it (13 slots)
 #define DMR_CALL_RESUME_MS		1500	// the same LC this soon after a call faded is that call, not a new one
+#define DMR_CALL_STOP_MS		4000	// a stopped call's LC is not taken again this long: the rest of its over
 #define DMR_CALL_WAKEUP_ATTEMPTS	3
 #define DMR_CALL_WAKEUP_LISTEN_MS	600	// after each BS_Dwn_Act
 #define DMR_CALL_REPEATER_HOLD_MS	300	// the repeater counts as up this long after its outbound was last seen
@@ -278,6 +279,9 @@ void dmr_call_set_tx_listen(bool on);
 void dmr_call_set_tx_gps(const dmr_gps_t *gps);
 // Clear the reply window (BACK on Home)
 void dmr_call_reply_cancel(void);
+// Stop the call being played (BACK on Home, a monitor key let go): it goes silent and its LC is not taken again for
+// DMR_CALL_STOP_MS. No reply window opens. Nothing happens when no call plays
+void dmr_call_rx_stop(void);
 // The whole stack runs here: queued modem events, PTT, timeouts, TX queue filling. Call every 10-25 ms with the time
 void dmr_call_poll(uint32_t now_ms);
 // Called when a transmission ends (the modem's DMR_EV_TX_DONE or DMR_EV_TX_REJECTED, already queued): poll now rather
@@ -326,6 +330,8 @@ typedef struct {
 	uint32_t rx_end_term;		// received calls ended by their terminator
 	uint32_t rx_end_sync;		// ... by the modem losing the channel
 	uint32_t rx_end_fade;		// ... by no burst on the call for the fade time
+	uint32_t rx_end_stop;		// ... by the user (BACK on Home, a monitor key released)
+	uint32_t rx_stop_dropped;	// LCs refused after a stop: the rest of that over
 	uint32_t rc_good;		// reverse channel commands heard while we transmitted (DMR_EV_RC, CRC good)
 	uint32_t rc_bad;		// ... CRC failed (or a null fragment)
 	uint32_t rc_ceased;		// overs the reverse channel stopped (DMR_TX_ERR_CEASED)

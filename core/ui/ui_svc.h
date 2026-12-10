@@ -90,6 +90,10 @@ bool ui_svc_ysf_dgid(uint8_t dgid);
 bool ui_svc_ysf_dest(const char *dest);
 // Fusion's radio ID (1-99999, five digits on air), over the codeplug station record's. 0 clears it
 bool ui_svc_ysf_radio_id(uint32_t id);
+// The radio's own Fusion callsign: the source every over carries, over the codeplug station record's and the radio
+// name. Empty clears it back to those. A callsign field's characters only (A-Z 0-9 / -), a longer one cut to the field
+void ui_svc_ysf_callsign_get(char out[11]);
+bool ui_svc_ysf_callsign(const char *call);
 #if CONFIG_YSF_WX
 // A room command for the node heard (docs/spec/ysf-modem.md 6): cmd is YSF_WX_* (ysf/ysf_wx.h), text a search's
 // text. The radio core keys a short data transmission by itself; the answer arrives in the view's wx. False off a

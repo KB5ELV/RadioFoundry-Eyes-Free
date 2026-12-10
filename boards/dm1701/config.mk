@@ -40,16 +40,24 @@ BOARD_UNSUPPORTED += FAULT_TRACE	# needs a host UART: the host port is USB, and 
 # Chinese (CONFIG_LANG_ZH, docs/build-config.md): a 12 px cell is the size of the 6x12 font this class already draws
 # its words in, so the layout stays as it is in English and no row is lost. The face has two shapes
 # (core/ui/cjk_font_data.c, tools/cjkfont.py): the in-image one covers the catalogs' characters and the names list
-# (806 glyphs, about 20 KB: a name outside them draws a box); the data-flash one covers every character GB2312 codes
+# (806 glyphs, about 20 KB: any other character draws a box); the data-flash one covers every character GB2312 codes
 # (7447, 176 KB) at board.toml [flash.stub] font. The 720 KB region cannot hold the GB2312 shape, so this board's
-# Chinese builds set CONFIG_CJK_FONT_IN_FLASH and burn the blob once with `rfoundry font`. Off by default like on
-# every radio
+# Chinese builds read the face from the data flash and burn the blob once with `rfoundry font`.
 #
-#	make BOARD=dm1701 CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_CJK_FONT_IN_FLASH=y CONFIG_CJK_CELL=12
-#
-# board.toml's "chinese" ci extra builds that with the pinyin tables. The web flasher offers Chinese to a browser that
-# asks for it (docs/user/02-installing.md); the build fits without dropping Spanish (docs/user/23-radios.md)
+# The full face is not a choice here: this board has the data-flash row for it (board.toml [flash.stub] font), so
+# BOARD_CJK_FONT_IN_FLASH makes CONFIG_CJK_FONT_IN_FLASH follow CONFIG_LANG_ZH (config/features.mk). A Chinese build of
+# this radio always draws every character GB2312 codes and never falls back to the 806-glyph subset, which showed a box
+# for a name outside the catalogs (owner, 2026-12-02: "以后所有的中文都要字库支持"). The subset shape stays in the
+# generated file for boards that do carry it in their image; this one has the room in its data flash and not in its app
+# region. A user still has to write the blob: `rfoundry prepare` does the image and the blob together, and refuses a
+# font whose character count is not this build's (tools/rfoundry, docs/user/02b-chinese-pack.md)
+BOARD_CJK_FONT_IN_FLASH := y
 CONFIG_CJK_CELL ?= 12
+# Pinyin input for a Chinese build (owner, 2026-12-03): its tables are 32 KB and go in the data flash row
+# after the glyph bitmaps (board.toml [flash.stub] pinyin), so the application region pays only the search
+# code. Both follow CONFIG_LANG_ZH: an English build carries neither the face nor the tables
+CONFIG_PINYIN ?= $(CONFIG_LANG_ZH)
+CONFIG_PINYIN_IN_FLASH ?= $(CONFIG_PINYIN)
 
 # The boot splash stays up 2.5 s here, against the 1 s default (config/features.mk CONFIG_SPLASH_MS). This board's
 # start-up is slower than the others on the platform: the AT1846S asks for 360 ms of datasheet waits in its own init and
@@ -75,3 +83,9 @@ BOARD_NOT_WRITTEN += YSF_VW	# Voice FR wants the flat tap's full-rate voice path
 CONFIG_YSF ?= $(CONFIG_DMR)
 CONFIG_YSF_AIR ?= $(CONFIG_YSF)
 CONFIG_HOTSPOT_SPLIT ?= n
+# The hotspot is off (owner, 2026-12-03): this radio is a handheld on the air, and the room it takes is what the
+# Chinese release gives to pinyin (its tables in the data flash, its search tables in the application region). It
+# still builds when a custom build asks for it: CONFIG_HOTSPOT=y. Not BOARD_UNSUPPORTED (the hardware can) and not
+# BOARD_NOT_WRITTEN (the code is written and works on this board's chip)
+CONFIG_HOTSPOT ?= n
+BOARD_DEFAULT_OFF += HOTSPOT	# works; the default build leaves it out (pinyin's room)

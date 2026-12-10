@@ -546,6 +546,13 @@ static void test_name_round_trip(void)
 	channel_t c = make("A\xE4\xB8\xAD" "\x81\xFF" "B", 145500000, 145500000), back;
 	CHECK(codeplug_set_channel(7, &c));
 	CHECK(codeplug_channel(7, &back) && strcmp(back.name, "A\xE4\xB8\xAD" "\x81?B") == 0);
+
+	// A channel's field is 16 octets and a Chinese character is three: the sixth goes whole, never as a lead byte whose
+	// continuations fell past the field (which reads back as a stray Latin-1 byte)
+	c = make("\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD", 145500000, 145500000);
+	CHECK(codeplug_set_channel(7, &c));
+	CHECK(codeplug_channel(7, &back));
+	CHECK(strcmp(back.name, "\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD\xE4\xB8\xAD") == 0);
 	CHECK(sim_flash_violations() == 0);
 }
 

@@ -20,6 +20,9 @@
 #include "codeplug/codeplug.h"
 #include "codeplug/codeplug_modes.h"
 #include "codeplug/codeplug_tag.h"
+#if CONFIG_YSF
+#include "ysf/ysf_codeplug.h"		// the station record and the callsign field the identity row shows
+#endif
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #endif
@@ -2155,15 +2158,20 @@ enum { TEXT_UPPER, TEXT_DIGITS, TEXT_LOWER,
 	TEXT_MODES };			// the order # cycles through
 static uint8_t text_mode;
 #if CONFIG_PINYIN
-// The keypad digits typed in the pinyin mode (T9), the characters they can spell, and the page of them the bar shows.
-// A digit is 2..9; the candidates are BMP code points
+// The keypad digits typed in the pinyin mode (T9) and what they reach. A run spells several readings (7464 is qing
+// and ping), so the bar has two levels: the readings first (a word each, the picked one on the highlight), and the
+// characters of the reading the user picked. OK takes the level-2 character; BACK at level 2 goes back to the readings.
+// A digit is 2..9; a candidate is a BMP code point, a reading an index into pinyin_syllable
 static uint8_t pinyin_digits[PINYIN_LETTERS_MAX];
 static uint8_t pinyin_len;
-#define PINYIN_PAGE	8		// candidates in the bar: 8 fits a 128 px line at the 6x12 font and leaves the count
-static uint16_t pinyin_cand[PINYIN_PAGE];
+#define PINYIN_PAGE	8		// entries in the bar: 8 fits a 128 px line at the 6x12 font and leaves the count
+static uint16_t pinyin_cand[PINYIN_PAGE];	// the readings (level 1), or one reading's characters (level 2)
 static uint8_t pinyin_cand_n;
 static uint16_t pinyin_next;		// where the following page starts, 0 = none
+static uint16_t pinyin_from;		// where this page starts: pinyin_next was derived from it, so -8 walks back
 static uint8_t pinyin_pick;		// which candidate OK would take
+static bool pinyin_in_reading;		// level 2: the bar is one reading's characters, not the readings
+static uint16_t pinyin_reading;		// level 2's reading (an index into pinyin_syllable)
 #endif
 #if CONFIG_SATELLITE_TLE
 static uint8_t satellite_text_line;
@@ -2271,6 +2279,7 @@ static void text_enter(void)
 	pinyin_len = 0;
 	pinyin_cand_n = 0;
 	pinyin_pick = 0;
+	pinyin_in_reading = false;
 #endif
 }
 
@@ -2320,36 +2329,68 @@ static uint8_t utf8_put(char *dst, uint32_t cp)
 	return 3;
 }
 
-// One page of candidates for the digits typed so far
+// One page of the bar for the digits typed so far: the readings the run spells (level 1), or the characters of the one
+// picked (level 2)
 static void pinyin_refresh(void)
 {
-	pinyin_cand_n = (uint8_t)pinyin_candidates_t9(pinyin_digits, pinyin_len, 0, pinyin_cand, PINYIN_PAGE,
-						      &pinyin_next);
 	pinyin_pick = 0;
+	pinyin_from = 0;
+	if (pinyin_in_reading) {
+		pinyin_cand_n = (uint8_t)pinyin_candidates_reading(pinyin_reading, 0, pinyin_cand, PINYIN_PAGE,
+								    &pinyin_next);
+	} else {
+		pinyin_cand_n = (uint8_t)pinyin_readings_t9(pinyin_digits, pinyin_len, 0, pinyin_cand, PINYIN_PAGE,
+							     &pinyin_next);
+	}
 }
 
-// The page after the bar's last one, and back to the first past the end: the bar is the whole way through a reading
-static void pinyin_page(bool forward)
+// A page of the bar from `from` (a flat offset into the readings or the reading's characters), the pick on `pick`
+static void pinyin_page_at(uint16_t from, uint8_t pick)
 {
-	if (!forward) {
-		pinyin_refresh();
+	uint16_t n = pinyin_in_reading ?
+		pinyin_candidates_reading(pinyin_reading, from, pinyin_cand, PINYIN_PAGE, &pinyin_next) :
+		pinyin_readings_t9(pinyin_digits, pinyin_len, from, pinyin_cand, PINYIN_PAGE, &pinyin_next);
+	if (n == 0) {
+		pinyin_refresh();			// nothing there (a page that shrank under us): the first page
 		return;
 	}
+	pinyin_cand_n = (uint8_t)n;
+	pinyin_from = from;
+	pinyin_pick = pick < pinyin_cand_n ? pick : (uint8_t)(pinyin_cand_n - 1);
+}
+
+// The page after this one, or the first after the last: the bar is the whole way through a reading
+static void pinyin_page_fwd(void)
+{
 	if (pinyin_next == 0) {
 		pinyin_refresh();			// the last page: round to the first
 		return;
 	}
-	uint16_t from = pinyin_next;
-	uint16_t n = pinyin_candidates_t9(pinyin_digits, pinyin_len, from, pinyin_cand, PINYIN_PAGE, &pinyin_next);
-	if (n == 0) {
-		pinyin_refresh();
-		return;
-	}
-	pinyin_cand_n = (uint8_t)n;
-	pinyin_pick = 0;
+	pinyin_page_at(pinyin_next, 0);
 }
 
-// The character picked, into the name as UTF-8, and the letters start over
+// The page before this one, its last entry on the pick (so one step back from the top of a page is a step, not a page)
+static void pinyin_page_back(void)
+{
+	if (pinyin_from == 0) {
+		pinyin_page_at(0, 0);			// the first page: nothing before it
+		return;
+	}
+	uint16_t from = pinyin_from > PINYIN_PAGE ? (uint16_t)(pinyin_from - PINYIN_PAGE) : 0;
+	pinyin_page_at(from, 0xFF);			// past the end, so the page's last entry is what the pick lands on
+}
+
+// OK at level 1: the reading picked, its characters in the bar
+static void pinyin_open_reading(void)
+{
+	if (pinyin_pick >= pinyin_cand_n)
+		return;
+	pinyin_reading = pinyin_cand[pinyin_pick];
+	pinyin_in_reading = true;
+	pinyin_refresh();
+}
+
+// The character picked, into the name as UTF-8, and the letters start over at level 1
 static void pinyin_take(void)
 {
 	if (pinyin_pick >= pinyin_cand_n)
@@ -2364,6 +2405,7 @@ static void pinyin_take(void)
 		text_buf[text_len++] = utf8[i];
 	text_buf[text_len] = 0;
 	pinyin_len = 0;
+	pinyin_in_reading = false;
 	pinyin_refresh();
 }
 #endif
@@ -2416,7 +2458,8 @@ static void text_draw(void)
 	sb_u32(&b, text_len, 1);
 	sb_chr(&b, '/');
 	sb_u32(&b, text_max, 1);
-	gfx_text(L->small, gfx_width() - gfx_text_width(L->small, linebuf) - 1, bottom, linebuf, ui_col.dim);
+	int count_x = gfx_width() - gfx_text_width(L->small, linebuf) - 1;
+	gfx_text(L->small, count_x, bottom, linebuf, ui_col.dim);
 	uint8_t roomy = (bottom - y) / L->small->h;	// number of lines of text we can show
 	uint16_t max_chars = roomy * text_linewidth;
 	uint16_t start_char;
@@ -2445,25 +2488,59 @@ static void text_draw(void)
 	} while (start_char < text_len + 1);
 
 #if CONFIG_PINYIN
-	// In the pinyin mode a bar above the hint shows the digits typed and the characters they spell; the one OK
-	// would take is drawn on the highlight background. One line: a 160x128 panel has no row to spare
+	// In the pinyin mode a bar above the hint is the way to pick: level 1 shows the readings the digits spell (7464 is
+	// qing and ping), level 2 the characters of the reading OK opened; the entry OK would take is on the highlight
+	// background. One line: a 160x128 panel has no row to spare
 	if (text_mode == TEXT_PINYIN) {
-		int bar = L->hint_y - L->small->h;	// the row the count sits in; the letters sit left of it
-		char pb[PINYIN_LETTERS_MAX + 2];
-		sb_init(&b, pb, sizeof pb);
-		for (uint8_t i = 0; i < pinyin_len; i++)
-			sb_chr(&b, (char)('0' + pinyin_digits[i]));
-		sb_chr(&b, pinyin_len > 0 ? '_' : ' ');
-		gfx_text(L->small, 0, bar, pb, ui_col.fg);
-		int x = gfx_text_width(L->small, pb) + 2;
-		for (uint8_t i = 0; i < pinyin_cand_n && x + CJK_FONT_W <= gfx_width(); i++) {
-			char cell[4];
-			uint8_t n = utf8_put(cell, pinyin_cand[i]);
-			cell[n] = 0;
-			if (i == pinyin_pick)
-				gfx_fill(x, bar, CJK_FONT_W, L->small->h, ui_col.focus);
+		int bar = L->hint_y - L->small->h;	// the row the count sits in; the entries sit left of it
+		int x = 0;
+		char pb[PINYIN_SYLLABLE_BYTES];
+		if (pinyin_in_reading) {
+			// The reading whose characters these are, so a user who paged away from it still sees which one
+			pinyin_syllable_text(pinyin_reading, pb);
+		} else {
+			// The digits typed, still useful here: they say what the readings below spell
+			sb_init(&b, pb, sizeof pb);
+			for (uint8_t i = 0; i < pinyin_len; i++)
+				sb_chr(&b, (char)('0' + pinyin_digits[i]));
+			sb_chr(&b, '_');
+		}
+		gfx_text(L->small, 0, bar, pb, ui_col.dim);
+		x = gfx_text_width(L->small, pb) + 3;
+		int avail = count_x - 2 - x;	// up to the count, which shares the row
+		// One entry's width, then the run that fits around the picked one: a 128 px panel fits 7 of level 2's 8
+		// characters, and the pick is always drawn rather than scrolled off the bar
+		int w[PINYIN_PAGE];
+		for (uint8_t i = 0; i < pinyin_cand_n; i++) {
+			char cell[PINYIN_SYLLABLE_BYTES];
+			if (pinyin_in_reading) {
+				uint8_t n = utf8_put(cell, pinyin_cand[i]);
+				cell[n] = 0;
+				w[i] = CJK_FONT_W;
+			} else {
+				pinyin_syllable_text(pinyin_cand[i], cell);
+				w[i] = gfx_text_width(L->small, cell) + 3;
+			}
+		}
+		uint8_t first = pinyin_pick, last = pinyin_pick;
+		int used = pinyin_cand_n > 0 ? w[pinyin_pick] : 0;
+		while (first > 0 && used + w[first - 1] <= avail)
+			used += w[--first];
+		while (last + 1 < pinyin_cand_n && used + w[last + 1] <= avail)
+			used += w[++last];
+		for (uint8_t i = first; i < pinyin_cand_n && i <= last; i++) {
+			char cell[PINYIN_SYLLABLE_BYTES];
+			if (pinyin_in_reading) {
+				uint8_t n = utf8_put(cell, pinyin_cand[i]);
+				cell[n] = 0;
+			} else {
+				pinyin_syllable_text(pinyin_cand[i], cell);
+			}
+			if (i == pinyin_pick) {
+				gfx_fill(x, bar, w[i], L->small->h, ui_col.focus);
+			}
 			gfx_text(L->small, x, bar, cell, i == pinyin_pick ? ui_col.focus_fg : ui_col.fg);
-			x += CJK_FONT_W;
+			x += w[i];
 		}
 	}
 #endif
@@ -2489,8 +2566,10 @@ static bool text_key_fn(const input_event_t *ev)
 		if (text_mode == TEXT_PINYIN) {
 			// T9: a key is a digit of the reading, not a letter to cycle. "7464" is p-i-n-g and every other reading
 			// on those keys, which is what a phone does and what a six-letter reading needs (multi-tap would be 23
-			// presses for "zhuang"). 0 and 1 carry no letters, so they add nothing.
+			// presses for "zhuang"). 0 and 1 carry no letters, so they add nothing. A digit typed while a reading's
+			// characters are up goes back to the readings first: it is a new run
 			if (k >= 2 && pinyin_len < PINYIN_LETTERS_MAX) {
+				pinyin_in_reading = false;
 				pinyin_digits[pinyin_len++] = (uint8_t)k;
 				pinyin_refresh();
 				ui_dirty();
@@ -2521,12 +2600,14 @@ static bool text_key_fn(const input_event_t *ev)
 	if (dir != 0 && ev->gesture != GESTURE_UP) {
 #if CONFIG_PINYIN
 		if (text_mode == TEXT_PINYIN && pinyin_cand_n > 0) {
-			// The encoder and Up/Down walk the bar's candidates; past its end the next page of them
+			// The encoder and Up/Down walk the bar's page; a step past either end turns the page (the last page's
+			// step turns to the first, and the first page has nothing before it). Each page stays 8 entries, so the
+			// pick is always on it
 			int next = (int)pinyin_pick + dir;
 			if (next < 0) {
-				pinyin_page(false);		// back to the first page
+				pinyin_page_back();
 			} else if (next >= (int)pinyin_cand_n) {
-				pinyin_page(true);		// the next page, or round to the first
+				pinyin_page_fwd();
 			} else {
 				pinyin_pick = (uint8_t)next;
 			}
@@ -2557,6 +2638,7 @@ static bool text_key_fn(const input_event_t *ev)
 		if (text_mode != TEXT_PINYIN) {
 			pinyin_len = 0;		// leaving the mode drops the letters typed and not taken
 			pinyin_cand_n = 0;
+			pinyin_in_reading = false;
 		}
 #endif
 		ui_dirty();
@@ -2576,6 +2658,13 @@ static bool text_key_fn(const input_event_t *ev)
 	if (((ev->action == ACT_BACK || ev->action == ACT_NAV_LEFT) && ev->gesture == GESTURE_PRESS) ||
 			(ev->action == ACT_QUICK && press)) {	// a slow * deletes too (it doesn't lock here)
 #if CONFIG_PINYIN
+		if (text_mode == TEXT_PINYIN && pinyin_in_reading) {
+			pinyin_in_reading = false;	// level 2: back to the readings the run spells, digits kept
+			pinyin_refresh();
+			text_key = -1;
+			ui_dirty();
+			return true;
+		}
 		if (text_mode == TEXT_PINYIN && pinyin_len > 0) {
 			pinyin_len--;		// BACK drops one digit of the reading, not a character of the name
 			pinyin_refresh();
@@ -2597,7 +2686,13 @@ static bool text_key_fn(const input_event_t *ev)
 	if (ev->action == ACT_SELECT && press) {
 #if CONFIG_PINYIN
 		if (text_mode == TEXT_PINYIN && pinyin_cand_n > 0) {
-			pinyin_take();			// OK takes the highlighted candidate; the letters start over
+			// OK at level 1 opens the highlighted reading (the bar becomes its characters, nothing typed yet); at
+			// level 2 it takes the highlighted character and the digits start over
+			if (pinyin_in_reading) {
+				pinyin_take();
+			} else {
+				pinyin_open_reading();
+			}
 			text_key = -1;
 			ui_dirty();
 			return true;
@@ -3956,7 +4051,11 @@ static void chinfo_select(uint16_t i, bool hold)
 	channel_t *c = &ced_ch;
 	uint8_t r = ced_rows[i];
 	switch (r) {
-	case CE_NAME: ui_text_open(c->name, CODEPLUG_NAME_LEN); break;
+	case CE_NAME:
+		// The stock channel record's name field is 16 octets (codeplug.h): five Chinese characters, or sixteen Latin
+		// ones. The editor stops there, so a name is never cut mid-character on the way to the codeplug
+		ui_text_open(c->name, CODEPLUG_OPENFW_NAME_LEN);
+		break;
 	case CE_MODE: {
 		// The next step this channel can take (ced_step_ok). A stored channel of a kind left for another mode loses
 		// its tag when it is saved (channel-modes.md 2.4), after Save asks. In a listen band FM is all there is:
@@ -4297,7 +4396,8 @@ static void ct_select(uint16_t i, bool hold)
 	}
 	switch (i) {
 	case CT_NAME:
-		ui_text_open(ct.name, CODEPLUG_NAME_LEN);
+		// The contact record's name field is the stock 16 octets too (codeplug.c's CONTACT_SIZE layout)
+		ui_text_open(ct.name, CODEPLUG_OPENFW_NAME_LEN);
 		break;
 	case CT_ID:
 		ct_edit = CT_ID;
@@ -4676,7 +4776,7 @@ static void zones_new(void)
 		return;
 	}
 	ze_name[0] = 0;
-	ui_text_open(ze_name, CODEPLUG_NAME_LEN);
+	ui_text_open(ze_name, CODEPLUG_ZONE_NAME_LEN);	// a zone's name field stays 16 (codeplug.h)
 	text_done = zones_new_named;
 }
 
@@ -4685,7 +4785,7 @@ static void zopt_select(uint16_t i, bool hold)
 	(void)hold;
 	if (i == ZO_RENAME) {
 		strcpy(ze_name, ze_z.name);
-		ui_text_open(ze_name, CODEPLUG_NAME_LEN);
+		ui_text_open(ze_name, CODEPLUG_ZONE_NAME_LEN);
 		text_done = ze_renamed;
 	} else if (i == ZO_COPY) {
 		if (codeplug_zone_count() >= CODEPLUG_ZONES_MAX) {
@@ -5134,11 +5234,27 @@ enum {
 #if CONFIG_DMR
 	MY_ID,
 #endif
-	MY_NAME, MY_BOOT1, MY_BOOT2, MY_COUNT };
+	MY_NAME, MY_BOOT1, MY_BOOT2,
+#if CONFIG_YSF
+	MY_YSF_CALL,
+#endif
+	MY_COUNT };
 static const uint8_t my_names[] = { [MY_NAME] = UI_NAME_RADIO, [MY_BOOT1] = UI_NAME_BOOT1, [MY_BOOT2] = UI_NAME_BOOT2 };
 static char my_text[CODEPLUG_NAME_LEN + 1];	// the name being typed, then shown until the codeplug's serial moves on
 static uint8_t my_text_row = MY_COUNT;		// the row my_text belongs to (MY_COUNT: none)
 static uint32_t my_text_serial;
+
+#if CONFIG_YSF
+// The callsign a Fusion over carries, as the row shows it: the codeplug's Fusion record or the radio name, which
+// ui_svc_ysf_callsign_get resolves (radio_ysf.c station_load does the same for the air)
+static void my_ysf_callsign(char out[YSF_CALLSIGN_LEN + 1])
+{
+	ui_svc_ysf_callsign_get(out);
+	for (int i = YSF_CALLSIGN_LEN - 1; i >= 0 && (out[i] == ' ' || out[i] == '\0'); i--) {
+		out[i] = '\0';
+	}
+}
+#endif
 
 #if CONFIG_DMR
 static uint32_t dmr_id_value;
@@ -5189,8 +5305,22 @@ static void dmr_id_item(uint16_t i, ui_item_t *it)
 	}
 #endif
 	static const tr_id_t labels[] = { [MY_NAME] = TRN(MYID_LABEL_RADIO_NAME, "Radio name"),
-		[MY_BOOT1] = TRN(MYID_LABEL_BOOT_1, "Boot 1"), [MY_BOOT2] = TRN(MYID_LABEL_BOOT_2, "Boot 2") };
+		[MY_BOOT1] = TRN(MYID_LABEL_BOOT_1, "Boot 1"), [MY_BOOT2] = TRN(MYID_LABEL_BOOT_2, "Boot 2"),
+#if CONFIG_YSF
+		[MY_YSF_CALL] = TRN(MYID_LABEL_YSF_CALL, "Fusion callsign"),
+#endif
+	};
 	str_copy(it->label, sizeof it->label, tr(labels[i]));
+#if CONFIG_YSF
+	if (i == MY_YSF_CALL) {
+		// What a Fusion over carries, not only what this radio typed: the codeplug's record or the radio name when the
+		// setting is empty (radio_ysf.c station_load), so the row says what the other station sees
+		char call[YSF_CALLSIGN_LEN + 1];
+		my_ysf_callsign(call);
+		sb_str(&b, call[0] != 0 ? call : TR(VALUE_NONE, "None"));
+		return;
+	}
+#endif
 	char name[CODEPLUG_NAME_LEN + 1];
 	if (my_text_row == i && codeplug_serial() == my_text_serial)
 		strcpy(name, my_text);
@@ -5222,6 +5352,16 @@ static void my_text_kept(void)
 		ui_toast("Couldn't save: try again");
 		return;
 	}
+	ui_toast(TR(TOAST_SAVED, "Saved"));
+}
+#endif
+
+#if CONFIG_YSF
+static char my_ysf_call[YSF_CALLSIGN_LEN + 1];	// the Fusion callsign page's field
+// The callsign page kept it into the buffer it was opened with: store it as this radio's Fusion callsign
+static void my_ysf_call_kept(void)
+{
+	ui_svc_ysf_callsign(my_ysf_call);
 	ui_toast(TR(TOAST_SAVED, "Saved"));
 }
 #endif
@@ -5266,6 +5406,15 @@ static void dmr_id_select(uint16_t i, bool hold)
 			dmr_id_save();
 		else
 			dmr_id_begin();
+		return;
+	}
+#endif
+#if CONFIG_YSF
+	if (i == MY_YSF_CALL) {
+		// Typed on the callsign page, into the radio's own setting over the record's; what stands now (the record's or
+		// the radio name) starts the field, so a user confirms the callsign rather than retyping it
+		my_ysf_callsign(my_ysf_call);
+		ui_text_callsign(my_ysf_call, YSF_CALLSIGN_LEN, my_ysf_call_kept);
 		return;
 	}
 #endif
@@ -6697,7 +6846,7 @@ static void tools_item(uint16_t row, ui_item_t *it)
 					 TRN(TOOLS_ROW_USB_NETWORK, "USB network"), TRN(TOOLS_ROW_SFR, "Single-freq repeater"),
 					 TRN(TITLE_ROAMING, "Roaming"), TRN(TITLE_DIAGNOSTICS, "Diagnostics"), TRX(WORD_APRS, "APRS"),
 					 TRN(SATELLITE_2, "Satellite"), TRN(TOOLS_ROW_SHARES_RECEIVED, "Zones/Chs Received"),
-					 TRN(YSF_ROOMS_TITLE, "Rooms") };
+					 TRN(YSF_ROOMS_TITLE, "YSF Rooms") };
 	uint16_t i = tools_row(row);
 	if (i >= T_COUNT)
 		return;
@@ -6753,6 +6902,12 @@ static void tools_item(uint16_t row, ui_item_t *it)
 		if (!CONFIG_APRS)
 			it->flags |= UI_ITEM_DIM;
 		break;
+	case T_ROOMS:
+		// The rooms are the node's, and a node answers only on Fusion air: off a Fusion channel the row is dimmed and
+		// refuses itself (tools_select says why, as ui_rooms.c's own commands do)
+		if (ui_view()->ch.mode != RADIO_MODE_YSF || ui_view()->ch.kind != CODEPLUG_KIND_YSF)
+			it->flags |= UI_ITEM_DIM;
+		break;
 #if CONFIG_ZONE_SHARE
 	case T_ZONE_OFFER: {
 		ui_zone_offer_t o;
@@ -6791,7 +6946,13 @@ static void tools_select(uint16_t row, bool hold)
 	case T_ZONE_OFFER: ui_push(SCR_OFFER, 0); break;
 	case T_SATELLITE: ui_push(SCR_SATELLITE_PASSES, 0); break;
 #if CONFIG_YSF_WX
-	case T_ROOMS: ui_push(SCR_YSF_ROOMS, 0); break;
+	case T_ROOMS:
+		if (ui_view()->ch.mode != RADIO_MODE_YSF || ui_view()->ch.kind != CODEPLUG_KIND_YSF) {
+			ui_toast(TR(TOOLS_WHY_ROOMS_NOT_FUSION, "YSF Rooms: on a Fusion channel"));
+			break;
+		}
+		ui_push(SCR_YSF_ROOMS, 0);
+		break;
 #endif
 	default: break;
 	}
@@ -6809,7 +6970,8 @@ static const ui_scr_def_t tools_screen = {
 
 typedef enum { ST_TOGGLE, ST_LIST, ST_NUMBER, ST_ACTION } set_type_t;
 enum { SA_DIAG, SA_FIRMWARE, SA_CODEPLUG, SA_RESET, SA_MY_RADIO, SA_CRASH, SA_LANGUAGE, SA_HARDWARE, SA_FIXED_POS,
-	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE };	// signaling tone steps, by sig_event_t
+	SA_SAVE_GPS_POS, SA_DATA_SERVICES, SA_BL_TEST, SA_SIG_BEGIN, SA_SIG_END, SA_SIG_IDLE,
+	SA_DMON_NOW };	// signaling tone steps, by sig_event_t
 
 typedef struct {
 	tr_id_t name;			// TRN; TR_NONE for a key's row (set_name)
@@ -7120,7 +7282,7 @@ static const set_item_t s_talk[] = {
 	TOGGLE(TRN(SET_LABEL_MIC_AGC, "Mic AGC"), "automatic gain level", UI_SET_MIC_AGC),
 	TOGGLE(TRN(SET_LABEL_MIC_NOISE_REDUCTION, "Mic noise reduction"), "noise suppression background",
 		UI_SET_NOISE_REDUCTION),
-	TOGGLE(TRN(SET_LABEL_MONITOR_BY_DEFAULT, "Monitor by default"), "digital monitor promiscuous hear all",
+	TOGGLE(TRN(SET_LABEL_MONITOR_ON_NEW_CHANNEL, "Monitor new channel"), "digital monitor promiscuous hear all",
 		UI_SET_HEAR_ALL_DEFAULT),
 	TOGGLE(TRN(SET_LABEL_SHOW_TALKER_ALIAS, "Show talker alias"), NULL, UI_SET_ALIAS_SHOW),
 #if CONFIG_DUAL_WATCH
@@ -7135,6 +7297,12 @@ static const set_item_t s_talk[] = {
 #if CONFIG_SFR_CWID
 	LIST(TRN(SET_LABEL_SFR_CW_ID, "SFR CW ID"), "single frequency repeater morse callsign identify",
 		UI_SET_SFR_CWID, v_sfrcwid, n_sfrcwid),
+#endif
+#if CONFIG_DMR
+	// The digital monitor in force right now, so that this page agrees with the strip and the quick tile: the
+	// "Monitor new channel" row above is a default for the next channel, and read as the live state it said
+	// "Off" while the radio heard all (owner, 2026-12-01). Last in the group: the rows keep their positions
+	ACTION(TRN(SET_ROW_DMON_NOW, "Digital monitor now"), "digital monitor hear all on off state", SA_DMON_NOW),
 #endif
 };
 #if CONFIG_DMR && CONFIG_DMR_PRIVACY
@@ -7739,7 +7907,9 @@ static const char *set_why_not(const set_item_t *s)
 {
 	if (s->type == ST_ACTION)
 		return s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE && !(CONFIG_BEEP && CONFIG_SIG_TONES) ?
-			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") : NULL;
+			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") :
+			s->id == SA_DMON_NOW && !(feats() & UI_FEAT_HEAR_ALL) ?
+			TR(WHY_DMON_NOT_IN_BUILD, "Digital monitor: not in this build") : NULL;
 	switch (s->id) {
 	case UI_SET_VOICE_PROMPTS:
 		return CONFIG_VOICE ? NULL : TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
@@ -7838,6 +8008,10 @@ static void group_item(uint16_t i, ui_item_t *it)
 		set_value_text(s, edit ? set_value : ui_svc_setting_get(s->id), it->value, sizeof it->value);
 	else if (s->id == SA_LANGUAGE)
 		str_copy(it->value, sizeof it->value, lang_name(lang_current()));
+#if CONFIG_DMR
+	else if (s->id == SA_DMON_NOW)	// the live state, the same source the strip's MON and quick tile 5 read
+		str_copy(it->value, sizeof it->value, ui_view()->dmr.hear_all ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+#endif
 #if CONFIG_SIG_TONES
 	else if (s->id >= SA_SIG_BEGIN && s->id <= SA_SIG_IDLE)
 		sc_summary(it->value, sizeof it->value, (uint8_t)(s->id - SA_SIG_BEGIN));
@@ -7922,6 +8096,12 @@ static void group_select(uint16_t i, bool hold)
 		case SA_MY_RADIO: ui_push(SCR_DMR_ID, 0); break;
 		case SA_RESET: ui_push(SCR_CONFIRM, 0); break;
 		case SA_LANGUAGE: ui_push(SCR_LANGUAGE, 0); break;
+#if CONFIG_DMR
+		case SA_DMON_NOW:
+			// Read only: the state is the radio's, set by the monitor key (while held), quick tile 5 or the default
+			ui_toast(TR(SET_TOAST_DMON_KEY, "Monitor key holds it, * 5 latches it"));
+			break;
+#endif
 #if CONFIG_SIG_TONES
 		case SA_SIG_BEGIN ... SA_SIG_IDLE: ui_push(SCR_SIG_CHAIN, (uint16_t)(s->id - SA_SIG_BEGIN)); break;
 #endif

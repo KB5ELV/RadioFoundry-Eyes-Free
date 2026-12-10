@@ -95,14 +95,14 @@ const uvf_variant_t uvf_variant = {
 static bool rx_ext_on;
 #endif
 
+// Widened past the factory 136-174 / 400-480 MHz. The AT1846S, its filters and the PA are rated for the factory
+// bands, so power and sensitivity at the edges are not guaranteed (hardware-mduv380.md, "Extended bands")
 static const band_t bands[] = {
-	{ 136000000, 174000000, true },
-	{ 400000000, 480000000, true },
+	{ 136000000, 260000000, true },
+	{ 370000000, 520000000, true },
 #if CONFIG_RX_EXT
-	// Receive only past the rated bands, while the user turns it on: the AT1846S data sheet. Keep these last
+	// Receive only past the bands, while the user turns it on: the AT1846S data sheet. Keep these last
 	{ 134000000, 136000000, false },
-	{ 200000000, 260000000, false },
-	{ 480000000, 520000000, false },
 #endif
 };
 
@@ -116,11 +116,12 @@ static const char *const power_names[] = { "50mW", "250mW", "500mW", "750mW", "1
 #endif
 
 // The status readout (docs/spec/voice-prompts.md 6) is long USER_3, a key this radio lacks: in a voice build it takes
-// SK1's long press, the key a blind operator finds first; Copy to VFO stays in the channel's Actions and Settings > Keys
+// SK2's long press. SK1's hold stays the monitor, the radio's only way to open the squelch; dual watch (SK2's hold
+// otherwise) stays in the quick settings and Settings > Keys
 #if CONFIG_VOICE
-#define SK1_LONG	ACT_USER_3
+#define SK2_LONG	ACT_USER_3
 #else
-#define SK1_LONG	ACT_COPY_VFO
+#define SK2_LONG	ACT_USER_2
 #endif
 
 // docs/ux/information-architecture.md 7.1 on a radio without function or top keys (a few-key map): the zone and power
@@ -143,11 +144,14 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_7, ACT_DIGIT_7, ACT_DIGIT_7, false, false, 0 },
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
-	// SK1: short toggles between the channel and the VFO, long copies the channel's frequency to it (the pair every
-	// board with the key has, keyassignTest), or speaks the status in a voice build. Not raw edges: a hold key needs the
-	// DOWN / UP the engine sends only then
-	{ KEY_SK1, ACT_VFO_TOGGLE, SK1_LONG, false, false, 0 },
-	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
+	// SK1: short toggles between the channel and the VFO; holding it listens (the monitor: the squelch open on FM,
+	// every talkgroup on DMR), which stops when the key is let go. This radio's panel has no VFO/MR key, so the VFO
+	// needs this key; it has no separate Monitor key either, so the hold carries that. Copy to VFO is the VFO key's
+	// job elsewhere and is in the quick settings here (owner, 2026-12-02)
+	// Not raw edges: PRESS and a LONG the engine sends, and for ACT_MONITOR the engine turns that hold into the raw
+	// DOWN / UP pair the radio core takes the monitor as (core/input/input_engine.c)
+	{ KEY_SK1, ACT_VFO_TOGGLE, ACT_MONITOR, false, false, 0 },
+	{ KEY_SK2, ACT_AB, SK2_LONG, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
 
@@ -177,7 +181,7 @@ const board_t board = {
 	.bands = bands,
 	.band_count = sizeof(bands) / sizeof(bands[0]),
 #if CONFIG_RX_EXT
-	.rx_ext_count = 3,
+	.rx_ext_count = 1,
 	.rx_ext_on = &rx_ext_on,
 #endif
 	.power_count = sizeof(power_names) / sizeof(power_names[0]),

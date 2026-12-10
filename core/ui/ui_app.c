@@ -21,9 +21,6 @@
 #include "ui_screens.h"		// ui_layout_init: a line of Chinese needs a taller font
 #include "fmt.h"
 #include "i18n.h"
-#if CONFIG_YSF
-#include "ysf/ysf_frame.h"	// YSF_CALLSIGN_LEN: the Room tile's field
-#endif
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
@@ -920,8 +917,6 @@ static void entry_commit(void)
 // --- input helpers ---
 
 #if CONFIG_DMR
-static bool dmon_at_press;	// the hear all latch when the monitor key went down (ui_app_key)
-
 // Digital monitor (the DMR hear all latch: every talkgroup on the slot and color code)
 static inline const char *dmon_text(bool on)
 {
@@ -1250,6 +1245,12 @@ bool ui_home_key(const input_event_t *ev)
 			ui_st.scanning = false;
 			ui_toast(TR(SCAN_TOAST_STOPPED, "Scan stopped"));
 #if CONFIG_DMR
+		// A call being played: BACK stops it (silent, and not taken again). Before the reply window, which only
+		// exists once a call has ended: the two never compete
+		} else if (view->ch.mode == RADIO_MODE_DMR && view->state == RS_RX && view->dmr.active &&
+			   view->dmr.state == RDMR_RX && view->dmr.call.src != 0) {
+			radio_req_dmr_rx_stop();
+			ui_toast(TR(HOME_TOAST_CALL_STOPPED, "Call stopped"));
 		} else if (view->ch.mode == RADIO_MODE_DMR && view->dmr.reply_active) {
 			radio_req_reply_cancel();
 			ui_toast(TR(HOME_TOAST_REPLY_ENDED, "Reply ended"));
@@ -1492,25 +1493,6 @@ void ui_monitor_toggle(void)
 
 static void quick_activate(int tile);
 
-#if CONFIG_YSF
-// Fusion's Room tile: the callsign the text page typed, into the radio's settings (over the record's)
-static char room_edit[YSF_CALLSIGN_LEN + 1u];
-
-static void room_kept(void)
-{
-	if (!ui_svc_ysf_dest(room_edit)) {
-		// The record is what the destination goes into, so a VFO (and a channel of another kind) has nowhere to put
-		// it: not "not in this build", which is what a user was told while the tag was being lost instead
-		ui_toast(view->vfo ? TR(CHAN_TOAST_VFO_SAVES_ITSELF, "VFO settings save automatically") :
-			TR(QUICK_WHY_ROOM_NEEDS_CHANNEL, "Room: pick a Fusion channel"));
-		return;
-	}
-	// The tile shows what was kept on its next draw; a blip says the page took it
-	ui_toast(room_edit[0] != '\0' ? TR(QUICK_TOAST_ROOM_SET, "Room set") : TR(VALUE_NONE, "None"));
-	ui_dirty();
-}
-#endif
-
 static void quick_activate(int tile)
 {
 	char label[20], value[12];
@@ -1627,9 +1609,13 @@ static void quick_activate(int tile)
 		ui_st.quick_edit = true;
 		break;
 	case QT_ROOM:
-		// The destination is a callsign, not a number: the text page types it, and room_kept writes it to the radio
-		str_copy(room_edit, sizeof room_edit, view->ysf.tx_dest);
-		ui_text_callsign(room_edit, YSF_CALLSIGN_LEN, room_kept);
+#if CONFIG_YSF_WX
+		// The YSF Rooms page: the node heard, the room it is in, and its commands (ui_rooms.c). The tile's value is
+		// the destination the radio calls, which the page's first row types
+		ui_push(SCR_YSF_ROOMS, 0);
+#else
+		quick_unavailable(kind);	// a build without the rooms has no page to open
+#endif
 		break;
 #endif
 	case QT_POWER: {
@@ -2244,17 +2230,9 @@ void ui_app_key(const input_event_t *ev)
 			TR(LOCK_TOAST_PTT_OFF_HOLD_BACK, "PTT is off while locked: hold Back to unlock"));
 		return;
 	}
-	// The monitor key on DMR: a short press toggles digital monitor (the radio core does it on the release; the
-	// view follows). Its hold function (value 1 on the long press) runs on DMR only: on FM holding the key is the
-	// squelch break (#19). The radio task outranks this one and gets the edge first, so the view at the release
-	// may already be toggled: the toast inverts the latch as it was at the press, when the core leaves it alone
-#if CONFIG_DMR
-	if (ev->action == ACT_MONITOR && ev->gesture == GESTURE_DOWN)
-		dmon_at_press = view->dmr.hear_all_latch;
-	if (ev->action == ACT_MONITOR && ev->gesture == GESTURE_UP && ev->value == 0 &&
-	    view->ch.mode == RADIO_MODE_DMR && !view->monitor)
-		ui_toast(dmon_text(!dmon_at_press));
-#endif
+	// The monitor key is held to listen, on every mode (the radio core opens the squelch on FM and hears all on DMR
+	// while it is down): no toast, the strip's MON says it. Its hold function (value 1 on the long press) runs on DMR
+	// only: on FM holding the key is the squelch break (#19)
 	if (ev->gesture == GESTURE_LONG && ev->value != 0 && view->ch.mode != RADIO_MODE_DMR)
 		return;
 	if (ev->action == ACT_PTT)

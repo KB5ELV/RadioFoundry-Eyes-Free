@@ -30,6 +30,7 @@ WEAK const ysf_wx_t *ui_svc_ysf_wx_reply(void)
 }
 
 enum {
+	RM_DEST,	// the callsign this radio calls (the Room tile's value), typed here
 	RM_STATUS,	// asks the node's status: the node's own page
 	RM_NODE_ID, RM_NODE_CALL, RM_NODE_NAME,
 	RM_ROOM_ID, RM_ROOM_NAME,	// the room the node is in, as it said
@@ -45,6 +46,7 @@ static uint8_t room_len;
 static char room_search[YSF_WX_TEXT_LEN + 1];
 static uint16_t room_page;	// the list's first entry, 1-based
 static bool room_listing;	// the page shows the list, not the node
+static char room_dest[YSF_CALLSIGN_LEN + 1];	// the destination being typed
 
 static const radio_ysf_view_t *room_view(void)
 {
@@ -136,7 +138,8 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 	}
 
 	static const tr_id_t labels[RM_COUNT] = {
-		TRN(YSF_WX_ROW_STATUS, "Refresh"), TRN(YSF_WX_ROW_NODE_ID, "Node ID"), TRN(YSF_WX_ROW_NODE, "Node"),
+		TRN(YSF_ROOMS_ROW_DEST, "Talk to"), TRN(YSF_WX_ROW_STATUS, "Refresh"),
+		TRN(YSF_WX_ROW_NODE_ID, "Node ID"), TRN(YSF_WX_ROW_NODE, "Node"),
 		TRN(YSF_WX_ROW_NODE_NAME, "Node name"), TRN(YSF_WX_ROW_ROOM_ID, "Room ID"), TRN(YSF_WX_ROW_ROOM, "Room"),
 		TRN(YSF_WX_ROW_CONNECT, "Connect"), TRN(YSF_WX_ROW_DISCONNECT, "Disconnect"), TRN(YSF_WX_ROW_LIST, "Room list"),
 		TRN(YSF_WX_ROW_SEARCH, "Search"),
@@ -146,6 +149,11 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 	}
 	str_copy(it->label, sizeof it->label, tr(labels[i]));
 	switch (i) {
+	case RM_DEST:
+		// The destination this radio calls, which the Room tile shows: what a Pi-Star YSF2DMR maps to a talk group, so
+		// the tile's old callsign page lives here now (the tile opens this page)
+		sb_str(&b, room_view()->tx_dest[0] != 0 ? room_view()->tx_dest : TR(VALUE_NONE, "None"));
+		break;
 	case RM_STATUS:
 		sb_str(&b, room_waiting() ? TR(YSF_WX_VALUE_WAITING, "Waiting...") : w->node_call);
 		it->num = '0';
@@ -200,6 +208,19 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 	}
 }
 
+// The destination was typed here: into the channel's record, as the Room tile's own page did before the tile opened
+// this one (ui_svc_ysf_dest writes the kind's block and asks for a reload)
+static void room_dest_kept(void)
+{
+	if (!ui_svc_ysf_dest(room_dest)) {
+		ui_toast(ui_view()->vfo ? TR(CHAN_TOAST_VFO_SAVES_ITSELF, "VFO settings save automatically") :
+			TR(YSF_WX_WHY_DEST_NEEDS_CHANNEL, "Talk to: pick a Fusion channel"));
+		return;
+	}
+	ui_toast(room_dest[0] != 0 ? TR(YSF_WX_TOAST_DEST_SET, "Destination set") : TR(VALUE_NONE, "None"));
+	ui_dirty();
+}
+
 static void rooms_select(uint16_t i, bool hold)
 {
 	(void)hold;
@@ -221,6 +242,10 @@ static void rooms_select(uint16_t i, bool hold)
 	}
 
 	switch (i) {
+	case RM_DEST:
+		str_copy(room_dest, sizeof room_dest, room_view()->tx_dest);
+		ui_text_callsign(room_dest, YSF_CALLSIGN_LEN, room_dest_kept);
+		break;
 	case RM_STATUS:
 		room_ask(YSF_WX_DX, 0, NULL);
 		break;
@@ -287,7 +312,7 @@ void ui_rooms_list(void)
 }
 
 const ui_scr_def_t ui_rooms_screen = {
-	.name = "ysf-rooms", .flags = SF_LIST | SF_FIELD, .prefix = TRN(YSF_ROOMS_TITLE, "Rooms"),
+	.name = "ysf-rooms", .flags = SF_LIST | SF_FIELD, .prefix = TRN(YSF_ROOMS_TITLE, "YSF Rooms"),
 	.hint = TRN(HINT_OK_CHOOSE_BACK, "OK choose  Back"),
 	.count = rooms_count, .item = rooms_item, .select = rooms_select,
 	.key = rooms_key, .enter = rooms_enter,

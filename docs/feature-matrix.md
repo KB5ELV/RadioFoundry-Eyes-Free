@@ -100,7 +100,7 @@ is `tools/bringup.py list --radio <id>`.
 | `sfr_cwid` | not recorded | not recorded | not recorded | not recorded | ✕ | not recorded | pass, needs re-run | pass, needs re-run |
 | `dstar` | off | not written | not written | not written | not written | not written | not written | not written |
 | `ysf` | off | not recorded | not written | not written | not written | not recorded | not written | not written |
-| `ysf_vw` | off | not written | not written | not written | not written | not recorded | not written | not written |
+| `ysf_vw` | off | not written | not written | not written | not written | off | not written | not written |
 | `ysf_air` | off | not recorded | off | off | off | not recorded | off | off |
 | `ysf_wx` | off | not recorded | off | off | off | off | off | off |
 | `aprs` | pass (seed) | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
@@ -112,7 +112,7 @@ is `tools/bringup.py list --radio <id>`.
 | `gps_sky` | not recorded | not recorded | ✕ | not recorded | not recorded | not recorded | not recorded | ✕ |
 | `usb` | ✕ | pass (seed) | ✕ | ✕ | not recorded | not recorded | not recorded | ✕ |
 | `hostlink` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded |
-| `hotspot` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | off |
+| `hotspot` | pass (seed) | off | pass (seed) | pass (seed) | not recorded | off | pass, needs re-run | off |
 | `split_duplex` | pass (seed) | off | pass (seed) | not written | not written | off | partial, needs re-run | not written |
 | `debuglink` | pass (seed) | pass (seed) | pass (seed) | pass (seed) | pass (seed) | not recorded | pass | partial |
 | `task_stacks` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass | pass |
@@ -160,15 +160,15 @@ is `tools/bringup.py list --radio <id>`.
 | `lang_es` | off | off | off | off | off | off | off | ✕ |
 | `lang_it` | off | off | off | off | off | off | off | ✕ |
 | `lang_fr` | off | off | off | off | off | off | off | off |
-| `lang_zh` | off | off | ✕ | ✕ | ✕ | off | off | ✕ |
+| `lang_zh` | off | off | off | off | off | off | off | ✕ |
 | `cjk_glyphs` | off | off | off | off | off | off | off | off |
-| `cjk_font_in_flash` | off | off | off | off | off | off | off | off |
+| `cjk_font_in_flash` | ✕ | off | ✕ | ✕ | ✕ | off | ✕ | off |
 | `pinyin` | off | off | off | off | off | off | off | off |
-| `pinyin_in_flash` | off | off | off | off | off | off | off | off |
+| `pinyin_in_flash` | ✕ | off | ✕ | ✕ | ✕ | off | ✕ | off |
 | `lang_default_es` | off | off | off | off | off | off | off | ✕ |
 | `lang_default_it` | off | off | off | off | off | off | off | ✕ |
 | `lang_default_fr` | off | off | off | off | off | off | off | off |
-| `lang_default_zh` | off | off | ✕ | ✕ | ✕ | off | off | ✕ |
+| `lang_default_zh` | off | off | off | off | off | off | off | ✕ |
 | `radio_controls` | not recorded | not recorded | not recorded | pass (seed) | not recorded | not recorded | pass, needs re-run | partial, needs re-run |
 | `settings_store` | not recorded | not recorded | not recorded | pass (seed) | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
 | `codeplug_foreign` | not recorded | not recorded | not recorded | not recorded | not recorded | not recorded | pass, needs re-run | pass, needs re-run |
@@ -184,7 +184,7 @@ What the records don't hold yet: limits and known problems from the bring-up pag
 |---|---|---|
 | DM-1701 | Not yet checked: split duplex with a real pair of radios, standalone SFR, roaming to a repeater, IP over DMR end to end, VOX with a voice, privacy scrambling against another radio | [on-air-coverage](testing/on-air-coverage.md) |
 | DM-32UV | GPS data seen, no fix yet. The transmit half of a split duplex pair not checked. FM transmit deviation at 12.5 kHz, both slots through a duplex hotspot. A DMR receive fault after hours of uptime (2026-10-16, cause unknown). USB not available | [dm32-bringup](testing/dm32-bringup.md) |
-| DM-1801 Pro | The receive half of a split duplex pair, VHF transmit, VOX and APRS receive not checked. Chinese is not built in: the 5x8 words leave no line for a CJK glyph at the 16 px cell, and a 12 px cell (`CONFIG_CJK_CELL`, an OFL pixel font) has not been checked on this layout ([UI spec](spec/ui.md) 2.5) | [hardware-dm1801pro](spec/hardware-dm1801pro.md) |
+| DM-1801 Pro | The receive half of a split duplex pair, VHF transmit, VOX and APRS receive not checked. The Chinese image (the 8 px face, `BOARD_CJK_FACE := 8`) builds and renders in the host simulator, untested on a radio | [hardware-dm1801pro](spec/hardware-dm1801pro.md) |
 | DB25-D PRO | The older FD6818 batches (D64, D66, D6T) are driven by the same image, untested on a radio. Split duplex not built. Standalone and MMDVM SFR checked on the SDR bench (experimental). DMR audio from the speaker, a GPS fix and settings kept across power off not confirmed | [hardware-db25d](spec/hardware-db25d.md) |
 | MD-380 | Fully operational (UHF)¹. DCS, the VHF image, tone deviation and data from a DMR VFO not checked. Split duplex and SFR not available (HR_C5000). The Chinese image builds in ci but is untested on a radio | [md380-bringup](testing/md380-bringup.md) |
 
@@ -251,7 +251,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `HOSTLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `USB_NETWORK` | ✕ | ● | ✕ | ✕ | ● | ● | ● | ✕ |
 | `NET_PPP` | ● | ○ | ● | ● | ○ | ○ | ○ | ○ |
-| `HOTSPOT` | ● | ● | ● | ● | ● | ○ | ● | ○ |
+| `HOTSPOT` | ● | ○ | ● | ● | ● | ○ | ● | ○ |
 | `HOTSPOT_SPLIT` | ● | ○ | ● | … | … | ○ | ● | … |
 | `DEBUGLINK` | ● | ● | ● | ● | ● | ● | ● | ● |
 | `CPS_OPENFW` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -267,15 +267,15 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `LANG_ES` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `LANG_IT` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `LANG_FR` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `LANG_ZH` | ○ | ○ | ✕ | ✕ | ✕ | ○ | ○ | ✕ |
+| `LANG_ZH` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `CJK_GLYPHS` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `CJK_FONT_IN_FLASH` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `CJK_FONT_IN_FLASH` | ✕ | ○ | ✕ | ✕ | ✕ | ○ | ✕ | ○ |
 | `PINYIN` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `PINYIN_IN_FLASH` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
+| `PINYIN_IN_FLASH` | ✕ | ○ | ✕ | ✕ | ✕ | ○ | ✕ | ○ |
 | `LANG_DEFAULT_ES` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `LANG_DEFAULT_IT` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `LANG_DEFAULT_FR` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ○ |
-| `LANG_DEFAULT_ZH` | ○ | ○ | ✕ | ✕ | ✕ | ○ | ○ | ✕ |
+| `LANG_DEFAULT_ZH` | ○ | ○ | ○ | ○ | ○ | ○ | ○ | ✕ |
 | `UI_COLOR` | ● | ● | ✕ | ● | ● | ● | ✕ | ✕ |
 | `UI_SETTINGS` | ● | ● | ● | ● | ● | ● | ● | ✕ |
 | `SCAN` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -303,7 +303,7 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | `BCAST_FM` | ● | ✕ | ● | … | ✕ | ✕ | ✕ | ✕ |
 | `DSTAR` | ○ | … | … | … | … | … | … | … |
 | `YSF` | ○ | ● | … | … | … | ● | … | … |
-| `YSF_VW` | ○ | … | … | … | … | ● | … | … |
+| `YSF_VW` | ○ | … | … | … | … | ○ | … | … |
 | `YSF_AIR` | ○ | ● | ○ | ○ | ○ | ● | ○ | ○ |
 | `YSF_WX` | ○ | ● | ○ | ○ | ○ | ○ | ○ | ○ |
 | `APRS` | ● | ● | ● | ● | ● | ● | ● | ● |
@@ -458,8 +458,12 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 | Spanish on the radio | `LANG_ES` | 28,456 | 28,348 | The first language brings the lookup and the accented letters of every font (about 7.5 KB); the rest is its text. Measured 2026-10-31 |
 | Italian on the radio | `LANG_IT` | 17,304 | 17,304 | Off by default; measured with Spanish on (its text, and the hashes of strings Spanish leaves untranslated). Alone it costs about as much as Spanish |
 | French on the radio | `LANG_FR` | 15,540 | 15,528 | Off by default; measured with Spanish on, as Italian |
-| Chinese on the radio | `LANG_ZH` | 44,358 | — | Off by default. Not the text alone: 25,664 B of 16x16 glyph bitmaps plus 1,604 B of code points (802 characters, `core/ui/cjk_font_data.c`: the catalog's characters plus a reviewed list of province/city names and repeater words in `tools/cjk_names_zh.txt`) and about 17 KB of UTF-8 text, with the text layer's decoder. Channel names that use a character outside the list draw a box. Needs a 16 px line height: a 240 px color radio draws its words in 8x16 and shows Chinese on every screen, the 160 px class moves its words up to 8x16 while a wide language is in use (2 rows fewer on a 160x120 panel, Home without its zone line), and a 128x64 panel has no room for it and must not build it. A board without room leaves `LANG_ZH` off in its `config.mk`. Measured with Spanish on |
-| Chinese glyph table for channel names | `CJK_GLYPHS` | 27,268 | — | The 16x16 glyph bitmaps and code points in `LANG_ZH`'s figure, split out so a board too small for Chinese keeps its translated menus without the table (Chinese then draws as boxes). Its size is the table's in-image shape: the catalogs' characters plus the reviewed names list, which `tools/cjkfont.py` writes with `--flash-po`. Defaults to `LANG_ZH`, which it needs |
+| Chinese on the radio | `LANG_ZH` | 44,358 | — | Off by default. Not the text alone: about 17 KB of UTF-8 text with the text layer's decoder, plus a CJK face whose cost is the board's. The shared table (`core/ui/cjk_font_data.c`: 802 characters, the catalog's plus a reviewed list of province/city names and repeater words in `tools/cjk_names_zh.txt`) is about 27 KB and draws a box for any other name; a board that names `BOARD_CJK_FACE` carries every GB2312 character instead (179 KB at the 12 px cell, 60 KB at 8 px). The cell must fit the board's lines: 16 px moves the 160 px class's words up to 8x16 while a wide language is in use (2 rows fewer on a 160x120 panel, Home without its zone line), while 12 px matches the 160 px class's 6x12 font and 8 px a 128x64 panel's, so nothing moves. A board without the room in its application region either keeps the bitmaps in the data flash (`CJK_FONT_IN_FLASH`) or leaves `LANG_ZH` off in its `config.mk`. Measured with Spanish on |
+| Chinese glyph table for channel names | `CJK_GLYPHS` | 27,268 | — | The shared table's glyph bitmaps and code points in `LANG_ZH`'s figure, split out so a board too small for Chinese keeps its translated menus without the table (Chinese then draws as boxes). Its size is the table's in-image shape: the catalogs' characters plus the reviewed names list, which `tools/cjkfont.py` writes with `--flash-po`. Defaults to `LANG_ZH`, which it needs. A board with `BOARD_CJK_FACE` links one of the full faces instead (179 KB of 12 px glyphs and 14.9 KB of code points, or 60 KB at 8 px) |
+| Pinyin input (T9) | `PINYIN` | 30,208 | — | Type a reading on the number keys and pick the character: a key stands for its letters (2 = abc), so `64` reaches ni, mi and mian, and `7464` ping and qing. The bar lists the readings first, a reading as long as the run leading, then the characters of the one opened, by Chinese frequency (`tools/pinyin_common_zh.txt`), so `64` offers 你 first and `94664` 中. Tables from `tools/pinyin_table.py`: 400 readings and 6763 GB2312 characters, no RAM. Needs `LANG_ZH`, whose face draws the characters. In the release on every radio whose panel and region can hold it |
+| YSF rooms (Wires-X) | `YSF_WX` | 3,300 | 776 | The status, connect, disconnect, list and search commands a Fusion channel sends the node it hears, and the node's replies (`core/ysf/ysf_wx.c`, `ui_rooms.c`). Needs `YSF`; about 3.3 KB of flash and 776 B of RAM. On with Fusion where the build has room, off in a maximal configuration and on a board that sets `BOARD_DEFAULT_OFF` for it |
+| Pinyin tables in the data flash | `PINYIN_IN_FLASH` | 0 | — | Keeps the 30 KB of tables in the data flash row after the glyph bitmaps (`board.toml` `[flash.stub] pinyin`, `CONFIG_PINYIN_ADDR`), for a board whose application region cannot hold them: the radio needs the blob burned in (`rfoundry prepare`). Needs `PINYIN` |
+| Chinese face in the data flash | `CJK_FONT_IN_FLASH` | 0 | — | Keeps the full GB2312 face in the data flash row (`board.toml` `[flash.stub] font`, `CONFIG_CJK_FONT_ADDR`) instead of the application region, for a board whose region cannot hold it: the radio needs the blob burned in (`rfoundry prepare`). Needs `LANG_ZH`. A board that sets `BOARD_CJK_FONT_IN_FLASH` in its `config.mk` always has this on: its Chinese builds draw every character GB2312 codes, never the catalogs' subset |
 | Start in Spanish | `LANG_DEFAULT_ES` | 0 | 0 | The language the radio starts in until the user picks one (needs `LANG_ES`); the web flasher sets it from its Radio language choice |
 | Start in Italian | `LANG_DEFAULT_IT` | 0 | 0 | As `LANG_DEFAULT_ES` (needs `LANG_IT`) |
 | Start in French | `LANG_DEFAULT_FR` | 0 | 0 | As `LANG_DEFAULT_ES` (needs `LANG_FR`) |
@@ -485,10 +489,10 @@ clock`; ? = not known yet). No driver reads the clock yet ([radio-features.md](s
 
 | Build | DM-1701 | MD-380 |
 |---|---:|---:|
-| Default | 707,376 of 737,280 (LTO on, 2026-11-28) | 320,236 (2026-10-19) |
-| Maximal (every compatible switch on) | see below | 327,064 (2026-10-19) |
+| Default | 707,376 of 737,280 (LTO on, 2026-11-28) | 546,072 of 868,352 (2026-12-06) |
+| Maximal (every compatible switch on) | see below | 831,084 (2026-12-06) |
 | FM only, minimal | 123,300 | 109,488 |
-| Chinese (`ci` extra: glyphs and pinyin in the data flash, satellite tracking off) | 718,480 (2026-11-28) | — |
+| Chinese (the release: every GB2312 character; the DM-1701's glyphs and pinyin in the data flash, the MD-380's in the image) | 718,480 (2026-11-28) | 803,536 (2026-12-06) |
 
 Link time optimization is on by default on both radios. The DM-1701 has run with it since 2026-10-13 (the HIL suite
 passed); `LTO_3P=1` would take another 3 KB or so off by optimizing the third-party code too.
@@ -503,8 +507,14 @@ sector 11 ([codec-md380.md](spec/codec-md380.md)). With link time optimization, 
 
 | MD-380 build | Flash | Free |
 |---|---:|---:|
-| Default (UHF) | 472,036 | 396,316 |
-| Maximal (every switch it supports, PPP and Italian included) | 500,956 | 367,396 |
+| Default (UHF) | 546,072 | 322,280 |
+| Maximal (every switch it supports, PPP and Italian included) | 831,084 | 37,268 |
+| Chinese (the release: full GB2312 face and pinyin in the image) | 803,536 | 64,816 |
+
+The Chinese image carries the whole face and the pinyin tables in the image (`BOARD_CJK_FACE := full` in
+`boards/md380/config.mk`), so it needs no data-flash step and draws every GB2312 character. Its maximal build leaves
+Chinese out (`MAXIMAL_SKIP`): every language and the whole face beside every switch overflow the region by about
+1 KB, and a Chinese release is not the all-switches image.
 
 Until the codec first moved, the region was 281,668 bytes and the default image fit only with link time optimization
 and the hotspot off. Until every codec window moved into sector 11 it was 475,136 bytes (sectors 3-7).
@@ -524,6 +534,7 @@ of the linker's regions; the RTOS heap, 40 KB with every task stack, is inside t
 | default, `TCP_CONNS=4` | 365,236 | 155,956 (9,656 free) | 24,392 |
 | default, `TCP_CONNS=2` | 365,276 | 152,892 (12,720 free) | 24,392 |
 | maximal (also `AUDIO_PROBE`, `FONT_XL`) | 372,856 | 155,740 (9,872 free) | 24,392 |
+| Chinese (the release: full GB2312 face in the image, hotspot and LTO kept, satellite tracking, SNMP and mDNS off) | 889,476 of 901,120 (2026-12-06) | — | — |
 
 The margin kept, about 11 KB of main RAM, is what the image had before the network went in. RAM_LO has 3.5 KB left
 for the RAM code (`.ramfunc`) and the core's `RFOUNDRY_CPU_RAM` state to grow.
@@ -532,6 +543,11 @@ Flash each network switch costs on the DM-32UV (default minus the build with it 
 service 51,428 (`NET_PPP` or `DMR_IP_GATEWAY` off), TCP and what runs on it 17,028, SNMP 9,116, mDNS 7,220, TFTP
 6,584, HTTP 5,076, rigctld 4,020, APRS-IS 2,964, KISS 688, control station 272. Each TCP connection is about 1.5 KB
 of RAM (TCP, HTTP, rigctld).
+
+The Chinese image carries the whole face in the image (`BOARD_CJK_FACE := full`) beside the hotspot, which the 880 KB
+region holds only without satellite tracking, SNMP and mDNS: the board's config.mk turns those off with `CONFIG_LANG_ZH`
+on, and the maximal build leaves Chinese out (`MAXIMAL_SKIP`). The face and the hotspot together leave no room for the
+pinyin tables, so the Chinese image has no pinyin entry.
 
 ### DB25-D PRO
 
@@ -543,3 +559,8 @@ iGate, USB, broadcast FM, air band AM, `FONT_XL`, `AUDIO_PROBE` (`boards/db25d/c
 |---|---:|---:|---:|
 | DMR only (hotspot, VFO and network off) | 295,460 | 139,952 (25,472 free) | 19,024 (33,888 free) |
 | default (hotspot, PPP, gateway, every service but USRP, 3 TCP connections; no split duplex) | 362,364 | 150,080 (15,344 free) | 28,584 (24,328 free) |
+| Chinese (the release: full GB2312 face and pinyin in the image, LTO on, satellite tracking off) | 863,916 of 897,024 (2026-12-06) | 171,336 of 216,576 | — |
+
+The Chinese image carries the whole face and the pinyin tables in the image (`BOARD_CJK_FACE := full`), which the
+876 KB region holds only without satellite tracking: the board's config.mk turns it off with `CONFIG_LANG_ZH` on, and
+the maximal build leaves Chinese out (`MAXIMAL_SKIP`).

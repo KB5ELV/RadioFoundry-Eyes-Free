@@ -17,6 +17,7 @@ import argparse
 import importlib.util
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,13 @@ DROP_QT_DLLS = ("Qt6Qml", "Qt6QmlModels", "Qt6QmlWorkerScript", "Qt6Quick", "Qt6
                 "Qt6Concurrent", "Qt6DBus", "Qt6Xml", "Qt6Help", "Qt6UiTools", "Qt6RemoteObjects", "Qt6Scxml",
                 "Qt6StateMachine", "Qt6HttpServer", "Qt63D", "Qt6Graphs")
 
+# On Linux Qt's xcb platform plugin links QtDBus (the platform theme) and QtNetwork (the proxy lookup): a trim tuned
+# for Windows would leave a binary that cannot open a window on a desktop. Keep both there; the few megabytes are the
+# difference between a window and "could not load the Qt platform plugin xcb".
+if sys.platform.startswith("linux"):
+    EXCLUDES = [e for e in EXCLUDES if e not in ("PySide6.QtDBus", "PySide6.QtNetwork")]
+    DROP_QT_DLLS = tuple(d for d in DROP_QT_DLLS if d not in ("Qt6DBus", "Qt6Network"))
+
 # The spec that does the trimming: PyInstaller runs it with the generated one's place taken, and the block below drops
 # the DLLs from a.binaries and the plugins from a.datas before the EXE is built.
 TRIM_SPEC = '''
@@ -69,6 +77,8 @@ TRIM_SPEC = '''
 _DROP = {drop!r}
 def _keep(entry):
     name = entry[0].replace("\\\\", "/").split("/")[-1].lower()
+    if name.startswith("lib"):		# libQt6Qml.so.6 is Qt6Qml.dll: match the family, not the platform's prefix
+        name = name[3:]
     return not any(name.startswith(d.lower()) for d in _DROP)
 
 a.binaries = [e for e in a.binaries if _keep(e)]
@@ -85,14 +95,16 @@ def fail(msg):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--board", required=True,
-                    help="the radio id(s) the images are for, comma separated (dm1701, or dm1701,mduv380): each needs its "
-                         "own rfoundry-<id>-<version>.bin and .json in --dist")
+                    help="the image id(s) to carry, comma separated (dm1701, or dm1701,mduv380,md380-vhf): each needs "
+                         "its own rfoundry-<id>-<version>.bin and .json in --dist; the manifest names the board")
     ap.add_argument("--version", required=True, help="the release version the image carries")
     ap.add_argument("--dist", default=os.path.join(ROOT, "dist"), help="where release.py wrote the image (default dist)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"), help="where the executable goes (default dist)")
     ap.add_argument("--name", help="the executable's name (default rfoundry-flasher-<board>-<version>-windows-x86_64)")
     ap.add_argument("--font", help="the full GB2312 glyph bitmaps (tools/cjkfont.py --out-bin): put in the payload so the "
                                    "window can burn them into the radio's data flash (default build/cjk.bin when it exists)")
+    ap.add_argument("--pinyin", help="the pinyin tables (tools/pinyin_table.py --out-bin): the row after the glyphs, "
+                                     "written by the same button (default build/pinyin.bin when it exists)")
     ap.add_argument("--no-build", action="store_true", help="write the BUILD module only (no PyInstaller run)")
     a = ap.parse_args(argv)
 
@@ -101,18 +113,22 @@ def main(argv=None):
 
     entries = []
     datas = []
-    for board_id in [x.strip() for x in a.board.split(",") if x.strip()]:
-        image = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.bin" % (board_id, a.version)))
-        manifest = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.json" % (board_id, a.version)))
+    for image_id in [x.strip() for x in a.board.split(",") if x.strip()]:
+        # A release image id: the board's id, plus the option values release.py puts in a variant's name (md380-vhf,
+        # mduv380-10w). The manifest names the board the image is flashed with; the id only names the file.
+        image = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.bin" % (image_id, a.version)))
+        manifest = os.path.abspath(os.path.join(a.dist, "rfoundry-%s-%s.json" % (image_id, a.version)))
         for p in (image, manifest):
             if not os.path.isfile(p):
                 return fail("%s is missing: run tools/release.py --board %s --version %s --out %s first"
-                            % (p, board_id, a.version, a.dist))
+                            % (p, image_id, a.version, a.dist))
 
         with open(manifest, encoding="utf-8") as f:
             man = json.load(f)
-        if man.get("board") != board_id:
-            return fail("%s is a %s manifest, not a %s one" % (manifest, man.get("board"), board_id))
+        try:
+            b = boards.get(man.get("board"))
+        except KeyError:
+            return fail("%s names no board this rfoundry knows (%r)" % (manifest, man.get("board")))
         if man.get("version") != a.version:
             return fail("%s carries version %s, not %s" % (manifest, man.get("version"), a.version))
         if (man.get("codec") or {}).get("included"):
@@ -120,32 +136,64 @@ def main(argv=None):
             # release.py enforces, checked again because the payload is what a user actually runs.
             return fail("%s carries the codec: the flasher must ship the codec-less image" % image)
 
-        b = boards.get(board_id)
         # the image is what gets written; check it against its manifest here too, so a mismatch never reaches a radio
         with open(image, "rb") as f:
             data = f.read()
         try:
-            mf.verify(mf.load(manifest), data, board_id)
+            mf.verify(mf.load(manifest), data, b.id)
         except Exception as e:
             return fail("%s does not match %s: %s" % (image, manifest, e))
+        # The label the screen shows: the board and the option values that tell two builds of it apart (the MD-380's
+        # VHF and UHF versions, the MD-UV380's 5 W and 10 W)
+        board_name = b.name
+        for opt, val in (man.get("build_options") or {}).items():
+            v = b.build_option(opt, val)
+            if v and v.get("title"):
+                board_name = "%s %s" % (board_name, v["title"])
         gi = (man.get("git") or "")[:8]
         entries.append({"image": os.path.basename(image), "manifest": os.path.basename(manifest),
-                        "board": board_id, "board_name": b.name, "version": a.version, "git": gi})
+                        "board": b.id, "board_name": board_name, "version": a.version, "git": gi})
         datas += [image, manifest]
-        print("package: %-28s %s %s %s (%d bytes)" % (b.name, a.version, gi, board_id, len(data)))
+        print("package: %-32s %s %s %s (%d bytes)" % (board_name, a.version, gi, image_id, len(data)))
 
     # The full face, when this build has one: default build/cjk.bin, which tools/cjkfont.py --out-bin writes. An
-    # English-only build has no such file and the window says so instead of offering the button.
+    # English-only build has no such file and the window says so instead of offering the button. The pinyin tables go
+    # with it: a radio whose glyphs come from the data flash keeps its pinyin there too, and the row alone leaves
+    # pinyin entry dead (build/pinyin.bin, tools/pinyin_table.py --out-bin).
     font = os.path.abspath(a.font) if a.font else os.path.join(ROOT, "build", "cjk.bin")
     if not os.path.isfile(font):
         font = None
     elif os.path.getsize(font) % 0x1000:
         return fail("%s is not a whole number of 4 KB sectors: tools/cjkfont.py --out-bin pads it" % font)
+    # The face's own record (tools/cjkfont.py writes it beside the blob): the character count, the cell and the
+    # index hash `rfoundry prepare` compares with what the radio reports before it writes a row. The window passes
+    # the blob's path, prepare looks for <path>.json, and a payload without it wrote the glyphs with no check at all
+    # (v26.12.17 shipped that way: every 烧字库 run warned "has no .json").
+    font_meta = font + ".json" if font else None
+    if font_meta and not os.path.isfile(font_meta):
+        return fail("%s has no .json beside it: the window carries it so prepare can check the face against the "
+                    "firmware's index before writing (tools/cjkfont.py --out-bin writes both)" % font)
+    pinyin = os.path.abspath(a.pinyin) if a.pinyin else os.path.join(ROOT, "build", "pinyin.bin")
+    if not os.path.isfile(pinyin):
+        pinyin = None
+    elif os.path.getsize(pinyin) % 0x1000:
+        return fail("%s is not a whole number of 4 KB sectors: tools/pinyin_table.py --out-bin pads it" % pinyin)
+    if font and pinyin is None:
+        # The glyph row without the pinyin row is a radio that draws Chinese and cannot type it, which is the fault
+        # this pack shipped once (v26.12.16). Refuse it here rather than in a user's hands.
+        return fail("the payload carries the glyph set but no pinyin tables: give --pinyin %s"
+                    % os.path.join(ROOT, "build", "pinyin.bin"))
 
     pkg = os.path.join(HERE, "flasher_gui")
     with open(os.path.join(pkg, "BUILD.py"), "w", encoding="utf-8", newline="\n") as f:
         f.write(BUILD_PY.format(builds=entries))
     print("package: wrote %s (%d build(s))" % (os.path.join(pkg, "BUILD.py"), len(entries)))
+    if font:
+        print("package: glyphs   %s (%d bytes)" % (os.path.basename(font), os.path.getsize(font)))
+    if font_meta:
+        print("package: glyphs   %s" % os.path.basename(font_meta))
+    if pinyin:
+        print("package: pinyin   %s (%d bytes)" % (os.path.basename(pinyin), os.path.getsize(pinyin)))
 
     # The window finds the radio through rfoundry, which needs pyusb (DFU), libusb-package (its libusb DLL) and
     # pyserial (the debug link). None of them is imported by name anywhere PyInstaller can see, and a payload built
@@ -159,8 +207,14 @@ def main(argv=None):
     if a.no_build:
         return 0
 
-    name = a.name or "rfoundry-flasher-%s-%s-windows-x86_64" % (
-        entries[0]["board"] if len(entries) == 1 else "multi", a.version)
+    if sys.platform == "win32":
+        platform_name = "windows-x86_64"
+    elif sys.platform == "darwin":
+        platform_name = "macos-" + ("arm64" if platform.machine() == "arm64" else "x86_64")
+    else:
+        platform_name = "linux-" + ("aarch64" if platform.machine() in ("aarch64", "arm64") else "x86_64")
+    name = a.name or "rfoundry-flasher-%s-%s-%s" % (
+        entries[0]["board"] if len(entries) == 1 else "multi", a.version, platform_name)
     work = os.path.join(ROOT, "build", "flasher-gui")
     spec = os.path.join(work, name + ".spec")
     cmd = [sys.executable, "-m", "PyInstaller", "--onefile", "--clean", "--noconfirm",
@@ -192,12 +246,29 @@ def main(argv=None):
            "--add-data", "%s%s%s" % (os.path.join(ROOT, "tools", "rfoundry", "rfoundry", "registry.json"), os.pathsep,
                                      "rfoundry"),
            "--add-data", "%s%s%s" % (os.path.join(ROOT, "tools", "rfoundry", "rfoundry", "codec_maps"), os.pathsep,
-                                     "rfoundry/codec_maps"),
-           "--windowed"]
+                                     "rfoundry/codec_maps")]
+    if sys.platform != "linux":
+        cmd.append("--windowed")
     if font:
         # The full GB2312 face: the image carries only the index, so the window needs the bitmaps to write them into the
-        # radio's data flash. Without them every name with a rarer character draws a box.
+        # radio's data flash. Without them every name with a rarer character draws a box. Its .json goes beside it in
+        # the payload, where the blob lands: prepare reads <blob>.json and refuses a face built for another index.
         cmd += ["--add-data", "%s%s." % (font, os.pathsep)]
+        cmd += ["--add-data", "%s%s." % (font_meta, os.pathsep)]
+    if pinyin:
+        # The row after the face: the window writes both in one step, so pinyin entry works on a fresh radio
+        cmd += ["--add-data", "%s%s." % (pinyin, os.pathsep)]
+    if sys.platform.startswith("linux"):
+        # PySide6 6.9's Linux wheel keeps Qt under PySide6/Qt/plugins, a layout this PyInstaller's hook does not
+        # collect (the Windows wheel's PySide6/plugins is). The runtime hook points QT_PLUGIN_PATH at
+        # PySide6/Qt/plugins inside the payload, so put the platform and image plugins there by hand: without the
+        # platform plugin the window dies with "could not find or load the Qt platform plugin".
+        pyside = importlib.util.find_spec("PySide6")
+        qt = os.path.join(list(pyside.submodule_search_locations)[0], "Qt", "plugins")
+        for kind in ("platforms", "imageformats"):
+            src = os.path.join(qt, kind)
+            if os.path.isdir(src):
+                cmd += ["--add-data", "%s%sPySide6/Qt/plugins/%s" % (src, os.pathsep, kind)]
     for e in EXCLUDES:
         cmd += ["--exclude-module", e]
     for d in datas:

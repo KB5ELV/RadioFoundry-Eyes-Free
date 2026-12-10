@@ -28,18 +28,20 @@ should use a 19.26 file and one whose code goes to the start of sector 10 (RT3S 
 
 ## Chinese image
 
-`LANG_ZH` is no longer unsupported on this board: the 160 px class moves its words up to the 8x16 font while a wide
-language is in use, so a 16 px CJK glyph fits on the 160x128 panel ([UI spec](../spec/ui.md) 2.5). The `chinese` ci
-extra in `boards/mduv380/board.toml` builds `CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y` beside Spanish in the 720 KB
-region. That is a compile check, not a radio check.
+The released image is Chinese (`[release] make` in `boards/mduv380/board.toml`), in both the 5 W and the 10 W image.
+The 160 px layout keeps the words it has: a 12 px cell matches its 6x12 font, so no line moves ([UI spec](../spec/ui.md)
+2.5). The 720 KB region cannot hold the whole face beside Fusion, so the image carries only the glyph index and a
+deployed radio also needs the two data-flash rows (`CONFIG_CJK_FONT_IN_FLASH`, `rfoundry prepare`). A copy without them
+draws boxes. The `chinese` ci extra builds `CONFIG_LANG_ZH=y CONFIG_LANG_DEFAULT_ZH=y CONFIG_PINYIN=y` beside Spanish.
+That is a compile check, not a radio check.
 
 | Feature | Record |
 |---|---|
-| `lang_zh`, `lang_default_zh` | off in the default build; no bring-up record. Untested on a radio |
+| `lang_zh`, `lang_default_zh` | the released image; no bring-up record. Untested on a radio |
 
-Nothing on this radio has run yet (Status above). A run needs a Chinese image and a check that a list, a menu label,
-the status strip and the About page draw whole glyphs with no cropped rows, and that Home still draws without its zone
-line. Until then nothing claims a pass ([features.toml](../../tests/hil/features.toml)).
+Nothing on this radio has run yet (Status above). A run needs the released image, both blobs written, and a check
+that a list, a menu label, the status strip and the About page draw whole glyphs with no cropped rows, and that a name
+typed in pinyin draws. Until then nothing claims a pass ([features.toml](../../tests/hil/features.toml)).
 
 ## 0. Before anything
 

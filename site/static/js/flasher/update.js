@@ -7,8 +7,8 @@
 //   planUpdate(cur, sel, decided)                           the update's selection, and what it adds or must ask
 //
 // An update never moves a radio off its variant, and never changes the language it starts in unless the user picks
-// one: a build from the build service is matched to its variant by its exact switch set (the service's record of it,
-// match: GET /v1/builds/match), and the start language comes from VERSION start= or that record.
+// one: a build is matched to its variant by its exact switch set (a release manifest's features, or what the radio
+// reports), and the start language comes from VERSION start= or that match.
 
 import { START_SINCE, startCode, startKnownAt } from "./langsuggest.js";
 
@@ -35,7 +35,7 @@ export function releaseOf(probe, releases) {
 // firmware doesn't say start=): the user keeps the language or goes back to English, decided[START_KEEP]
 // known: with match, every switch the build knew (its features and off=), exactly
 // old: the release entries it came from (releaseOf); each also carries the probe. reported: the names features= can
-// carry (features.json reported). match: the build service's record of the radio's build, {features, from_update}
+// carry (features.json reported). match: the build's switch set from a release manifest, {features, from_update}
 // (GET /v1/builds/match), or null
 export function currentBuild(probe, radio, releases, reported, match = null) {
 	const v = probe.version || {};
@@ -56,7 +56,7 @@ export function currentBuild(probe, radio, releases, reported, match = null) {
 			if (preset) return { ...said, kind: "preset", preset, off, old, ...extra };
 			return { ...said, kind: "custom", off, old, ...extra };
 		}
-		// the build service names every build custom: one equal to a variant is that variant. The start language
+		// a build equal to a variant is that variant. The start language
 		// (langsuggest.js) is left out of the comparison and kept: Full in Spanish is still Full
 		const preset = variantOf(radio, off, old);
 		if (!preset) return { ...said, kind: "custom", off, old };
@@ -88,7 +88,7 @@ function startSwitches(code) {
 }
 
 // Whether a build's switches are a variant's, the start language aside: its start switch and the pack that brought it
-// (when the variant lacks the pack) don't count. Full in Spanish is still Full. The build service decides the same way
+// (when the variant lacks the pack) don't count. Full in Spanish is still Full. Updates decide the same way
 // (odr-backend buildhost/odr_build.py same_variant)
 export function sameVariant(on, variantOn) {
 	const v = new Set(variantOn);

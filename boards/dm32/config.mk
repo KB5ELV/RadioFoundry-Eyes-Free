@@ -14,6 +14,21 @@ CONFIG_FONT_XL ?= y
 CONFIG_FONT_AA ?= y
 # FONT_BIG needs FONT_AA: off with it
 CONFIG_FONT_BIG ?= $(CONFIG_FONT_AA)
+# Chinese on this radio: the 240 px layout draws its words in the 8x16 font, and a 12 px cell fits that line without
+# moving it. The 880 KB region holds the whole GB2312 face in the image (BOARD_CJK_FACE := full) and the hotspot with
+# link time optimization, so a Chinese build gives up satellite tracking, SNMP and mDNS for that room; without
+# CONFIG_LANG_ZH all of them stay on. The 30 KB of pinyin tables do not fit beside the face and the hotspot, so the
+# release leaves CONFIG_PINYIN off (it is off by default); a build without the hotspot has room and can turn it on
+CONFIG_CJK_CELL ?= 12
+BOARD_CJK_FACE := full
+ifeq ($(CONFIG_LANG_ZH),y)
+CONFIG_SATELLITE_TLE ?= n
+CONFIG_SNMP ?= n
+CONFIG_MDNS ?= n
+LTO ?= 1
+endif
+BOARD_UNSUPPORTED += CJK_FONT_IN_FLASH	# the board's flash map names no font row: the face is in the image
+BOARD_UNSUPPORTED += PINYIN_IN_FLASH	# the board's flash map names no pinyin row: the tables go in the image
 # The bezel hides the panel's edges, in panel pixels: text 6 px from the left or right edge was still clipped on the
 # radio, so 10 px left and right (the 8 px measured on the right leaves no more 8 px columns), 5 px top and bottom
 CONFIG_DISPLAY_INSET_LEFT ?= 10
@@ -43,6 +58,9 @@ endif
 # USB_SERIAL_REQUEST is left out by hand: with the gateway gone ci.sh's dependency loop drops NET_PPP first, and once it
 # has dropped one switch it can no longer match the first in its list (fixed separately in ci.sh)
 MAXIMAL_VARS := CONFIG_DMR_IP_GATEWAY=n CONFIG_USB_SERIAL_REQUEST=n
+# The maximal build turns every switch on; the full Chinese face beside them exceeds app flash, so Chinese is left out
+# of it and the [ci] extra "chinese" build checks the released configuration instead
+MAXIMAL_SKIP := LANG_ZH LANG_DEFAULT_ZH PINYIN
 # VOX reads the microphone level through hal_power_t.mic_level, which this board doesn't have yet
 CONFIG_VOX ?= n
 # The platform's three TCP connections; a fourth costs about 1.4 KB of main RAM. ci's maximal configuration has

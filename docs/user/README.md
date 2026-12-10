@@ -7,9 +7,9 @@ How to install RadioFoundry and use it on the radio. The chapters describe what 
 and display, and what has been checked on each. Each release also carries this manual as a PDF, built from these files
 (`tools/build_manual.sh`, in file name order).
 
-Start on the web site, [radiofoundry.org](https://radiofoundry.org): the **web installer** installs, updates, backs up
-and restores a radio, and the **Codeplug Editor** edits channels, zones and contacts. Both run in a Chromium browser.
-The chapters below name the command line tools as alternatives.
+Start with the **desktop flasher** from the release page: it installs and updates a radio. The **Codeplug Editor**
+on the project's web site edits channels, zones and contacts and runs in a Chromium browser. The chapters below name
+the command line tools as alternatives.
 
 <img src="../ux/screens/160x120i5/home_dmr.png" width="200" alt="Home screen on a DMR channel">
 <img src="../ux/screens/160x120i5/quick_dmr.png" width="200" alt="Quick settings">
@@ -20,7 +20,7 @@ The chapters below name the command line tools as alternatives.
 ### Get started
 
 1. [Introduction](01-introduction.md): what RadioFoundry is, project status, conventions
-2. [Installing](02-installing.md): the web installer first, then the advanced rfoundry command line; updating, backups, going back
+2. [Installing](02-installing.md): the desktop flasher first, then the advanced rfoundry command line; updating, going back
 3. [First boot](03-first-boot.md): built-in channels, the first checks
 4. [Programming the radio](04-programming.md): the Codeplug Editor (P25 and NXDN channels, trunked systems), qdmr, RadioID contacts
 
@@ -36,6 +36,7 @@ The chapters below name the command line tools as alternatives.
 12. [Scan and dual watch](12-scan.md)
 13. [APRS](13-aprs.md): positions on FM and over DMR, beacons, KISS and iGate with a computer
 14. [Hotspot mode](14-hotspot.md): MMDVMHost and Pi-Star, SFR, two radios as a duplex repeater
+14b. [Fusion (C4FM) and Wires-X rooms](14b-fusion.md): the Fusion channel, the YSF Rooms page, DG-ID
 15. [USB network mode](15-usb-network.md): IP over DMR, the status page, rig control, KISS, TFTP, SNMP, control station
 16. [Battery and power](16-battery-and-power.md)
 18. [Satellite tracking](18-satellite.md): install selected TLE records on a PC, then track from the radio
@@ -52,8 +53,9 @@ The chapters below name the command line tools as alternatives.
 ### Moving from the stock firmware
 
 These chapters are for a radio that still runs the manufacturer's firmware and has a codeplug worth keeping. One
-program installs RadioFoundry and carries the codeplug over. Without a chapter, install with the web installer and open
-its backup in the Codeplug Editor ([Installing](02-installing.md#install-with-the-web-installer)).
+program installs RadioFoundry and carries the codeplug over. Without a chapter, keep a codeplug backup made with the
+manufacturer's CPS or qdmr, install with the desktop flasher, and open the backup in the Codeplug Editor
+([Installing](02-installing.md#install-with-the-desktop-flasher)).
 
 The [Radio reference](23-radios.md) links the chapter from the radio's "Installing" section.
 

@@ -154,6 +154,24 @@ APP_DIRS := $(CORE_DIRS) $(PLATFORM_DIRS) $(BOARD_DIRS)
 # Sorted: the link order steers LTO's code, and $(wildcard)'s order depends on the make (gotchas 13.10)
 APP_SRC := $(foreach d,$(APP_DIRS),$(sort $(wildcard $(d)/*.c)))
 APP_ASM := $(foreach d,$(APP_DIRS),$(sort $(wildcard $(d)/*.S)))
+# The CJK face the image carries (docs/dev/translating.md): a board names it in config.mk when its region has room for
+# more than the 12 px subset the shared table holds. "full" is every GB2312 character at 12 px in this image; "8" is
+# the 8 px face a 128x64 panel draws without moving a line. Unset: the subset (the catalogs' characters and the
+# reviewed names list), which is what a board without a data-flash font row has room for by default.
+ifeq ($(filter-out full 8,$(BOARD_CJK_FACE)),)
+CJK_FACE_SRC := $(if $(filter 8,$(BOARD_CJK_FACE)),core/ui/cjk_font_data_8.c,$(if $(filter full,$(BOARD_CJK_FACE)),core/ui/cjk_font_data_full.c,core/ui/cjk_font_data.c))
+else
+$(error boards/$(BOARD)/config.mk: BOARD_CJK_FACE "$(BOARD_CJK_FACE)" is not full or 8 (docs/build-config.md))
+endif
+# A named face carries the cell its file was drawn at, and the text layer reads every glyph at CONFIG_CJK_CELL: a
+# mismatch draws garbage, as a wrong table does in the simulator (tests/host/Makefile)
+ifeq ($(CONFIG_CJK_GLYPHS),y)
+ifeq ($(and $(BOARD_CJK_FACE),$(if $(filter $(CONFIG_CJK_CELL),$(if $(filter 8,$(BOARD_CJK_FACE)),8,12)),,x)),x)
+$(error boards/$(BOARD)/config.mk: BOARD_CJK_FACE $(BOARD_CJK_FACE) needs CONFIG_CJK_CELL=$(if $(filter 8,$(BOARD_CJK_FACE)),8,12), not $(CONFIG_CJK_CELL) (docs/build-config.md))
+endif
+endif
+APP_SRC := $(filter-out core/ui/cjk_font_data.c core/ui/cjk_font_data_full.c core/ui/cjk_font_data_8.c,$(APP_SRC))
+APP_SRC += $(CJK_FACE_SRC)
 # D-STAR's voice codec codes its frame with the DMR full-rate frame's Golay and whitening (core/dmr/ambe/ambeFec.c),
 # which the core/dmr/ambe glob brings in only with DMR
 ifeq ($(CONFIG_DSTAR)$(CONFIG_DMR),yn)
