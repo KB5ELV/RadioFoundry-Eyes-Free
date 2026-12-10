@@ -4007,6 +4007,21 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "Altoparlante + onda"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_STATUS"
+msgid "Status"
+msgstr "Stato"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MENUS"
+msgid "Menus"
+msgstr "Menu"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_VERBOSE"
+msgid "Verbose"
+msgstr "Dettagliato"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4061,6 +4076,11 @@ msgstr "Tono emergenza"
 msgctxt "SET_LABEL_VOICE_PROMPTS"
 msgid "Voice prompts"
 msgstr "Voce guida"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PHONETIC_SPELLING"
+msgid "Phonetic spelling"
+msgstr "Spelling fonetico"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"

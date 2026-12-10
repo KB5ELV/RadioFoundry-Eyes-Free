@@ -141,6 +141,7 @@ tone
 power
 saved
 unavailable
+home
 of
 voice prompts
 menus

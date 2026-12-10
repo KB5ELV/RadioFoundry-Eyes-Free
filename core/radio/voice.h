@@ -45,6 +45,8 @@ bool voice_say(const char *text);
 void voice_stop(void);
 // UI task, every pass: the pack, the lookups and the reading ahead
 void voice_poll(void);
+// UI task: the pack isn't read or checked yet (the UI then polls often, so it is ready within a second of start)
+bool voice_pack_pending(void);
 // UI task: forget the pack and look at the voice area again at the next voice_poll (a new pack written, the tests)
 void voice_rescan(void);
 // UI task: spell letters with the phonetic alphabet

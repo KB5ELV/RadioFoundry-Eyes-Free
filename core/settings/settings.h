@@ -409,8 +409,15 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 	s->updown_home = (uint8_t)((s->updown_home & 0x83u) | (((num >> 6) & 0x1Fu) << 2));
 }
 
-// settings_t.sound_flags (bits 1..3 reserved, 0)
+// settings_t.sound_flags
 #define SETTINGS_KNOB_LOCK		0x01u	// the volume knob does nothing while the keys are locked (Settings > Key lock > Knob when locked Off)
+#define SETTINGS_VOICE_SHIFT		1	// the voice prompt level, SETTINGS_VOICE_* (docs/spec/voice-prompts.md 8); 0 off
+#define SETTINGS_VOICE_MASK		0x06u	// in older records (bits 1..3 were reserved, 0)
+#define SETTINGS_VOICE_PHONETIC		0x08u	// letters said as the phonetic alphabet
+#define SETTINGS_VOICE_OFF		0u
+#define SETTINGS_VOICE_STATUS		1u	// the status key and events
+#define SETTINGS_VOICE_MENUS		2u	// and every menu move
+#define SETTINGS_VOICE_VERBOSE		3u	// and row numbers
 #define SETTINGS_TONES_OFF_SHIFT	4	// radio_settings_t.tones_off, the radio's own copy of the codeplug's tone keys
 #define SETTINGS_TONES_OFF_MASK		0xF0u
 
@@ -419,6 +426,10 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 static inline uint8_t settings_tones_off(const settings_t *s)
 {
 	return (uint8_t)((s->sound_flags & SETTINGS_TONES_OFF_MASK) >> SETTINGS_TONES_OFF_SHIFT);
+}
+static inline uint8_t settings_voice_level(const settings_t *s)
+{
+	return (uint8_t)((s->sound_flags & SETTINGS_VOICE_MASK) >> SETTINGS_VOICE_SHIFT);
 }
 static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 {

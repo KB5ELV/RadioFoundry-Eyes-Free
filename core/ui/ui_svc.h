@@ -482,6 +482,9 @@ typedef enum {
 	// Fusion's radio ID (1-99999, five digits on air; 0 = the codeplug station record's). Its own row rather than
 	// with the DG-IDs: those are the channel's quick tile, this is the radio's identity, as the callsign is
 	UI_SET_YSF_RADIO_ID,
+	// Phonetic spelling of the voice prompts 0 / 1 (Settings > Sound, CONFIG_VOICE; settings_t.sound_flags). The
+	// level itself is UI_SET_VOICE_PROMPTS: SETTINGS_VOICE_OFF..VERBOSE. Last, so the ids before keep their numbers
+	UI_SET_VOICE_PHONETIC,
 	UI_SET_COUNT
 } ui_setting_t;
 

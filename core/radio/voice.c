@@ -315,6 +315,11 @@ void voice_service(bool shared, bool quiet, uint8_t lvl)
 	}
 }
 
+bool voice_pack_pending(void)
+{
+	return pack_state == VOICE_PACK_UNREAD || pack_state == VOICE_PACK_CHECKING;
+}
+
 bool voice_busy(void)
 {
 	return pending != 0 || ring_rd != ring_wr || talking;

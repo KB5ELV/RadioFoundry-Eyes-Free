@@ -4009,6 +4009,21 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "扬声器+空中"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_STATUS"
+msgid "Status"
+msgstr "状态"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MENUS"
+msgid "Menus"
+msgstr "菜单"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_VERBOSE"
+msgid "Verbose"
+msgstr "详细"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4063,6 +4078,11 @@ msgstr "紧急提示音"
 msgctxt "SET_LABEL_VOICE_PROMPTS"
 msgid "Voice prompts"
 msgstr "语音提示"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PHONETIC_SPELLING"
+msgid "Phonetic spelling"
+msgstr "字母拼读"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"

@@ -794,7 +794,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel pinyinTest
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel pinyinTest uiVoiceTest
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -807,6 +807,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault 
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
 	./pinyinTest
+	./uiVoiceTest
 .PHONY: run-ui ui-gallery ui-sheets
 
 # AMBE+2 3600x2450 air frame FEC and interleaving (core/dmr/ambe), with vectors from the stock DM-1701 codec's FEC
@@ -1489,6 +1490,13 @@ VOICE_PLAYER := $(CORE)/radio/voice.c $(CORE)/radio/voice_text.c $(CORE)/storage
 	$(wildcard $(CORE)/mbe/imbe*.c) $(wildcard $(CORE)/mbe/mbe_*.c)
 voicePlayerTest: voicePlayerTest.c $(VOICE_PLAYER) $(wildcard $(CORE)/radio/voice*.h $(CORE)/mbe/*.h) sim/sim_flash.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voicePlayerTest.c $(VOICE_PLAYER) -lm
+
+# The voice prompts (docs/spec/voice-prompts.md 10): the text resolver and the player; the menu readout is in run-ui
+run: run-voice
+run-voice: voiceTextTest voicePlayerTest
+	./voiceTextTest
+	./voicePlayerTest
+.PHONY: run-voice
 
 TESTS   += satelliteStoreTest
 SAT_STORE := $(CORE)/debuglink/debuglink_satellite.c $(CORE)/satellite/store.c $(CORE)/satellite/orbit.c \

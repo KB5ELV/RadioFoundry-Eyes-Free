@@ -17,6 +17,9 @@
 #include "ui_svc.h"
 #include "radio/voice.h"
 #include "radio/voice_text.h"
+#include "settings/settings.h"
+#include "board.h"
+#include "hal_input.h"
 
 // "438.5" from 438500000: the decimals the frequency has (voice_text drops the trailing zeros)
 static void sb_mhz(sbuf_t *b, uint32_t hz)
@@ -74,6 +77,121 @@ static void say_num(const char *what, uint32_t v)
 	sb_chr(&b, ' ');
 	sb_u32(&b, v, 1);
 	(void)voice_say(buf);
+}
+
+// --- the level (8) ---
+
+// The stored level, SETTINGS_VOICE_*, with the phonetic spelling handed to the player
+static uint8_t level(void)
+{
+	voice_set_phonetic(ui_svc_setting_get(UI_SET_VOICE_PHONETIC) != 0);
+	return (uint8_t)ui_svc_setting_get(UI_SET_VOICE_PROMPTS);
+}
+
+// --- the voice key at power-on (8.1) ---
+
+// The levels in the order the key steps through them, and their beeps without a pack (Off: one error beep)
+static const uint8_t boot_order[] = { SETTINGS_VOICE_MENUS, SETTINGS_VOICE_VERBOSE, SETTINGS_VOICE_STATUS,
+				      SETTINGS_VOICE_OFF };
+static const char *const boot_names[] = { "off", "status", "menus", "verbose" };	// by level
+
+static struct {
+	uint8_t state;		// 0 not started, 1 stepping, 2 done
+	uint8_t step;		// boot_order index said last
+	uint8_t beeps;		// left to sound for it (no pack)
+	uint32_t key, ptt;	// raw key bits
+	uint32_t next_ms;	// the next level is said then
+	uint32_t beep_ms;	// the next beep then
+} boot;
+
+// The voice key: the key whose DTMF digit is '#' (a keypad radio's bottom right), PTT the keys that key it
+static void boot_keys(void)
+{
+	for (uint8_t i = 0; i < board.keymap_len; i++) {
+		const keymap_entry_t *m = &board.keymap[i];
+		if (m->dtmf == '#') {
+			boot.key |= 1u << m->bit;
+		}
+		if (m->short_action == ACT_PTT) {
+			boot.ptt |= 1u << m->bit;
+		}
+	}
+}
+
+static void boot_say(uint32_t now_ms)
+{
+	uint8_t l = boot_order[boot.step];
+	voice_stop();
+	if (voice_ready()) {
+		if (boot.step == 0) {
+			(void)voice_say("Voice prompts");
+		}
+		(void)voice_say(boot_names[l]);
+	} else if (l == SETTINGS_VOICE_OFF) {
+		ui_svc_beep(UI_BEEP_ERROR);
+	} else {
+		boot.beeps = boot.step + 1u;	// Menus 1, Verbose 2, Status 3
+		boot.beep_ms = now_ms;
+	}
+	boot.next_ms = now_ms + UI_VOICE_BOOT_STEP_MS;
+}
+
+void ui_voice_boot_reset(void)
+{
+	memset(&boot, 0, sizeof boot);
+}
+
+bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
+{
+	if (boot.state == 0) {
+		if (boot.key == 0) {
+			boot_keys();
+			boot.next_ms = now_ms + UI_VOICE_BOOT_WAIT_MS;
+		}
+		if (boot.key == 0 || (raw & boot.key) == 0 || (raw & boot.ptt) != 0) {
+			boot.state = 2;
+			return false;
+		}
+		voice_stats_t vs;
+		voice_get_stats(&vs);
+		if ((vs.pack == VOICE_PACK_UNREAD || vs.pack == VOICE_PACK_CHECKING) &&
+		    (int32_t)(now_ms - boot.next_ms) < 0) {
+			return true;	// the pack is still being checked (the caller polls it): speak, not beep
+		}
+		boot.state = 1;
+		boot.step = 0;
+		boot_say(now_ms);
+		return true;
+	}
+	if (boot.state != 1) {
+		return false;
+	}
+	if ((raw & boot.ptt) != 0) {	// PTT with it: cancelled, nothing stored
+		voice_stop();
+		boot.state = 2;
+		return false;
+	}
+	if ((raw & boot.key) == 0) {	// released: the level said last is stored
+		(void)ui_svc_setting_set(UI_SET_VOICE_PROMPTS, boot_order[boot.step]);
+		voice_stop();
+		if (voice_ready()) {
+			(void)voice_say("saved");
+		} else {
+			ui_svc_beep(UI_BEEP_KEY);
+		}
+		boot.state = 2;
+		return false;
+	}
+	if (boot.beeps != 0 && (int32_t)(now_ms - boot.beep_ms) >= 0) {
+		ui_svc_beep(UI_BEEP_KEY);
+		boot.beeps--;
+		boot.beep_ms = now_ms + UI_VOICE_BOOT_BEEP_MS;
+	}
+	if ((int32_t)(now_ms - boot.next_ms) >= 0) {
+		boot.step = (uint8_t)((boot.step + 1u) % sizeof boot_order);
+		boot_say(now_ms);
+	}
+	return true;
 }
 
 // --- the screens (5.1) ---
@@ -155,7 +273,8 @@ void ui_voice_key_done(void)
 	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
 	uint8_t depth = ui_depth();
 	bool screen = !said.valid || said.scr != f->scr || said.depth != depth || said.arg != f->arg;
-	bool speak = voice_ready() && !voice_busy();	// busy: the key queued its own speech
+	// busy: the key queued its own speech
+	bool speak = voice_ready() && !voice_busy() && level() >= SETTINGS_VOICE_MENUS;
 	said.valid = true;
 	said.scr = f->scr;
 	said.depth = depth;
@@ -201,6 +320,15 @@ void ui_voice_key_done(void)
 			}
 		} else if (list && f->focus < n && (f->focus != said.focus || row != said.row)) {
 			say_row(&it, true);
+			if (level() >= SETTINGS_VOICE_VERBOSE) {
+				char buf[16];	// "3 of 12"
+				sbuf_t b;
+				sb_init(&b, buf, sizeof buf);
+				sb_u32(&b, (uint32_t)f->focus + 1u, 1);
+				sb_str(&b, " of ");
+				sb_u32(&b, n, 1);
+				(void)voice_say(buf);
+			}
 		} else if (list && f->focus < n && value != said.value) {
 			say_row(&it, false);
 		}
@@ -212,6 +340,9 @@ void ui_voice_key_done(void)
 
 bool ui_voice_status(void)
 {
+	if (level() == SETTINGS_VOICE_OFF) {
+		return false;
+	}
 	const radio_view_t *v = ui_view();
 	if (v == NULL || !voice_ready()) {
 		return false;

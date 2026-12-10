@@ -4,6 +4,7 @@
 #ifndef UI_VOICE_H
 #define UI_VOICE_H
 #include <stdbool.h>
+#include <stdint.h>
 
 // Say what the radio is set to: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color code,
 // power, scan, battery. What was being said stops first. False with no usable voice pack
@@ -14,5 +15,16 @@ bool ui_voice_status(void);
 // only the value changed: the value; on Home, a new channel: its name. Nothing when the key already queued speech
 // (the status readout) or nothing changed
 void ui_voice_key_done(void);
+
+// The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys
+// (input_raw_keys) every few ms after the splash, until it returns false. The first call returns false at once unless
+// the voice key is held without PTT; then the levels are said in turn, one every UI_VOICE_BOOT_STEP_MS, the one said
+// last is stored when the key is released ("saved"), and PTT cancels. Without a pack each level is a count of beeps.
+// The caller drops the key's events afterwards
+#define UI_VOICE_BOOT_STEP_MS	2000u
+#define UI_VOICE_BOOT_BEEP_MS	250u
+#define UI_VOICE_BOOT_WAIT_MS	3000u	// at most this long for the pack check before the first level
+bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw);
+void ui_voice_boot_reset(void);	// as at power-on (tests)
 
 #endif

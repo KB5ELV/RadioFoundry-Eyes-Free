@@ -9,6 +9,10 @@
 #include "ui/ui_voice.h"
 #include "radio/voice.h"
 #include "config.h"
+#include "board.h"
+#include "hal_input.h"
+#include "settings/settings.h"
+#include "ui/ui_svc.h"
 
 static int checks, failures;
 #define CHECK(cond)                                                                                                \
@@ -24,9 +28,19 @@ static int checks, failures;
 static char said[1024];
 static bool ready = true, busy;
 
+static bool phonetic;
+static voice_pack_state_t pack_state = VOICE_PACK_OK;
+static int beeps;	// ui_svc_beep calls (the stub's hook)
+
 bool voice_ready(void) { return ready; }
+void voice_set_phonetic(bool on) { phonetic = on; }
+void voice_get_stats(voice_stats_t *out)
+{
+	memset(out, 0, sizeof *out);
+	out->pack = (uint8_t)pack_state;
+}
 bool voice_busy(void) { return busy; }
-void voice_stop(void) { busy = false; }
+void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
 bool voice_say(const char *text)
 {
 	if (!ready)
@@ -60,10 +74,92 @@ static const char *screen(void)
 	return s.screen;
 }
 
+static void beep_hook(uint8_t beep, uint32_t now_ms)
+{
+	(void)beep;
+	(void)now_ms;
+	beeps++;
+}
+
+// The voice key at power-on (8.1): '#' is bit 3 and PTT bit 0 of a made-up keymap
+static const keymap_entry_t test_keys[] = {
+	{ 0, ACT_PTT, ACT_PTT, true, false, 0 },
+	{ 3, ACT_CONTEXT, ACT_CONTEXT, false, false, '#' },
+};
+#define HASH	(1u << 3)
+#define PTT	(1u << 0)
+
+// The simulator defines board writable (sim/ui_sim.c); board.h declares it const for the firmware
+static void test_boot_key(void)
+{
+	((board_t *)&board)->keymap = test_keys;
+	((board_t *)&board)->keymap_len = 2;
+	uint32_t t = 10000;
+
+	// Held 5 s: menus, verbose, status, then released: status stored, "saved"
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	said[0] = 0;
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	for (uint32_t ms = 0; ms < 3000; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(strcmp(said, "verbose") == 0);	// each level flushes the one before
+	for (uint32_t ms = 3000; ms < 5000; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(strcmp(said, "status") == 0);
+	CHECK(!ui_voice_boot_step(t + 5010, 0));
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_STATUS);
+	CHECK(strcmp(said, "saved") == 0);
+	CHECK(!ui_voice_boot_step(t + 6000, HASH));	// once per start
+
+	// Not held, or held with PTT (the bootloader's combination): nothing, nothing stored
+	ui_voice_boot_reset();
+	CHECK(!ui_voice_boot_step(t, 0));
+	ui_voice_boot_reset();
+	CHECK(!ui_voice_boot_step(t, HASH | PTT));
+	ui_voice_boot_reset();
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(!ui_voice_boot_step(t + 100, HASH | PTT));	// PTT after: cancelled
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_STATUS);
+
+	// The pack still being checked: the first level waits for it, at most UI_VOICE_BOOT_WAIT_MS
+	ui_voice_boot_reset();
+	pack_state = VOICE_PACK_CHECKING;
+	said[0] = 0;
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(said[0] == 0);
+	pack_state = VOICE_PACK_OK;
+	CHECK(ui_voice_boot_step(t + 50, HASH));
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	CHECK(!ui_voice_boot_step(t + 100, PTT | HASH));
+
+	// No pack: a count of beeps (Verbose two), and a beep for "saved"
+	ui_voice_boot_reset();
+	ready = false;
+	beeps = 0;
+	uint32_t ms;
+	for (ms = 0; ms < 2600; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(beeps == 1 + 2);
+	CHECK(!ui_voice_boot_step(t + ms, 0));
+	CHECK(beeps == 4);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_VERBOSE);
+	ready = true;
+
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	((board_t *)&board)->keymap = NULL;
+	((board_t *)&board)->keymap_len = 0;
+}
+
 int main(void)
 {
 	sim_set_key_hook(after_key);
+	sim_set_beep_hook(beep_hook);
 	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 	run("wait:100");
 	ui_voice_key_done();	// the first look: Home
 	said[0] = 0;
@@ -118,6 +214,30 @@ int main(void)
 	ready = true;
 	run("down");
 	CHECK(said[0] != 0);
+
+	// The levels: Off says nothing on a key and the status key refuses; Verbose adds the row's place
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	run("ok");
+	CHECK(said[0] == 0);
+	CHECK(!ui_voice_status());
+	run("back");
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	run("ok");
+	CHECK(said[0] == 0);	// Status: the status key only
+	said[0] = 0;
+	CHECK(ui_voice_status() && said[0] != 0);
+	run("back");
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_VERBOSE);
+	run("back back back ok");
+	CHECK(strcmp(screen(), "hub") == 0);
+	run("down");
+	CHECK(strstr(said, "|2 of ") != NULL);
+	run("back");
+	// (Phonetic spelling is stored by ui_svc_storage.c, past the stub's table: radioCoreTest checks it)
+	CHECK(!phonetic);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	test_boot_key();
 
 	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);
 	return failures != 0;

@@ -250,6 +250,10 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return radio_volume_step(SETTINGS_FIELD(volume));
 	case UI_SET_KNOB_WHEN_LOCKED:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
+	case UI_SET_VOICE_PROMPTS:
+		return (SETTINGS_FIELD(sound_flags) & SETTINGS_VOICE_MASK) >> SETTINGS_VOICE_SHIFT;
+	case UI_SET_VOICE_PHONETIC:
+		return (SETTINGS_FIELD(sound_flags) & SETTINGS_VOICE_PHONETIC) != 0;
 	case UI_SET_BRIGHTNESS: {
 		uint8_t brightness = SETTINGS_FIELD(brightness);
 		return brightness >= 10 && brightness <= 100 ? brightness : 100;
@@ -580,6 +584,19 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->sound_flags = (uint8_t)(value == 0 ? st->sound_flags | SETTINGS_KNOB_LOCK :
 							st->sound_flags & ~SETTINGS_KNOB_LOCK);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_VOICE_PROMPTS:
+		if (value < 0 || value > (int32_t)SETTINGS_VOICE_VERBOSE)
+			return false;
+		st = settings_begin();
+		st->sound_flags = (uint8_t)((st->sound_flags & ~SETTINGS_VOICE_MASK) | (value << SETTINGS_VOICE_SHIFT));
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_VOICE_PHONETIC:
+		st = settings_begin();
+		st->sound_flags = (uint8_t)(value != 0 ? st->sound_flags | SETTINGS_VOICE_PHONETIC :
+							 st->sound_flags & ~SETTINGS_VOICE_PHONETIC);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_VOLUME:
@@ -1524,7 +1541,10 @@ static void factory_reset_job(void *ctx)
 {
 	(void)ctx;
 	settings_t *st = settings_begin();
+	// The voice prompts survive (docs/spec/voice-prompts.md 8.1): a blind operator isn't left with a silent radio
+	uint8_t voice = st->sound_flags & (SETTINGS_VOICE_MASK | SETTINGS_VOICE_PHONETIC);
 	settings_defaults(st);	// cp_flags too: "Use anyway" doesn't outlive a reset
+	st->sound_flags |= voice;
 	board_rx_ext_set(false);
 	settings_end(hal_millis());
 	codeplug_accept(false);

@@ -145,6 +145,13 @@ static void ui_task(void *arg)
 		}
 		vTaskDelay(1);
 	}
+#if CONFIG_VOICE
+	// The voice key held at power-on steps through the levels (docs/spec/voice-prompts.md 8.1)
+	while (ui_voice_boot_step(hal_millis(), input_raw_keys())) {
+		voice_poll();
+		vTaskDelay(pdMS_TO_TICKS(VOICE_PASS_MS / 4u));
+	}
+#endif
 	while (input_next(&ev, 0))
 		;	// keys pressed during the splash are dropped
 	radio_get_view(&view);
@@ -159,8 +166,8 @@ static void ui_task(void *arg)
 		uint32_t now = hal_millis();
 		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, FRAME_MIN_MS, 100);
 #if CONFIG_VOICE
-		if (voice_busy() && wait > VOICE_PASS_MS)
-			wait = VOICE_PASS_MS;	// a prompt plays: this task reads it ahead from flash (radio/voice.h)
+		if ((voice_busy() || voice_pack_pending()) && wait > VOICE_PASS_MS)
+			wait = VOICE_PASS_MS;	// a prompt plays, or the pack is checked: this task reads it from flash
 #endif
 		if (now - rested >= BUSY_MAX_MS) {
 			vTaskDelay(1);

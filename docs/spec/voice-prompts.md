@@ -4,9 +4,9 @@
 # Voice prompts
 
 Status: steps 1 and 2 written (section 11): the pack tools (section 7), the voice area and `rfoundry voice write`, the
-player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu readout (5.1) is written for list
-screens and Home's channel, untested on a radio. The power-on key (8.1) and the settings (8) aren't written yet; the
-Settings > Sound row still says "Voice prompts: not in this build", and the menus speak whenever a pack is installed.
+player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu readout (5.1) for list
+screens and Home's channel, heard 2026-12-08. The settings (8) and the power-on key (8.1) are written, untested on a
+radio; "Speak on power-up" isn't.
 
 ## 1. Goals
 
@@ -304,6 +304,13 @@ Details:
   flags, so a blind operator isn't left with a silent radio after a reset.
 - The same setting can be written from a computer: `rfoundry voice level menus`, and the CPS's settings page.
 
+As written: the level is `settings_t.sound_flags` bits 1-2 (`SETTINGS_VOICE_*`) and phonetic spelling bit 3, bits
+older records have as 0 (Off). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
+ready, rather than before the input engine; the key's events are dropped with the splash's. It waits up to 3 s for
+the pack check before the first level, so a radio with a pack speaks rather than beeps. The voice key is the keymap
+entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page
+aren't written.
+
 ## 9. OpenGD77 voice prompt files
 
 open-firmware-cps.md 7.6 left open whether to read the OpenGD77 file. This design doesn't depend on it:
@@ -332,7 +339,8 @@ loaded. That is a separate decision, not part of this.
    HR_C6000 radio and one HR_C7000 radio. This alone gives the button readout.
 2. (Written, 2026-12-05.) `voicepack.py` with Kokoro; the English pack in CI still to come.
 3. The menu hook (5.1): written 2026-12-08 for list screens and Home's channel (`ui_voice_key_done`, after each press
-   in the UI task; `tests/host/uiVoiceTest.c`). The settings (8) and the power-on key (8.1) still to come.
+   in the UI task; `tests/host/uiVoiceTest.c`). The level and phonetic settings (8) and the power-on key (8.1):
+   written 2026-12-09.
 4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call).
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 

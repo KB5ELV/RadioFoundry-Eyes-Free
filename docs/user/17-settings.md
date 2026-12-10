@@ -45,9 +45,18 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | TX denied tone | On, Off | On | The low tone when the radio refuses PTT or the time-out cuts a transmission | Works |
 | Scan stop tone | On, Off | Off | A short beep when a scan stops on a signal | Works |
 | Emergency tone | On, Off | On | The warble when the radio hears someone's emergency. Dimmed in a build without DMR emergency | Works |
-| Voice prompts | On, Off | Off | Spoken prompts. There is no recorded speech yet | Dimmed |
+| Voice prompts | Off, Status, Menus, Verbose | Off | Spoken prompts, from a voice pack installed with `rfoundry voice write` ([below](#voice-prompts)). Status: the status key only. Menus: also every menu move and channel change. Verbose: also each row's place ("3 of 12"). Dimmed in a build without voice prompts | Built, host-tested |
+| Phonetic spelling | On, Off | Off | Letters in names and callsigns said as "alpha, bravo" instead of "a, b". Only in a build with voice prompts | Built, host-tested |
 | Message tone | On, Off | On | A three-note tone when a text message arrives | Works |
 | Vibrate | On, Off | On | The radio vibrates for a text message, a call alert, a private call to you and an emergency it hears. Only on radios with a vibration motor ([Radio reference](23-radios.md)) | Works |
+
+#### Voice prompts
+
+The level can be set without the screen: hold **#** while switching the radio on. After about a second the radio
+says "Voice prompts, menus", then every 2 seconds the next level: verbose, status, off, and round again. Let go when
+you hear the one you want: the radio says "saved" and starts. PTT while holding cancels. Without a voice pack the
+levels are beeps: one for Menus, two for Verbose, three for Status, an error tone for Off. A settings reset keeps the
+level. Which key speaks the status on your radio is in the [Radio reference](23-radios.md).
 
 ### Display (key 2)
 

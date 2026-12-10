@@ -182,10 +182,12 @@ static void test_pack_found_and_checked(void)
 {
 	write_pack();
 	voice_rescan();
+	CHECK(voice_pack_pending());	// the UI polls often until it isn't
 	voice_poll();
 	CHECK(st().pack == VOICE_PACK_CHECKING || st().pack == VOICE_PACK_OK);
 	open_pack();
 	CHECK(voice_ready());
+	CHECK(!voice_pack_pending());
 	CHECK(st().keys == ENTRIES);
 }
 
