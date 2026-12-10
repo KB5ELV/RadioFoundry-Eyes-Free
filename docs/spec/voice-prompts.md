@@ -165,8 +165,11 @@ name ("3, Valley"), a new zone first ("zone, Local"), the VFO as "VFO" and its f
 changed it (a key, the channel knob, a host), at Status and above, but not while a zone or VFO scan runs; dual watch
 keeps saying its selected channel (`ui_voice_tick`, every UI pass). With voice on (Status and above, a pack) a key acts
 with the screen dark rather than only waking it (`ui_voice_keys_live`): the operator can't see that it was eaten. Quick settings, drawn as tiles, is read as a list of them: "Quick", then the focused tile as its key's digit, name
-and value ("5, Power, High"); editing one says only the new value. Other screens with their own drawing (the editors)
-say their title only.
+and value ("5, Power, High"); editing one says only the new value. The text editor says its mode and the text so far when it
+opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by
+name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
+frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or
+frequency is said as above. The other screens with their own drawing say their title only.
 
 ### 5.2 Who has the speaker
 

@@ -22,6 +22,9 @@ void ui_voice_key_done(void);
 // only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
 #if CONFIG_VOICE
 bool ui_voice_keys_live(void);
+// The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
+// 1 123, 2 abc, 3 pinyin. False on any other screen
+bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
 #else
 static inline bool ui_voice_keys_live(void) { return false; }
 #endif

@@ -243,6 +243,37 @@ int main(void)
 	CHECK(said[0] != 0 && strchr(said, ',') == NULL);
 	run("back back");
 
+	// The text editor: the mode and the text on opening, then each character, a deletion and a new mode
+	run("back back back ok 5 ok ok");	// Channels, the channel, its Name row
+	CHECK(strcmp(screen(), "text") == 0);
+	CHECK(strncmp(said, "capitals|", 9) == 0 && strlen(said) > 9);
+	run("2");	// a key's first letter
+	CHECK(strcmp(said, "A") == 0);
+	run("2");	// within the multi-tap time: the next letter in its place
+	CHECK(strcmp(said, "B") == 0);
+	run("wait:1500 0");
+	CHECK(strcmp(said, "space") == 0);
+	run("back");
+	CHECK(strcmp(said, "deleted|space") == 0);
+	run("ctx");
+	CHECK(strcmp(said, "numbers") == 0);
+	run("7");
+	CHECK(strcmp(said, "7") == 0);
+	run("ctx");
+	CHECK(strcmp(said, "lower case") == 0);
+	run("back back back back back back back back back back back back back back back back back back back back back");
+	run("back back back");
+
+	// A frequency typed in the VFO: each digit, and "deleted" for Back
+	run("back back back vfokey");
+	run("1");
+	CHECK(strcmp(said, "1") == 0);
+	run("4");
+	CHECK(strcmp(said, "4") == 0);
+	run("back");
+	CHECK(strcmp(said, "deleted") == 0);
+	run("back back vfokey");
+
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
 	const radio_view_t *rv = sim_view();

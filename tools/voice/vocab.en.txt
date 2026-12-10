@@ -154,3 +154,21 @@ hash
 slash
 dash
 dot
+
+# The text editor (core/ui/ui_voice.c): its characters, modes and edits
+space
+comma
+apostrophe
+ampersand
+open bracket
+close bracket
+at
+underscore
+exclamation mark
+question mark
+capitals
+lower case
+numbers
+pinyin
+deleted
+empty

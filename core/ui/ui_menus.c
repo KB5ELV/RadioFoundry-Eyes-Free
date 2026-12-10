@@ -2410,6 +2410,21 @@ static void pinyin_take(void)
 }
 #endif
 
+#if CONFIG_VOICE
+static void text_draw(void);
+
+bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode)
+{
+	const ui_scr_def_t *d = ui_frame()->scr < SCR_COUNT ? ui_scr[ui_frame()->scr] : NULL;
+	if (d == NULL || d->draw != text_draw || text_buf == NULL)
+		return false;
+	*text = text_buf;
+	*len = text_len;
+	*mode = text_mode;
+	return true;
+}
+#endif
+
 static void text_draw(void)
 {
 #if CONFIG_PINYIN

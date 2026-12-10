@@ -313,6 +313,92 @@ bool ui_voice_keys_live(void)
 	return voice_ready() && level() >= SETTINGS_VOICE_STATUS;
 }
 
+// --- typing (5.1): the text editor and the digit entry ---
+
+// A character as it is said: a letter by name (the player spells it, phonetically when that's on), punctuation by
+// its name
+static void say_char(char c)
+{
+	static const char marks[] = " ,'&()@_!?";
+	static const char *const names[] = { "space", "comma", "apostrophe", "ampersand", "open bracket", "close bracket",
+					      "at", "underscore", "exclamation mark", "question mark" };
+	const char *m = c != 0 ? strchr(marks, c) : NULL;
+	if (m != NULL) {
+		(void)voice_say(names[m - marks]);
+		return;
+	}
+	char one[2] = { c, 0 };
+	(void)voice_say(one);
+}
+
+static const char *const text_modes[] = { "capitals", "numbers", "lower case", "pinyin" };
+
+// What was last said of the text being typed
+static struct {
+	uint8_t len, mode;
+	char last;		// its last character
+	uint32_t hash;
+} typed;
+
+static void typed_note(const char *text, uint8_t len, uint8_t mode)
+{
+	typed.len = len;
+	typed.mode = mode;
+	typed.last = len != 0 ? text[len - 1] : 0;
+	typed.hash = voice_hash(text, len);
+}
+
+// The text editor after a key: on opening, the mode and the text so far; then the character a key typed or stepped
+// to, "deleted" and the one Back took, or the new mode. True when it is the top screen
+static bool text_key_done(bool screen, bool speak)
+{
+	const char *text;
+	uint8_t len, mode;
+	if (!ui_text_state(&text, &len, &mode)) {
+		return false;
+	}
+	if (speak) {
+		if (screen) {
+			(void)voice_say(text_modes[mode & 3u]);
+			if (len != 0) {
+				say_shown(text);
+			} else {
+				(void)voice_say("empty");
+			}
+		} else if (mode != typed.mode) {
+			(void)voice_say(text_modes[mode & 3u]);
+		} else if (len < typed.len) {
+			(void)voice_say("deleted");
+			say_char(typed.last);
+		} else if (len != 0 && voice_hash(text, len) != typed.hash) {
+			say_char(text[len - 1]);	// typed, or the multi-tap's next letter in its place
+		}
+	}
+	typed_note(text, len, mode);
+	return true;
+}
+
+// The digit entry (a frequency typed on Home, a quick tile's TX frequency): the digit typed, or "deleted"; nothing
+// when it ends
+static uint8_t entry_seen;
+
+static bool entry_key_done(bool speak)
+{
+	uint8_t n = ui_st.entry_len;
+	if (n == entry_seen) {
+		return false;
+	}
+	if (speak) {
+		if (n > entry_seen && n <= UI_ENTRY_MAX) {
+			say_char(ui_st.entry_digits[n - 1u]);
+		} else if (n < entry_seen && n != 0) {
+			(void)voice_say("deleted");	// to none: OK set it (the new channel or frequency is said) or Back left
+		}
+	}
+	entry_seen = n;
+	return n != 0;	// an entry under way says only its digits
+}
+
 void ui_voice_key_done(void)
 {
 	const radio_view_t *v = ui_view();
@@ -326,6 +412,9 @@ void ui_voice_key_done(void)
 	said.scr = f->scr;
 	said.depth = depth;
 	said.arg = f->arg;
+	if (text_key_done(screen, speak) || entry_key_done(speak)) {
+		return;
+	}
 	if (depth == 0 || d == NULL) {
 		uint32_t id = v != NULL ? home_id(v) : 0;
 		if (speak && v != NULL && screen) {
