@@ -995,8 +995,13 @@ def cmd_flash(args):
     if args.no_verify:
         if learned and learned["choice"]:
             say("note     " + learned_hint(board, learned))
+        if _was_stock_install(args, probe):
+            _migrate_stock_codeplug(board, args)
         return 0
-    return verify_after(args, board, man, d, learned=learned)
+    rc = verify_after(args, board, man, d, learned=learned)
+    if rc == 0 and _was_stock_install(args, probe):
+        _migrate_stock_codeplug(board, args)
+    return rc
 
 
 def _progress(unit):
@@ -2062,6 +2067,51 @@ def cmd_restore(args):
     return 0
 
 
+def _was_stock_install(args, probe):
+    """An install where the radio answered nothing over the debug link: it ran its original firmware (or another
+    firmware this tool cannot read), so its stock codeplug is still in the SPI flash."""
+    return probe is None and not args.no_probe and not getattr(args, "simulate", None)         and not getattr(args, "no_migrate", False)
+
+
+def _migrate_stock_codeplug(board, args):
+    """Bring the stock codeplug over after an install: read the SPI flash, convert the TYT layout, write the
+    RadioFoundry records (codeplug_stock.py). The web installer's last install step did the same."""
+    from . import codeplug_stock, serialflash
+    spec = getattr(board, "backup", None) or {}
+    if not spec.get("spi_size"):
+        return
+    port = _wait_debug_link()
+    if port is None:
+        warn("the codeplug was not migrated: the radio did not come back on its debug link")
+        return
+    cps = serialflash.tool("cps_client")
+    try:
+        sess = cps.open_cps(port)
+        try:
+            span = sess.read_image([(0, 0x1A0000)], image=bytearray(bytes([0xFF]) * 0x1A0000))
+            got = codeplug_stock.migrate(span, board.id)
+            if got is None:
+                say("codeplug no stock codeplug in this radio: nothing to migrate")
+                return
+            conv, counts, notes = got
+            cur = sess.read_image(cps.REGIONS["radio"])
+            img = codeplug_stock.overlay(cur, conv)
+            n = len(cps.plan_write(img, cps.REGIONS["radio"], cur))
+            if not n:
+                say("codeplug the radio already holds these records")
+                return
+            sess.write_image(img, cps.REGIONS["radio"], base=cur, protect=board)
+            say("codeplug %d channel(s), %d contact(s), %d list(s), %d zone(s) migrated"
+                % (counts["channels"], counts["contacts"], counts["rxLists"], counts["zones"]))
+            if notes:
+                say("         notes: " + ", ".join(
+                    "%s%s" % (k, "" if v == 1 else " x%d" % v) for k, v in sorted(notes.items())))
+        finally:
+            sess.close()
+    except Exception as e:
+        warn("the codeplug was not migrated (%s); the firmware is installed" % e)
+
+
 def build_parser():
     ap = argparse.ArgumentParser(prog="rfoundry", description="Flash RadioFoundry onto a radio, keeping or "
                                  "writing the radio's own AMBE codec.", epilog=EPILOG,
@@ -2104,6 +2154,9 @@ def build_parser():
                         "[flash.original_version]): don't read that firmware's version before the bootloader")
     f.add_argument("--no-reporting", action="store_true",
                    help="don't send the RadioFoundry project the radio model, build and result of this flash")
+    f.add_argument("--no-migrate", action="store_true",
+                   help="after installing over a stock radio, don't bring its codeplug over (the stock channels, "
+                        "contacts and zones)")
     f.add_argument("--simulate", choices=("stock", "rfoundry-codec", "rfoundry-nocodec", "blank"),
                    help="run against a fake radio (testing: no USB); --stock synthetic gives a synthetic stock file")
     common(f)
