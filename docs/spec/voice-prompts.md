@@ -160,8 +160,9 @@ text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmat
 As written (`core/ui/ui_voice.c`): the comparison runs after each press, long press and repeat, against what was said
 last (the screen, its argument and depth, the focus, and hashes of the focused row's label and value). Text is said as
 shown: the first of its text alternates, control codes and icons left out. A key that queued speech of its own (the
-status readout) is not talked over. Home says "home" when it is reached and the channel's name (the VFO's frequency)
-when a key changes it. Screens with their own drawing (Quick settings, the editors) say their title only.
+status readout) is not talked over. Home says "home" when it is reached. A new channel, or a new VFO frequency, is said
+on any screen whatever changed it (a key, the channel knob, a host), at Status and above, but not while a scan runs
+(`ui_voice_tick`, every UI pass). Screens with their own drawing (Quick settings, the editors) say their title only.
 
 ### 5.2 Who has the speaker
 

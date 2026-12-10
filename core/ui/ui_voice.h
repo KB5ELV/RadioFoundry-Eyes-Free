@@ -16,6 +16,10 @@ bool ui_voice_status(void);
 // (the status readout) or nothing changed
 void ui_voice_key_done(void);
 
+// Every UI pass: a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
+// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs
+void ui_voice_tick(void);
+
 // The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys
 // (input_raw_keys) every few ms after the splash, until it returns false. The first call returns false at once unless
 // the voice key is held without PTT; then the levels are said in turn, one every UI_VOICE_BOOT_STEP_MS, the one said

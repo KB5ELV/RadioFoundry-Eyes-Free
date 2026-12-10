@@ -55,6 +55,7 @@ static void after_key(void)
 {
 	said[0] = 0;
 	ui_voice_key_done();
+	ui_voice_tick();	// the pass after it: a channel the key changed
 }
 
 static void run(const char *script)
@@ -191,6 +192,34 @@ int main(void)
 	CHECK(said[0] != 0 && strncmp(said, "home", 4) != 0);
 	run("long:mon");	// a key that changes nothing on screen
 	CHECK(said[0] == 0);
+
+	// The channel knob (another task asks the radio for a zone position, no key): said on any screen
+	run("dlpos:3 wait:100");
+	ui_voice_tick();
+	CHECK(said[0] != 0);
+	char knob[sizeof said];
+	strcpy(knob, said);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);	// once
+	run("ok");
+	run("dlpos:1 wait:100");
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] != 0 && strcmp(said, knob) != 0);
+	run("back");
+
+	// A scan moving through the channels is not said channel by channel
+	run("scankey");
+	const radio_view_t *rv = sim_view();
+	CHECK(rv != NULL && rv->scan != 0);
+	uint32_t ch = rv->channel_number;
+	said[0] = 0;
+	run("dlpos:2 wait:100");	// the scan's own step: the simulator doesn't step a scan by itself
+	ui_voice_tick();
+	CHECK(sim_view()->scan != 0 && sim_view()->channel_number != ch);
+	CHECK(said[0] == 0);
+	run("scankey back back");
 
 	// A key that queued speech of its own (the status readout) isn't talked over
 	busy = true;

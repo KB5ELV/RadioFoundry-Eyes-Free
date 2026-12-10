@@ -217,6 +217,7 @@ static void ui_task(void *arg)
 		if (ui_app_tick(&view, now))
 			dirty = true;
 #if CONFIG_VOICE
+		ui_voice_tick();	// a new channel, from a key or the channel knob
 		voice_poll();	// the pack, and what was just queued read ahead before the next block wants it
 #endif
 		if (ui_app_take_wake())

@@ -266,6 +266,29 @@ static void say_home(const radio_view_t *v)
 	}
 }
 
+// The channel last said or seen (home_id), for ui_voice_tick
+static struct {
+	bool valid;
+	uint32_t id;
+} chan;
+
+void ui_voice_tick(void)
+{
+	const radio_view_t *v = ui_view();
+	if (v == NULL) {
+		return;
+	}
+	uint32_t id = home_id(v);
+	bool changed = chan.valid && id != chan.id;
+	chan.valid = true;
+	chan.id = id;
+	// A scan moves through the channels on its own: its stops are an event of their own (section 11, step 4)
+	if (changed && v->scan == 0 && voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
+		voice_stop();	// a knob turned fast: only the channel it stops on is finished
+		say_home(v);
+	}
+}
+
 void ui_voice_key_done(void)
 {
 	const radio_view_t *v = ui_view();
@@ -281,11 +304,11 @@ void ui_voice_key_done(void)
 	said.arg = f->arg;
 	if (depth == 0 || d == NULL) {
 		uint32_t id = v != NULL ? home_id(v) : 0;
-		if (speak && v != NULL && (screen || id != said.row)) {
-			if (screen) {
-				(void)voice_say("home");
-			}
+		if (speak && v != NULL && screen) {
+			(void)voice_say("home");	// a new channel without a new screen: ui_voice_tick says it
 			say_home(v);
+			chan.valid = true;
+			chan.id = id;
 		}
 		said.focus = 0;
 		said.row = id;
