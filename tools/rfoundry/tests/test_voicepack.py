@@ -71,3 +71,29 @@ class VoicePackTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EngineTest(unittest.TestCase):
+    """The RHVoice engine runs RHVoice-test with the voice and the output, the text on stdin (a stand-in here)"""
+
+    def test_rhvoice(self):
+        import types
+        with tempfile.TemporaryDirectory() as d:
+            exe = os.path.join(d, "RHVoice-test")
+            log = os.path.join(d, "log")
+            with open(exe, "w") as f:
+                f.write("#!%s\nimport sys, wave\na = sys.argv\nopen(%r, 'w').write(a[a.index('-p') + 1] + ':' + "
+                        "sys.stdin.read())\nw = wave.open(a[a.index('-o') + 1], 'wb')\nw.setnchannels(1)\n"
+                        "w.setsampwidth(2)\nw.setframerate(16000)\nw.writeframes(b'\\x00\\x10' * 1600)\nw.close()\n"
+                        % (sys.executable, log))
+            os.chmod(exe, 0o755)
+            path = os.environ["PATH"]
+            os.environ["PATH"] = d + os.pathsep + path
+            try:
+                args = types.SimpleNamespace(engine="rhvoice", tts=None, speed=1.0)
+                x, rate = voicepack.Engine(args, "en").say("Power high", "alan")
+            finally:
+                os.environ["PATH"] = path
+            with open(log) as f:
+                self.assertEqual(f.read(), "alan:Power high")
+            self.assertEqual((len(x), rate), (1600, 16000))

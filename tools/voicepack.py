@@ -24,6 +24,11 @@
 Engines (--engine):
     kokoro      default. pip install kokoro soundfile (Apache 2.0 code and weights). The first run downloads the model.
     espeak      espeak-ng on the PATH. Robotic, but quick to install, for trying the tools.
+    rhvoice     RHVoice (RHVoice-test, or the snap's rhvoice.test) on the PATH; --voice slt (default) or alan. Only the
+                CMU-licensed English voices (slt, bdl, clb, alan) may go into a pack that is shared: the RHVoice Lab
+                voices are CC BY-NC-ND (docs/spec/voice-prompts.md 7.1).
+    say         macOS's say command: any voice in System Settings > Accessibility > Spoken Content, by name (--voice
+                Samantha). Apple's voices are for personal use: a pack made with them is not for sharing.
     cmd         any command: --tts 'piper -m en_US-hfc_male-medium.onnx -f {out}' reads the text on stdin and writes
                 the WAV {out}; {text} in the command is replaced by the text too. A voice's license must allow the pack
                 to be redistributed before CI ships it (7.1).
@@ -75,6 +80,8 @@ KOKORO_DEFAULT = {"en": "bf_emma", "en-gb": "bf_emma", "es": "ef_dora", "fr": "f
 		  "pt": "pf_dora", "hi": "hf_alpha", "ja": "jf_alpha", "zh": "zf_xiaobei"}
 # Voices worth comparing first in English: women's and men's, US and UK. --voices picks any others
 AUDITION_EN = ["af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george"]
+RHVOICE_DEFAULT = "slt"
+RHVOICE_AUDITION = ["slt", "alan"]	# the CMU-licensed voices that may be shared
 
 AUDITION_PHRASES_EN = [
 	"Voice prompts, menus",
@@ -383,6 +390,19 @@ class Engine:
 					sys.exit("espeak-ng is not on the PATH")
 				cmd = [exe, "-v", voice or self.lang, "-w", str(out), text]
 				r = subprocess.run(cmd, capture_output=True)
+			elif e == "rhvoice":
+				exe = shutil.which("RHVoice-test") or shutil.which("rhvoice.test")
+				if not exe:
+					sys.exit("RHVoice isn't on the PATH (RHVoice-test, or rhvoice.test from its snap)")
+				cmd = [exe, "-p", voice or RHVOICE_DEFAULT, "-o", str(out)]
+				r = subprocess.run(cmd, input=text.encode("utf-8"), capture_output=True)
+			elif e == "say":
+				exe = shutil.which("say")
+				if not exe:
+					sys.exit("say is macOS's: not on this computer")
+				cmd = [exe, "-o", str(out), "--file-format=WAVE", "--data-format=LEI16@22050"]
+				cmd += ["-v", voice] if voice else []
+				r = subprocess.run(cmd + [text], capture_output=True)
 			else:
 				if not self.args.tts:
 					sys.exit("--engine cmd needs --tts 'command ... {out}'")
@@ -427,6 +447,8 @@ def cmd_audition(args):
 		voices = args.voices.split(",")
 	elif args.engine == "kokoro":
 		voices = AUDITION_EN if lang.startswith("en") else [KOKORO_DEFAULT.get(lang, "")]
+	elif args.engine == "rhvoice" and lang.startswith("en"):
+		voices = RHVOICE_AUDITION
 	else:
 		voices = [args.voice or ""]
 	phrases = AUDITION_PHRASES_EN
@@ -479,7 +501,8 @@ def write_pack(path, lang, entries, phonetic):
 
 def cmd_build(args):
 	lang = args.lang
-	voice = args.voice or (KOKORO_DEFAULT.get(lang) if args.engine == "kokoro" else "")
+	voice = args.voice or (KOKORO_DEFAULT.get(lang) if args.engine == "kokoro" else
+			       RHVOICE_DEFAULT if args.engine == "rhvoice" else "")
 	entries = collect(lang, args.words)
 	if args.limit:
 		entries = entries[:args.limit]
@@ -599,7 +622,7 @@ def main():
 	for name in ("audition", "build"):
 		p = sub.add_parser(name)
 		p.add_argument("--lang", default="en", help="the firmware's language code: en, en-gb, es, fr, it, zh")
-		p.add_argument("--engine", default="kokoro", choices=["kokoro", "espeak", "cmd"])
+		p.add_argument("--engine", default="kokoro", choices=["kokoro", "rhvoice", "say", "espeak", "cmd"])
 		p.add_argument("--tts", help="for --engine cmd: a command that writes the WAV {out}; the text is on stdin")
 		p.add_argument("--voice", help="the engine's voice name")
 		p.add_argument("--speed", type=float, default=1.0, help="Kokoro's speaking rate, 1.0 normal")
