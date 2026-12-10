@@ -17,6 +17,7 @@ import argparse
 import importlib.util
 import json
 import os
+import platform
 import shutil
 import subprocess
 import sys
@@ -61,6 +62,13 @@ DROP_QT_DLLS = ("Qt6Qml", "Qt6QmlModels", "Qt6QmlWorkerScript", "Qt6Quick", "Qt6
                 "Qt6Concurrent", "Qt6DBus", "Qt6Xml", "Qt6Help", "Qt6UiTools", "Qt6RemoteObjects", "Qt6Scxml",
                 "Qt6StateMachine", "Qt6HttpServer", "Qt63D", "Qt6Graphs")
 
+# On Linux Qt's xcb platform plugin links QtDBus (the platform theme) and QtNetwork (the proxy lookup): a trim tuned
+# for Windows would leave a binary that cannot open a window on a desktop. Keep both there; the few megabytes are the
+# difference between a window and "could not load the Qt platform plugin xcb".
+if sys.platform.startswith("linux"):
+    EXCLUDES = [e for e in EXCLUDES if e not in ("PySide6.QtDBus", "PySide6.QtNetwork")]
+    DROP_QT_DLLS = tuple(d for d in DROP_QT_DLLS if d not in ("Qt6DBus", "Qt6Network"))
+
 # The spec that does the trimming: PyInstaller runs it with the generated one's place taken, and the block below drops
 # the DLLs from a.binaries and the plugins from a.datas before the EXE is built.
 TRIM_SPEC = '''
@@ -69,6 +77,8 @@ TRIM_SPEC = '''
 _DROP = {drop!r}
 def _keep(entry):
     name = entry[0].replace("\\\\", "/").split("/")[-1].lower()
+    if name.startswith("lib"):		# libQt6Qml.so.6 is Qt6Qml.dll: match the family, not the platform's prefix
+        name = name[3:]
     return not any(name.startswith(d.lower()) for d in _DROP)
 
 a.binaries = [e for e in a.binaries if _keep(e)]
@@ -197,8 +207,14 @@ def main(argv=None):
     if a.no_build:
         return 0
 
-    name = a.name or "rfoundry-flasher-%s-%s-windows-x86_64" % (
-        entries[0]["board"] if len(entries) == 1 else "multi", a.version)
+    if sys.platform == "win32":
+        platform_name = "windows-x86_64"
+    elif sys.platform == "darwin":
+        platform_name = "macos-" + ("arm64" if platform.machine() == "arm64" else "x86_64")
+    else:
+        platform_name = "linux-" + ("aarch64" if platform.machine() in ("aarch64", "arm64") else "x86_64")
+    name = a.name or "rfoundry-flasher-%s-%s-%s" % (
+        entries[0]["board"] if len(entries) == 1 else "multi", a.version, platform_name)
     work = os.path.join(ROOT, "build", "flasher-gui")
     spec = os.path.join(work, name + ".spec")
     cmd = [sys.executable, "-m", "PyInstaller", "--onefile", "--clean", "--noconfirm",
@@ -230,8 +246,9 @@ def main(argv=None):
            "--add-data", "%s%s%s" % (os.path.join(ROOT, "tools", "rfoundry", "rfoundry", "registry.json"), os.pathsep,
                                      "rfoundry"),
            "--add-data", "%s%s%s" % (os.path.join(ROOT, "tools", "rfoundry", "rfoundry", "codec_maps"), os.pathsep,
-                                     "rfoundry/codec_maps"),
-           "--windowed"]
+                                     "rfoundry/codec_maps")]
+    if sys.platform != "linux":
+        cmd.append("--windowed")
     if font:
         # The full GB2312 face: the image carries only the index, so the window needs the bitmaps to write them into the
         # radio's data flash. Without them every name with a rarer character draws a box. Its .json goes beside it in
@@ -241,6 +258,17 @@ def main(argv=None):
     if pinyin:
         # The row after the face: the window writes both in one step, so pinyin entry works on a fresh radio
         cmd += ["--add-data", "%s%s." % (pinyin, os.pathsep)]
+    if sys.platform.startswith("linux"):
+        # PySide6 6.9's Linux wheel keeps Qt under PySide6/Qt/plugins, a layout this PyInstaller's hook does not
+        # collect (the Windows wheel's PySide6/plugins is). The runtime hook points QT_PLUGIN_PATH at
+        # PySide6/Qt/plugins inside the payload, so put the platform and image plugins there by hand: without the
+        # platform plugin the window dies with "could not find or load the Qt platform plugin".
+        pyside = importlib.util.find_spec("PySide6")
+        qt = os.path.join(list(pyside.submodule_search_locations)[0], "Qt", "plugins")
+        for kind in ("platforms", "imageformats"):
+            src = os.path.join(qt, kind)
+            if os.path.isdir(src):
+                cmd += ["--add-data", "%s%sPySide6/Qt/plugins/%s" % (src, os.pathsep, kind)]
     for e in EXCLUDES:
         cmd += ["--exclude-module", e]
     for d in datas:

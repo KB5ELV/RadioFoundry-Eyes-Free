@@ -137,6 +137,16 @@ TEXT = {
                      "device and has no port to talk to.<br><br>%s<br><br>%s",
                      "<b>电台连上了，但 Windows 给它的不是串口驱动。</b>工具看得到 USB 设备，"
                      "却没有可以对话的口。<br><br>%s<br><br>%s"),
+    "hint.no_port.linux": (
+        "<b>The radio is on the cable and answers USB, but this computer would not let the program open its serial "
+        "port.</b> On Linux that is a permission: your user needs the dialout group. Run "
+        "<code>sudo usermod -aG dialout $USER</code>, log in again, and press \"Check the radio again\". If the "
+        "bootloader cannot be opened when the flash starts, rfoundry prints the udev rule for it; add that and "
+        "replug the radio.",
+        "<b>电台已连上并能在 USB 上应答，但这台电脑不允许程序打开它的串口。</b>"
+        "Linux 上这是权限问题：需要把用户加入 dialout 组。执行 "
+        "<code>sudo usermod -aG dialout $USER</code>，重新登录后点「重新检查电台」。"
+        "如果开始烧录时打不开 bootloader，rfoundry 会打印对应的 udev 规则；添加后重新插拔电台。"),
     "hint.no_port.winusb": (
         "There will be no warning mark in Device Manager, because the driver <b>is installed, just the wrong one</b>: "
         "WinUSB is for the bootloader and carries no COM port. Zadig most likely installed WinUSB for <b>1FC9:0094</b> "

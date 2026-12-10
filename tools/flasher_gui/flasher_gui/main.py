@@ -705,8 +705,14 @@ class MainWindow(QMainWindow):
                 self.start_button.setEnabled(False)
                 return
             if advice:
-                # The radio is on the cable and Windows gave it no COM port. The steps below are for a radio that is
-                # switched off, and this one is switched on and answering USB: they would send the user round in a circle.
+                # The radio is on the cable and the computer gave it no serial port. The steps below are for a radio
+                # that is switched off, and this one is switched on and answering USB: they would send the user round
+                # in a circle. Windows' missing driver and Linux's permission are different fixes.
+                self._state(S("state.no_port"), "warn")
+                self.start_button.setEnabled(True)
+                if sys.platform.startswith("linux"):
+                    self._hint(S("hint.no_port.linux"))
+                    return
                 drv = getattr(self, "_driver", None)
                 fix = S("hint.no_port.fix")
                 if drv == "winusb":  # the service name Windows reports for Zadig's binding
@@ -715,9 +721,7 @@ class MainWindow(QMainWindow):
                     why_not = S("hint.no_port.winusb")
                 else:
                     why_not = S("hint.no_port.other")
-                self._state(S("state.no_port"), "warn")
                 self._hint(S("hint.no_port", why_not, fix))
-                self.start_button.setEnabled(True)
                 return
             self._state(S("state.not_found"), "warn")
             self._hint(S("hint.not_found"))
