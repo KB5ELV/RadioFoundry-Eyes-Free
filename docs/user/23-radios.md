@@ -396,8 +396,9 @@ No **P1**, **P2**, **SK3** or top key, so no **Power level** or zone keys and no
 **OK**, **4**, the power with **\***, **1**.
 
 With voice prompts ([Settings > Sound](17-settings.md#voice-prompts)): the speaker is muted while the programming
-cable's plug is in the side jack, so take it out to listen. After putting it back, unplug and replug the cable's USB
-end too, or the computer won't find the radio.
+cable's plug is in the side jack, so take it out to listen. Switch the radio off before taking the plug out or
+putting it back: done with the radio on, the computer may not find the radio again until the cable's USB end is
+unplugged and plugged back in too.
 
 ### MD-UV380: Fusion's Voice FR, or the hotspot
 

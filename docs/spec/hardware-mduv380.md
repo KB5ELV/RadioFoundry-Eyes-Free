@@ -418,5 +418,6 @@ boards/mduv380/board.c). Side key 1's hold stays the monitor, the radio's only w
 side key 2's hold otherwise, stays in the quick settings and Settings > Keys.
 
 The programming cable shares the accessory jack with the speaker and mic: with its plug in, the speaker is muted. To
-hear a prompt, take the plug out at the radio. Putting it back leaves the host holding the old USB device, so neither
-RadioFoundry nor the bootloader is found until the USB end is plugged in again too (seen 2026-12-08 on macOS).
+hear a prompt, take the plug out at the radio. Putting it back with the radio on leaves the host holding the old USB
+device, so neither RadioFoundry nor the bootloader is found until the USB end is plugged in again too (seen 2026-12-08
+on macOS). Switching the radio off before taking the plug out or putting it back avoids it (owner, 2026-12-10).
