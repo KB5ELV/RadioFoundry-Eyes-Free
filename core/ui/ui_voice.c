@@ -340,18 +340,34 @@ void ui_voice_key_done(void)
 		said.value = 0;
 		return;
 	}
-	bool list = (d->flags & SF_LIST) && d->count != NULL && d->item != NULL && d->draw == NULL;
-	uint16_t n = list ? d->count() : 0;
+	bool quick = f->scr == SCR_QUICK;	// drawn as tiles: read as a list of them
+	bool list = quick || ((d->flags & SF_LIST) && d->count != NULL && d->item != NULL && d->draw == NULL);
+	uint16_t n = quick ? UI_QUICK_TILES : list ? d->count() : 0;
+	uint16_t focus = quick ? ui_st.quick_focus : f->focus;
 	ui_item_t it;
 	it.label[0] = it.value[0] = 0;
 	it.num = 0;
 	it.flags = 0;
-	if (list && f->focus < n) {
-		d->item(f->focus, &it);
+	if (quick && focus < n) {
+		// The tile's label is its key's digit and its name ("5Power"): said "5, Power" so the key is heard too
+		char label[sizeof it.label - 2];
+		if (!ui_quick_tile(focus, v, &ui_st, label, sizeof label, it.value, sizeof it.value)) {
+			it.flags |= UI_ITEM_DIM;
+		}
+		sbuf_t b;
+		sb_init(&b, it.label, sizeof it.label);
+		sb_chr(&b, label[0]);
+		sb_str(&b, ", ");
+		sb_str(&b, label[0] != 0 ? label + 1 : "");
+	} else if (list && focus < n) {
+		d->item(focus, &it);
 	}
 	uint32_t row = hash(it.label), value = hash(it.value);
 	if (speak) {
 		if (screen) {
+			if (quick) {
+				say_shown(TR(QUICK_TITLE, "Quick"));
+			}
 			if (d->prefix != TR_NONE) {
 				say_shown(tr(d->prefix));
 			}
@@ -363,25 +379,25 @@ void ui_voice_key_done(void)
 			}
 			if (list && n == 0 && d->empty != TR_NONE) {
 				say_shown(tr(d->empty));
-			} else if (list && f->focus < n) {
+			} else if (list && focus < n) {
 				say_row(&it, true);
 			}
-		} else if (list && f->focus < n && (f->focus != said.focus || row != said.row)) {
+		} else if (list && focus < n && (focus != said.focus || row != said.row)) {
 			say_row(&it, true);
 			if (level() >= SETTINGS_VOICE_VERBOSE) {
 				char buf[16];	// "3 of 12"
 				sbuf_t b;
 				sb_init(&b, buf, sizeof buf);
-				sb_u32(&b, (uint32_t)f->focus + 1u, 1);
+				sb_u32(&b, (uint32_t)focus + 1u, 1);
 				sb_str(&b, " of ");
 				sb_u32(&b, n, 1);
 				(void)voice_say(buf);
 			}
-		} else if (list && f->focus < n && value != said.value) {
+		} else if (list && focus < n && value != said.value) {
 			say_row(&it, false);
 		}
 	}
-	said.focus = f->focus;
+	said.focus = focus;
 	said.row = row;
 	said.value = value;
 }

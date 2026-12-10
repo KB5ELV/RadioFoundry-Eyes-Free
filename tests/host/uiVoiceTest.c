@@ -7,6 +7,7 @@
 #include "sim/ui_sim.h"
 #include "ui/ui_app.h"
 #include "ui/ui_voice.h"
+#include "ui/ui_nav.h"
 #include "radio/voice.h"
 #include "config.h"
 #include "board.h"
@@ -229,6 +230,18 @@ int main(void)
 	CHECK(sim_view()->channel_number != before);
 	CHECK(said[0] != 0);
 	run("dualkey wait:200");
+
+	// Quick settings: drawn as tiles, read as a list of them with each tile's key
+	run("back back back quick");
+	CHECK(strncmp(said, "Quick|", 6) == 0 && strstr(said, ", ") != NULL);
+	run("down");
+	CHECK(said[0] >= '1' && said[0] <= '9' && said[1] == ',');
+	run("up");
+	CHECK(strncmp(said, "1, ", 3) == 0);
+	run("down ok");	// Squelch: OK edits it, Up changes it, and only the new value is said
+	run("up");
+	CHECK(said[0] != 0 && strchr(said, ',') == NULL);
+	run("back back");
 
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
