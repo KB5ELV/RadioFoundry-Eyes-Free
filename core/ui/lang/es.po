@@ -4853,6 +4853,16 @@ msgid "Room"
 msgstr "Sala"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SAVED_ROOM"
+msgid "Saved room"
+msgstr "Sala guardada"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SAVE_ROOM"
+msgid "Save room"
+msgstr "Guardar sala"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_CONNECT"
 msgid "Connect"
 msgstr "Conectar"
@@ -4911,6 +4921,26 @@ msgstr "Llamar a: elige un canal Fusion"
 msgctxt "YSF_WX_TOAST_DEST_SET"
 msgid "Destination set"
 msgstr "Destino fijado"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NO_SAVED_ROOM"
+msgid "Rooms: no saved room"
+msgstr "Salas: no hay sala guardada"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NO_ROOM"
+msgid "Rooms: join a room first"
+msgstr "Salas: únase antes a una sala"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_SAVE_FAILED"
+msgid "Rooms: could not save"
+msgstr "Salas: no se pudo guardar"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_ROOM_SAVED"
+msgid "Room saved"
+msgstr "Sala guardada"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"

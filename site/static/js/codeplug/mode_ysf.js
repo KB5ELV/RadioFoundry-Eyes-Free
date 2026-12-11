@@ -7,8 +7,8 @@
 
 import { u8, grow } from "./modebytes.js";
 
-export const CALL_LEN = 10, RADIO_ID_LEN = 5;
-export const CHAN_LEN = 13, STATION_LEN = 15;
+export const CALL_LEN = 10, RADIO_ID_LEN = 5, ROOM_LEN = 5;
+export const CHAN_LEN = 13, STATION_LEN = CALL_LEN + RADIO_ID_LEN + ROOM_LEN;
 export const NARROW = 0x01;
 export const VW = 0x02;		// PTT sends Voice FR (VW); clear: DN (V/D mode 2)
 const FLAGS = NARROW | VW;
@@ -32,6 +32,29 @@ function readText(b, o, n) {
 function putText(v, o, n, text) {
 	const s = String(text ?? "");
 	for (let i = 0; i < n; i++) v[o + i] = i < s.length ? callChar(s.charCodeAt(i)).charCodeAt(0) : 0x20;
+}
+
+// A room field: five digits. Anything else, a half-written record included, reads as no room, as the firmware reads it;
+// 00000 is the field's own zero, which the radio reads as none too
+function readRoom(b, o, n) {
+	let s = "";
+	for (let i = 0; i < n; i++) {
+		const c = u8(b, o + i);
+		if (c < 0x30 || c > 0x39) return "";
+		s += String.fromCharCode(c);
+	}
+	return Number(s) === 0 ? "" : s;
+}
+
+// The digits a room field keeps, padded on the left to the five it stores ("" for none)
+const roomDigits = (v) => {
+	const s = String(v ?? "").trim();
+	return /^[0-9]{1,5}$/.test(s) && Number(s) > 0 ? s.padStart(ROOM_LEN, "0") : "";
+};
+
+function putRoom(v, o, n, text) {
+	const s = roomDigits(text);
+	for (let i = 0; i < n; i++) v[o + i] = i < s.length ? s.charCodeAt(i) : 0x20;
 }
 
 // A DG-ID byte: erased (0xFF) or past 99 reads as 0
@@ -64,16 +87,19 @@ export function encodeChan(p, prev = null) {
 // --- Radio-wide record (3) ---
 
 export function decodeStation(b) {
-	return { call: readText(b, 0, CALL_LEN), radioId: readText(b, 10, RADIO_ID_LEN) };
+	return { call: readText(b, 0, CALL_LEN), radioId: readText(b, 10, RADIO_ID_LEN),
+		room: readRoom(b, CALL_LEN + RADIO_ID_LEN, ROOM_LEN) };
 }
 
 export function encodeStation(s, prev = null) {
-	const blank = !s.call?.trim() && !s.radioId?.trim();
+	const room = roomDigits(s.room);
+	const blank = !s.call?.trim() && !s.radioId?.trim() && !room;
 	// all blank is the default: no record, unless one holds bytes a later firmware appended
 	if (blank && !(prev && prev.length > STATION_LEN)) return null;
 	const v = grow(prev, STATION_LEN);
 	putText(v, 0, CALL_LEN, s.call);
 	putText(v, 10, RADIO_ID_LEN, s.radioId);
+	putRoom(v, CALL_LEN + RADIO_ID_LEN, ROOM_LEN, room);
 	return v;
 }
 
@@ -83,6 +109,12 @@ function checkCall(v, key, max, problem) {
 	const s = String(v ?? "");
 	if (s.length > max) problem.err(key, "ysf_call_long", { max });
 	if (!/^[A-Za-z0-9 /-]*$/.test(s)) problem.err(key, "ysf_call_chars");
+}
+
+// A room field's problems: 1-5 digits (the record stores five, leading zeros added), or blank for none
+function checkRoom(v, key, problem) {
+	const s = String(v ?? "").trim();
+	if (s !== "" && (!/^[0-9]{1,5}$/.test(s) || Number(s) === 0)) problem.err(key, "ysf_room_id");
 }
 
 export const ysfKind = {
@@ -119,10 +151,12 @@ export const ysfKind = {
 		fields: [
 			{ key: "call", label: "editor.ysf.call", type: "text", help: "editor.ysf.call_help" },
 			{ key: "radioId", label: "editor.ysf.radio_id", type: "text", help: "editor.ysf.radio_id_help" },
+			{ key: "room", label: "editor.ysf.room", type: "text", help: "editor.ysf.room_help" },
 		],
 		validate(s, problem) {
 			checkCall(s.call, "call", CALL_LEN, problem);
 			checkCall(s.radioId, "radioId", RADIO_ID_LEN, problem);
+			checkRoom(s.room, "room", problem);
 		},
 	},
 };

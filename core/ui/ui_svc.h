@@ -102,6 +102,11 @@ bool ui_svc_ysf_wx(uint8_t cmd, uint32_t arg, const char *text);
 // The room node's last reply (docs/spec/ysf-modem.md 6.3): NULL when there is none, else the radio module's copy. Its
 // serial says which reply it is
 const ysf_wx_t *ui_svc_ysf_wx_reply(void);
+// The saved room (the codeplug station record's five digits), the room the page's Saved room row joins again: 0 when
+// there is none. Nothing on air carries it
+uint32_t ui_svc_ysf_room_get(void);
+// Save a room to join again (1-99999; 0 clears it). False when the codeplug couldn't be written
+bool ui_svc_ysf_room_set(uint32_t id);
 #endif
 #endif
 bool ui_svc_mode(uint8_t mode);			// radio_mode_t: the VFO's mode (a channel's goes through Copy to VFO)

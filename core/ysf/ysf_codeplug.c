@@ -36,6 +36,34 @@ static void field_write(uint8_t *out, const char *src, unsigned n)
 	}
 }
 
+// A room field's byte: digits only, everything else a space. A field that isn't five digits is no room, so a record
+// another tool wrote short or partly never joins a room by accident
+static char room_char(uint8_t c)
+{
+	return c >= '0' && c <= '9' ? (char)c : ' ';
+}
+
+static void room_read(char *dst, const uint8_t *b, int len, int at, unsigned n)
+{
+	bool digits = true, zero = true;
+	for (unsigned i = 0; i < n; i++) {
+		int k = at + (int)i;
+		dst[i] = room_char(b != NULL && k < len ? b[k] : 0u);
+		digits = digits && dst[i] != ' ';
+		zero = zero && dst[i] == '0';
+	}
+	if (!digits || zero) {
+		memset(dst, ' ', n);	// no room, or the field's own zero, which is none too
+	}
+}
+
+static void room_write(uint8_t *out, const char *src, unsigned n)
+{
+	for (unsigned i = 0; i < n; i++) {
+		out[i] = (uint8_t)room_char((uint8_t)src[i]);
+	}
+}
+
 static bool blank(const char *f, unsigned n)
 {
 	for (unsigned i = 0; i < n; i++) {
@@ -77,12 +105,14 @@ void ysf_station_decode(const uint8_t *b, int len, ysf_station_t *out)
 {
 	field_read(out->call, b, len, 0, YSF_CALLSIGN_LEN);
 	field_read(out->radio_id, b, len, YSF_CALLSIGN_LEN, YSF_RADIO_ID_LEN);
+	room_read(out->room, b, len, YSF_CALLSIGN_LEN + YSF_RADIO_ID_LEN, YSF_CP_ROOM_LEN);
 }
 
 void ysf_station_encode(const ysf_station_t *s, uint8_t out[YSF_CP_STATION_LEN])
 {
 	field_write(&out[0], s->call, YSF_CALLSIGN_LEN);
 	field_write(&out[YSF_CALLSIGN_LEN], s->radio_id, YSF_RADIO_ID_LEN);
+	room_write(&out[YSF_CALLSIGN_LEN + YSF_RADIO_ID_LEN], s->room, YSF_CP_ROOM_LEN);
 }
 
 bool ysf_chan_load(uint16_t number, const channel_t *ch, ysf_chan_t *out)
@@ -110,22 +140,62 @@ bool ysf_station_load(ysf_station_t *out)
 	return len >= 0;
 }
 
-bool ysf_station_set_call(const char *call)
+// The whole stored block, extended to the station's own length so a setter rewrites it and keeps bytes past the
+// station's fields (a later firmware's, a CPS's): up to what the generic layer keeps on a rewrite, KEEP_MAX. Returns
+// the length to write; a record that isn't there yet reads blank (the caller's write makes one)
+static int station_block(uint8_t b[KEEP_MAX], ysf_station_t *st)
 {
-	// The whole stored block, so bytes past the station's own fields (a later firmware's, a CPS's) stay: up to what
-	// the generic layer keeps on a rewrite, the channel record's KEEP_MAX
-	uint8_t b[KEEP_MAX];
-	int len = codeplug_mode_settings(CODEPLUG_KIND_YSF, b, sizeof b);
+	int len = codeplug_mode_settings(CODEPLUG_KIND_YSF, b, KEEP_MAX);
 	if (len < 0) {
-		len = 0;	// no record yet: this write makes one
+		len = 0;
+	}
+	if (len > (int)KEEP_MAX) {
+		len = (int)KEEP_MAX;	// a record past the buffer: what was read is what can be written back
 	}
 	if (len < (int)YSF_CP_STATION_LEN) {
-		memset(b + len, 0, sizeof b - (size_t)len);
+		memset(b + len, 0, KEEP_MAX - (size_t)len);
 		len = (int)YSF_CP_STATION_LEN;
 	}
+	ysf_station_decode(b, len, st);
+	return len;
+}
+
+bool ysf_station_set_call(const char *call)
+{
+	uint8_t b[KEEP_MAX];
 	ysf_station_t st;
-	ysf_station_decode(b, len, &st);
+	int len = station_block(b, &st);
 	ysf_field_set(st.call, YSF_CALLSIGN_LEN, call);
+	ysf_station_encode(&st, b);
+	return codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), b, (uint16_t)len);
+}
+
+uint32_t ysf_station_room(const ysf_station_t *s)
+{
+	uint32_t id = 0;
+	for (unsigned i = 0; i < YSF_CP_ROOM_LEN; i++) {
+		if (s->room[i] < '0' || s->room[i] > '9') {
+			return 0;
+		}
+		id = id * 10u + (uint32_t)(s->room[i] - '0');
+	}
+	return id;
+}
+
+bool ysf_station_set_room(uint32_t id)
+{
+	if (id > YSF_CP_ROOM_ID_MAX) {
+		return false;
+	}
+	uint8_t b[KEEP_MAX];
+	ysf_station_t st;
+	int len = station_block(b, &st);
+	bool none = id == 0;
+	for (unsigned i = 0; i < YSF_CP_ROOM_LEN; i++) {
+		// Five digits, leading zeros as the Connect command sends them; 0 blanks the field
+		st.room[YSF_CP_ROOM_LEN - 1u - i] = none ? ' ' : (char)('0' + id % 10u);
+		id /= 10u;
+	}
 	ysf_station_encode(&st, b);
 	return codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), b, (uint16_t)len);
 }

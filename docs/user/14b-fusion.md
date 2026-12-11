@@ -44,6 +44,8 @@ does the linking.
 | Node name | The node's name, read-only |
 | Room ID | The room the node is in, read-only |
 | Room | The room's name, read-only. "No room" when the node is not in one |
+| Saved room | The room this radio keeps, read-only. OK joins it again, without typing the number |
+| Save room | OK keeps the room the node is in as Saved room, for the next time |
 | Connect | Type the room's ID with the digits while this row is focused, then press OK. It joins that room |
 | Disconnect | Leaves the room the node is in |
 | Room list | The node's rooms, a page at a time |
@@ -62,9 +64,11 @@ The page keeps every tool's number, so the same key path works on every radio
 |---|---|---|
 | Open Tools | **OK** then **6** | the Tools list |
 | Go to YSF Rooms | **Down** to the bottom of the list | YSF Rooms is the last row; the digits only reach 1-9, so the last two tools are reached with **Down** |
-| Open YSF Rooms | **OK** on YSF Rooms | Talk to, Refresh, the node's fields, Connect, Disconnect, Room list, Search |
+| Open YSF Rooms | **OK** on YSF Rooms | Talk to, Refresh, the node's fields, Saved room, Save room, Connect, Disconnect, Room list, Search |
 | Ask the node | **OK** on **Refresh** | "Waiting..." for up to 8 seconds, then the fields fill in |
 | Move down | **Down** / **Up** | the highlighted row |
+| Keep the room the node is in | **OK** on **Save room** | "Room saved"; Saved room shows the number |
+| Join the saved room | **OK** on **Saved room** | the command goes out, as typing its number and pressing OK would |
 | Type a room's number | digits while **Connect** is highlighted | the number and a caret in the row |
 | Delete a digit | **Back** | one digit less; on an empty row **Back** leaves the page |
 | Join | **OK** on **Connect** | the command goes out; the page returns to the node's fields |
@@ -96,6 +100,13 @@ dimmed: it refuses itself with "YSF Rooms: on a Fusion channel", and so does eve
 
 **Search** asks the node for rooms whose name contains what you type: OK on the text page sends the search, and the
 result is a list you pick from the same way.
+
+### Keeping a room
+
+**Save room** keeps the room the node is in, so the next visit does not need the number. The radio writes it into its
+codeplug, and **Saved room** joins it again with one OK. The Codeplug Editor shows the same number as the Fusion
+setting **Saved room**; a CPS can write it there. The saved room belongs to the radio, not to the channel: it is
+offered on every Fusion channel. It is only a number: whether it exists is up to the node being heard.
 
 ### Leaving a room
 

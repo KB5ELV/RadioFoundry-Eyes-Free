@@ -124,9 +124,10 @@ sent with every over. A new D-STAR channel may transmit; tick **RX Only** to sto
 A **Fusion** channel (short name `YSF`, Yaesu System Fusion, C4FM) has a **Destination** (blank calls `ALL`, a group
 call), the **DG-ID sent** and the **DG-ID heard** (0-99; 0 heard means every DG-ID) and, under the advanced fields,
 **Narrow deviation**. Callsign fields take `A`-`Z`, `0`-`9`, spaces, `/` and `-`, up to 10 characters. The radio-wide
-fields are on the **Radio** tab: your **Fusion callsign** (blank uses the radio name) and a **radio ID** of up to 5
-characters. The radio sends DN (V/D mode 2) voice; it shows VW and data transmissions as heard but doesn't play them.
-A new Fusion channel may transmit; tick **RX Only** to stop it.
+fields are on the **Radio** tab: your **Fusion callsign** (blank uses the radio name), a **radio ID** of up to 5
+characters, and a **Saved room** of 1 to 5 digits, the room **YSF Rooms** joins again (blank: none). The radio sends DN
+(V/D mode 2) voice; it shows VW and data transmissions as heard but doesn't play them. A new Fusion channel may
+transmit; tick **RX Only** to stop it.
 
 The **Systems** tab adds a system of a type. One form holds all of it, in sections: the system's identity, its
 control channels (a row per frequency, **+** to add one, **−** to remove it, tried top to bottom), this radio

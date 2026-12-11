@@ -186,14 +186,22 @@ test("vectors: Fusion channel block and radio-wide record", () => {
 			voice: (parseInt(f, 16) & 2) >> 1 })), b, l);
 	}
 	for (const l of st) {
-		const [b, call, id] = l.split(" ");
-		assert.deepEqual(ysf.decodeStation(bytes(b)), { call: text(call).trimEnd(), radioId: text(id).trimEnd() }, l);
+		const [b, call, id, room] = l.split(" ");
+		assert.deepEqual(ysf.decodeStation(bytes(b)), { call: text(call).trimEnd(), radioId: text(id).trimEnd(),
+			room: text(room).trimEnd() }, l);
 	}
 	for (const l of chan) {
 		const p = ysf.decodeChan(bytes(l.split(" ")[0]));
 		assert.deepEqual(ysf.decodeChan(ysf.encodeChan(p)), p, l);
 	}
 	assert.equal(ysf.encodeStation({ call: "", radioId: "" }), null);
+	// The room is its own field: encoded with the callsign and radio ID, five digits with leading zeros, blank for none
+	assert.equal(hexOf(ysf.encodeStation({ call: "G4XYZ", radioId: "E0123", room: "00123" })),
+		"473458595A202020202045303132333030313233");
+	assert.equal(hexOf(ysf.encodeStation({ call: "", radioId: "", room: "123" })),
+		"2020202020202020202020202020203030313233");
+	assert.deepEqual(ysf.decodeStation(ysf.encodeStation({ call: "", radioId: "", room: "123" })),
+		{ call: "", radioId: "", room: "00123" });
 });
 
 test("Fusion: a channel and the radio-wide record round-trip; validation; offered where the radio has it", () => {
@@ -205,14 +213,14 @@ test("Fusion: a channel and the radio-wide record round-trip; validation; offere
 	assert.equal(c.tagTx, true, "Fusion: transmit allowed on a new channel");
 	assert.deepEqual(c.params, { dest: "ALL", txDgid: 0, rxDgid: 0, narrow: false, voice: 0 }, "DN by default");
 	c.params = { dest: "g4xyz", txDgid: 20, rxDgid: 20, narrow: false, voice: 1 };
-	m.modeSettings[7] = { call: "G4XYZ", radioId: "E0123" };
+	m.modeSettings[7] = { call: "G4XYZ", radioId: "E0123", room: "21069" };
 	const img = encode(m);
 	const d = decode(img);
 	const back = d.channels.find((x) => x.name === "C4FM Rpt");
 	assert.equal(back.kind, 7);
 	assert.equal(back.rxOnly, true, "the record is the stand-in");
 	assert.deepEqual(back.params, { dest: "G4XYZ", txDgid: 20, rxDgid: 20, narrow: false, voice: 1 });
-	assert.deepEqual(d.modeSettings[7], { call: "G4XYZ", radioId: "E0123" });
+	assert.deepEqual(d.modeSettings[7], { call: "G4XYZ", radioId: "E0123", room: "21069" });
 	assert.deepEqual(encode(d).bytes, img.bytes);
 	const tag = decodeTag(getValue(area(img), MODE_KEY.tag + back.number - 1));
 	assert.equal(hexOf(tag.params), "473458595A2020202020" + "141402", "VW: flag bit 1");
@@ -226,6 +234,12 @@ test("Fusion: a channel and the radio-wide record round-trip; validation; offere
 		[["err", "dest", "ysf_call_long", 10], ["err", "txDgid", "ysf_dgid_range", 99]]);
 	assert.deepEqual(problems((pr) => ysf.ysfKind.settings.validate({ call: "G4*XYZ", radioId: "TOOLONG" }, pr)),
 		[["err", "call", "ysf_call_chars", undefined], ["err", "radioId", "ysf_call_long", 5]]);
+	assert.deepEqual(problems((pr) => ysf.ysfKind.settings.validate({ call: "", radioId: "", room: "12A45" }, pr)),
+		[["err", "room", "ysf_room_id", undefined]]);
+	assert.deepEqual(problems((pr) => ysf.ysfKind.settings.validate({ call: "", radioId: "", room: "00000" }, pr)),
+		[["err", "room", "ysf_room_id", undefined]]);
+	assert.deepEqual(problems((pr) => ysf.ysfKind.settings.validate({ call: "", radioId: "", room: "123" }, pr)), []);
+	assert.equal(ysf.encodeStation({ call: "", radioId: "", room: "00000" }), null, "a zero room is none");
 	assert.deepEqual(offeredKinds(empty(), "FM,DMR,YSF").map((k) => k.id), [7]);
 	assert.ok(validate(m, { features: "FM,DMR" }).some((x) => x.code === "mode_not_in_radio" && x.item.name === "C4FM Rpt"));
 });

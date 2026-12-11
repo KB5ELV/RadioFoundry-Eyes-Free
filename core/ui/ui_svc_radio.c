@@ -293,6 +293,20 @@ bool ui_svc_ysf_wx(uint8_t cmd, uint32_t arg, const char *text)
 	radio_req_ysf_wx(cmd, arg, text);
 	return true;
 }
+
+// The room the Rooms page joins again: the codeplug's radio-wide Fusion record, written there by the page's Save room
+// row or by a CPS. Nothing on air carries it, so there is no reload
+uint32_t ui_svc_ysf_room_get(void)
+{
+	ysf_station_t st;
+	ysf_station_load(&st);
+	return ysf_station_room(&st);
+}
+
+bool ui_svc_ysf_room_set(uint32_t id)
+{
+	return ysf_station_set_room(id);
+}
 #endif
 #endif
 

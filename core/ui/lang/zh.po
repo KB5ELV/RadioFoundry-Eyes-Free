@@ -4855,6 +4855,16 @@ msgid "Room"
 msgstr "房间"
 
 #: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SAVED_ROOM"
+msgid "Saved room"
+msgstr "保存的房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_ROW_SAVE_ROOM"
+msgid "Save room"
+msgstr "保存房间"
+
+#: core/ui/ui_rooms.c
 msgctxt "YSF_WX_ROW_CONNECT"
 msgid "Connect"
 msgstr "连接"
@@ -4913,6 +4923,26 @@ msgstr "通话对象：请选 Fusion 信道"
 msgctxt "YSF_WX_TOAST_DEST_SET"
 msgid "Destination set"
 msgstr "通话对象已设置"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NO_SAVED_ROOM"
+msgid "Rooms: no saved room"
+msgstr "房间：未保存房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_NO_ROOM"
+msgid "Rooms: join a room first"
+msgstr "房间：请先加入房间"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_WHY_SAVE_FAILED"
+msgid "Rooms: could not save"
+msgstr "房间：无法保存"
+
+#: core/ui/ui_rooms.c
+msgctxt "YSF_WX_TOAST_ROOM_SAVED"
+msgid "Room saved"
+msgstr "房间已保存"
 
 #: core/ui/ui_rooms.c
 msgctxt "YSF_WX_WHY_TYPE_ROOM"

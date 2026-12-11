@@ -18,6 +18,8 @@ WEAK void ui_svc_name_get(uint8_t which, char out[CODEPLUG_NAME_LEN + 1]) { (voi
 WEAK bool ui_svc_name_set(uint8_t which, const char *text) { (void)which; (void)text; return false; }
 WEAK void ui_svc_ysf_callsign_get(char out[11]) { out[0] = '\0'; }
 WEAK bool ui_svc_ysf_callsign(const char *call) { (void)call; return false; }
+WEAK uint32_t ui_svc_ysf_room_get(void) { return 0; }
+WEAK bool ui_svc_ysf_room_set(uint32_t id) { (void)id; return false; }
 WEAK uint32_t ui_svc_feat_data(void) { return 0; }
 WEAK uint32_t ui_svc_feat_storage(void) { return 0; }
 WEAK uint32_t ui_svc_feat_radio(void) { return 0; }
