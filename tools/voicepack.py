@@ -340,7 +340,11 @@ def trim_and_level(x):
 
 
 def imbe_tool():
-	exe = BUILD_DIR / ("imbe_tool.exe" if os.name == "nt" else "imbe_tool")
+	# One build per system and processor: the same checkout is used from macOS and from a Linux container (RHVoice
+	# under Docker), and a tool built for one won't run on the other ("Exec format error")
+	import platform
+	plat = "%s-%s" % (platform.system().lower(), platform.machine().lower())
+	exe = BUILD_DIR / plat / ("imbe_tool.exe" if os.name == "nt" else "imbe_tool")
 	# the full-rate codec only, as tests/host/Makefile builds it: imbe*.c and the MBE core (mbe_*.c), not mbe2400*.c
 	mbe = ROOT / "core" / "mbe"
 	srcs = [VOICE_DIR / "imbe_tool.c"] + sorted(mbe.glob("imbe*.c")) + sorted(mbe.glob("mbe_*.c"))
@@ -349,7 +353,7 @@ def imbe_tool():
 	cc = os.environ.get("CC") or next((c for c in ("cc", "gcc", "clang") if shutil.which(c)), None)
 	if not cc:
 		sys.exit("need a C compiler (cc, gcc or clang) to build the vocoder from core/mbe")
-	BUILD_DIR.mkdir(parents=True, exist_ok=True)
+	exe.parent.mkdir(parents=True, exist_ok=True)
 	cmd = [cc, "-O2", "-I", str(ROOT / "core" / "mbe"), "-I", str(ROOT / "core"), "-o", str(exe)] + \
 		[str(s) for s in srcs] + ["-lm"]
 	r = subprocess.run(cmd, capture_output=True, text=True)
