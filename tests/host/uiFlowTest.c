@@ -260,6 +260,14 @@ static const flow_t flows[] = {
 	  "focus=Mode shows=DMR toast=No_changes_to_save writes=0", 5, false },
 	{ "E Mode: no NXDN where the radio doesn't run it", "p25 ok 5 ok down down", "ok ok", "focus=Mode shows=FM", 2,
 	  false },
+#if CONFIG_YSF
+	// Fusion where the radio runs it (C4FM, after NXDN): a new channel of the kind, its DMR and FM rows gone, and Save
+	// writes it (ui_svc_storage.c air_save_now: the stand-in record and a new tag)
+	{ "E Mode: NXDN to C4FM", "p25 nxdn c4fm ok 5 ok down down", "ok ok ok",
+	  "focus=Mode shows=YSF hides=RAN hides=NAC hides=TS", 3, false },
+	{ "E Mode: C4FM to FM", "p25 nxdn c4fm ok 5 ok down down", "ok ok ok ok", "focus=Mode shows=FM", 4, false },
+	{ "E Mode: C4FM saved", "p25 nxdn c4fm ok 5 ok down down", "ok ok ok long:ok", "writes=1", 4, true },
+#endif
 	// A channel made P25 or NXDN on the radio is saved as one, its NAC or RAN with it
 	{ "E Mode: DMR channel saved as P25", "p25 nxdn ok 5 ok down down ok", "long:ok",
 	  "screen=channel writes=1 toast=Saved_channel_3 shows=P25 shows=293", 1, true },

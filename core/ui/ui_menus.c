@@ -3041,7 +3041,7 @@ static const struct { uint8_t off, len, bit; } ced_fields[CE_ZONES] = {
 // The Mode row's steps, in the order OK goes through them (channel-modes.md 2.4): the plain modes, the air modes, then
 // a kind of its own (a trunked channel). Each is offered where it can run; the step back to the one the channel was
 // opened with restores it as stored (its system, its NAC or RAN), so a slip never costs a channel its mode
-enum { CED_FM, CED_DMR, CED_P25, CED_NXDN, CED_KIND, CED_STEPS };
+enum { CED_FM, CED_DMR, CED_P25, CED_NXDN, CED_YSF, CED_KIND, CED_STEPS };
 
 static uint8_t ced_step_of(const channel_t *ch)
 {
@@ -3049,6 +3049,8 @@ static uint8_t ced_step_of(const channel_t *ch)
 		return CED_P25;
 	if (ced_is_nxdn(ch))
 		return CED_NXDN;
+	if (CONFIG_YSF && ch->kind == CODEPLUG_KIND_YSF)
+		return CED_YSF;
 	if (ch->kind != CODEPLUG_KIND_NONE)
 		return CED_KIND;
 	return CONFIG_DMR && ch->mode == RADIO_MODE_DMR ? CED_DMR : CED_FM;
@@ -3072,6 +3074,10 @@ static bool ced_step_ok(uint8_t s, bool listen)
 		return !listen && (orig || (!into && (feats() & UI_FEAT_P25) != 0));
 	case CED_NXDN:
 		return !listen && (orig || (!into && (feats() & UI_FEAT_NXDN) != 0));
+	case CED_YSF:
+		// Fusion: a new channel takes the block a new one starts with (ui_svc_storage.c air_save_now: destination ALL,
+		// DG-ID 0); the destination and DG-IDs are set in the CPS, or the destination from the Room tile
+		return CONFIG_YSF && !listen && (orig || (!into && (feats() & UI_FEAT_YSF) != 0));
 	default:
 		return !listen && orig;
 	}
@@ -3105,6 +3111,12 @@ static void ced_step_set(channel_t *c, uint8_t s)
 		c->kind = CODEPLUG_KIND_NXDN;
 		c->mode = RADIO_MODE_NXDN;
 		ced_air_default(RADIO_MODE_NXDN);
+	}
+#endif
+#if CONFIG_YSF
+	if (s == CED_YSF) {
+		c->kind = CODEPLUG_KIND_YSF;	// Save writes the stand-in and a new tag (air_save_now)
+		c->mode = RADIO_MODE_YSF;
 	}
 #endif
 }
