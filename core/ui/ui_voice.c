@@ -197,6 +197,8 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 
 // --- the screens (5.1) ---
 
+static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
+
 // What was last said about the screen: compared after the next key
 static struct {
 	bool valid;
@@ -287,7 +289,6 @@ static struct {
 	uint16_t zone;
 } chan;
 
-static uint8_t toast_seen;
 
 // A toast ("Saved to channel", "Save busy: try again") is the answer to what was just done: said after it
 static void toast_say(void)
@@ -499,7 +500,9 @@ void ui_voice_key_done(void)
 				sb_u32(&b, n, 1);
 				(void)voice_say(buf);
 			}
-		} else if (list && focus < n && value != said.value) {
+		} else if (list && focus < n && value != said.value && ui_st.toast_seq == toast_seen) {
+			// A key that changed the value and toasted (the Mode tile: "C4FM for now") is answered by its toast:
+			// the value here may still be the old one, the radio core applying the change a pass later
 			say_row(&it, false);
 		}
 	}

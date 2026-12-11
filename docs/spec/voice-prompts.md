@@ -171,7 +171,9 @@ opens, then the character each key types or steps to (letters by name, phonetica
 name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
 frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or
 frequency is said as above. The other screens with their own drawing say their title only. A toast ("Saved to channel", "Save busy: try again") is
-said after what the key said, at Status and above (`ui_st.toast_seq`, so the same toast twice is said twice).
+said after what the key said, at Status and above. A key that changed the focused row's value and toasted is answered
+by the toast alone: the radio core applies a change like the Mode tile's a pass later, so the row still showed the old
+value when the key was done and the readout said the old mode, then the toast the new one (`ui_st.toast_seq`, so the same toast twice is said twice).
 
 Whether a key queued speech of its own is `voice_queued` (the plan since the key's `voice_stop`), not `voice_busy`:
 right after the stop the audio side still holds the frames it was cut from, and a row reached while the last one was

@@ -288,12 +288,17 @@ int main(void)
 	run("long:ok");		// Home's hold: save the temporary changes, with its own toast
 	CHECK(said[0] != 0);
 
-	// The Mode tile on a channel: the mode, then its toast, which says the change is for now (holding OK keeps it)
+	// The Mode tile on a channel: only its toast, which names the new mode and says it is for now (holding OK keeps
+	// it). The tile's value isn't said as well: on the radio it may still show the old mode when the key is done
 	run("back back back p25 nxdn c4fm quick");
 	run("4 4 4");
 	run("4");
 	ui_voice_tick();
-	CHECK(strcmp(said, "C4FM|C4FM for now") == 0);
+	CHECK(strcmp(said, "C4FM for now") == 0);
+	run("down");	// Up / Down still say the tile, its value as it is now
+	CHECK(strncmp(said, "5, ", 3) == 0);
+	run("up");
+	CHECK(strstr(said, "C4FM") != NULL);
 	run("4 back back");
 	ui_voice_tick();
 
