@@ -24,9 +24,9 @@
 Engines (--engine):
     kokoro      default. pip install kokoro soundfile (Apache 2.0 code and weights). The first run downloads the model.
     espeak      espeak-ng on the PATH. Robotic, but quick to install, for trying the tools.
-    rhvoice     RHVoice (RHVoice-test, or the snap's rhvoice.test) on the PATH; --voice slt (default) or alan. Only the
-                CMU-licensed English voices (slt, bdl, clb, alan) may go into a pack that is shared: the RHVoice Lab
-                voices are CC BY-NC-ND (docs/spec/voice-prompts.md 7.1).
+    rhvoice     RHVoice (RHVoice-test, or the snap's rhvoice.test) on the PATH; --voice slt (default) or alan. Each
+                voice has its own license (alan is CC BY-SA 4.0 as packaged, the RHVoice Lab voices CC BY-NC-ND):
+                read it before sharing a pack (docs/spec/voice-prompts.md 7.1).
     say         macOS's say command: any voice in System Settings > Accessibility > Spoken Content, by name (--voice
                 Samantha). Apple's voices are for personal use: a pack made with them is not for sharing.
     cmd         any command: --tts 'piper -m en_US-hfc_male-medium.onnx -f {out}' reads the text on stdin and writes
@@ -81,7 +81,7 @@ KOKORO_DEFAULT = {"en": "bf_emma", "en-gb": "bf_emma", "es": "ef_dora", "fr": "f
 # Voices worth comparing first in English: women's and men's, US and UK. --voices picks any others
 AUDITION_EN = ["af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george"]
 RHVOICE_DEFAULT = "slt"
-RHVOICE_AUDITION = ["slt", "alan"]	# the CMU-licensed voices that may be shared
+RHVOICE_AUDITION = ["slt", "alan"]	# English voices not from RHVoice Lab (7.1: each its own license)
 
 AUDITION_PHRASES_EN = [
 	"Voice prompts, menus",
