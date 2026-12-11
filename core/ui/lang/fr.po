@@ -593,6 +593,11 @@ msgid "FM only in the broadcast band"
 msgstr "FM seule (Radio FM)"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_MODE_FOR_NOW"
+msgid "for now"
+msgstr "pour l'instant"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
 msgid "VOX off"
 msgstr "VOX désactivé"
@@ -6167,7 +6172,7 @@ msgctxt "QUICK_HINT_OK_SETS"
 msgid "  OK sets"
 msgstr "  OK valide"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "Rapide"

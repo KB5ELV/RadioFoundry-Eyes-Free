@@ -117,9 +117,10 @@ The vocabulary entries are in every pack:
 
 1. The whole normalized string, if the pack has it (every menu label, value and title).
 2. Otherwise word by word: a number is spoken as a number ("438.500" says "four three eight point five"; trailing
-   zeros are dropped after the point, as operators read frequencies); a word the pack has is spoken whole; anything
-   else is spelled letter by letter.
-3. Callsigns (a letter-digit mix such as `KB5ELV`) are always spelled: by letter name ("kay bee five ee ell vee"), or
+   zeros are dropped after the point, as operators read frequencies); the longest run of up to four words the pack has
+   as one entry is spoken whole ("C4FM for now" says "C4FM", "for now"); a word the pack has is spoken whole, letters
+   and digits too ("P25", "C4FM"); anything else is spelled letter by letter.
+3. Callsigns (a letter-digit mix such as `KB5ELV`, which the pack has no entry for) are always spelled: by letter name ("kay bee five ee ell vee"), or
    with the phonetic alphabet ("Kilo Bravo Five Echo Lima Victor") if Settings > Sound > Phonetic spelling is on. Digits
    are always plain ("five", "nine"), never the ITU forms ("fife", "niner").
 

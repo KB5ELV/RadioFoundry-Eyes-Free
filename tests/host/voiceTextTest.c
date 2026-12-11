@@ -24,7 +24,7 @@ static const char *const pack[] = {
 	"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
 	"20", "30", "40", "50", "60", "70", "80", "90",
 	"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v",
-	"w", "x", "y", "z", "kilo", "bravo", "echo", "lima", "victor",
+	"w", "x", "y", "z", "kilo", "bravo", "echo", "lima", "victor", "p25", "c4fm", "for now",
 };
 #define PACK_N	(sizeof pack / sizeof pack[0])
 
@@ -120,6 +120,11 @@ static void test_words_and_spelling(void)
 	SAYS("talkgroup 3100", "talkgroup|3|1|0|0");
 	SAYS("star * hash #", "star|star|hash|hash");
 	SAYS("", "");
+	// A name of letters and digits with an entry of its own is said as one (a mode said letter by letter before)
+	SAYS("P25", "p25");
+	SAYS("C4FM for now", "c4fm|for now");		// "for now" is one entry, not "for" and "now"
+	SAYS("Set the color code to 7", "s|e|t|t|h|e|color code|t|o|7");	// the longest phrase with an entry
+	SAYS("VFO: P25", "v|f|o|p25");
 	CHECK(strcmp(say("KB5ELV", true), "kilo|bravo|5|echo|lima|victor") == 0);
 	CHECK(strcmp(say("Ka", true), "kilo|a") == 0);	// a letter without its phonetic word: its name
 }

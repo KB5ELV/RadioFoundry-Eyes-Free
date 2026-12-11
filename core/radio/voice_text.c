@@ -188,10 +188,48 @@ static void say_number(res_t *r, const char *s, size_t len)
 	}
 }
 
+// The longest run of two to PHRASE_MAX words from p, one space between them, that has an entry of its own ("for
+// now", "color code" inside a longer text): said, and its end returned; NULL when none has
+#define PHRASE_MAX	4
+
+static const char *say_phrase(res_t *r, const char *p)
+{
+	const char *ends[PHRASE_MAX];
+	int n = 0;
+	const char *q = p;
+	while (n < PHRASE_MAX) {
+		const char *w = q;
+		while (is_alpha(*q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_alpha(q[1]))) {
+			q++;
+		}
+		if (q == w) {
+			break;
+		}
+		ends[n++] = q;
+		if (*q != ' ' || !(is_alpha(q[1]) || is_digit(q[1]))) {
+			break;
+		}
+		q++;
+	}
+	for (int k = n; k >= 2; k--) {
+		char buf[48];
+		size_t len = (size_t)(ends[k - 1] - p);
+		if (len >= sizeof buf) {
+			continue;
+		}
+		memcpy(buf, p, len);
+		buf[len] = 0;
+		if (say_key(r, buf)) {
+			return ends[k - 1];
+		}
+	}
+	return NULL;
+}
+
 // One word of a text without an entry of its own
 static void say_word(res_t *r, const char *s, size_t len)
 {
-	bool digits = true, letters = true;
+	bool digits = true, letters = true;	// all digits (a number), all letters
 	size_t dots = 0;
 	for (size_t i = 0; i < len; i++) {
 		dots += s[i] == '.';
@@ -202,7 +240,9 @@ static void say_word(res_t *r, const char *s, size_t len)
 		say_number(r, s, len);
 		return;
 	}
-	if (letters) {
+	// A word with an entry of its own: letters ("zone"), or letters and digits that are a name ("P25", "C4FM"); a
+	// callsign has none, so it is spelled below
+	if (letters || !digits) {
 		char k[48];
 		if (len < sizeof k) {
 			memcpy(k, s, len);
@@ -229,6 +269,11 @@ size_t voice_text_resolve(const char *s, const voice_text_opts_t *o, voice_looku
 	while (*p != 0 && r.n < max) {
 		// A word: letters, digits, an apostrophe or hyphen inside it, a decimal point between digits
 		if (is_alpha(*p) || is_digit(*p)) {
+			const char *e = say_phrase(&r, p);
+			if (e != NULL) {
+				p = e;
+				continue;
+			}
 			const char *q = p;
 			while (is_alpha(*q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_alpha(q[1])) ||
 			       (*q == '.' && q > p && is_digit(q[-1]) && is_digit(q[1]))) {

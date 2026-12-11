@@ -1538,7 +1538,7 @@ static void quick_activate(int tile)
 			(view->ch.mode == RADIO_MODE_DMR || view->ch.mode == RADIO_MODE_P25 ||
 			 view->ch.mode == RADIO_MODE_NXDN) && ysf ? RADIO_MODE_YSF :
 			RADIO_MODE_FM;
-		static char msg[12];	// the toast keeps the pointer
+		static char msg[32];	// the toast keeps the pointer
 		sbuf_t b;
 		if (to != RADIO_MODE_FM && (view->am || view->bcast)) {
 			ui_toast(view->am ? TR(QUICK_WHY_AM_ONLY_AIR_BAND, "AM only in the air band") :
@@ -1550,8 +1550,15 @@ static void quick_activate(int tile)
 			break;
 		}
 		sb_init(&b, msg, sizeof msg);
-		sb_str(&b, "VFO: ");	// the VFO keeps its mode; a mode's name is never translated
+		// The VFO keeps its mode; on a channel it is a temporary change, kept by holding OK, which the toast says as
+		// the timeslot tile's does ("Timeslot 2 for now"). A mode's name is never translated
+		if (view->vfo)
+			sb_str(&b, "VFO: ");
 		sb_str(&b, ui_mode_name(to));
+		if (!view->vfo) {
+			sb_chr(&b, ' ');
+			sb_str(&b, TR(QUICK_TOAST_MODE_FOR_NOW, "for now"));
+		}
 		ui_toast(msg);
 		break;
 	}

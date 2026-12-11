@@ -288,6 +288,15 @@ int main(void)
 	run("long:ok");		// Home's hold: save the temporary changes, with its own toast
 	CHECK(said[0] != 0);
 
+	// The Mode tile on a channel: the mode, then its toast, which says the change is for now (holding OK keeps it)
+	run("back back back p25 nxdn c4fm quick");
+	run("4 4 4");
+	run("4");
+	ui_voice_tick();
+	CHECK(strcmp(said, "C4FM|C4FM for now") == 0);
+	run("4 back back");
+	ui_voice_tick();
+
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
 	const radio_view_t *rv = sim_view();

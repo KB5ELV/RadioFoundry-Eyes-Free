@@ -124,6 +124,8 @@ fm | F M
 dmr | D M R
 p25 | P twenty five
 nxdn | N X D N
+ysf | Y S F
+c4fm | C four F M
 fusion
 d-star | D star
 simplex
