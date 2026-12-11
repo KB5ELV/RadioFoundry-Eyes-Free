@@ -240,6 +240,23 @@ static void say_word(res_t *r, const char *s, size_t len)
 		say_number(r, s, len);
 		return;
 	}
+	// A number with letters after it, as a screen writes a value and its unit short ("7.6M", "30s", "2m"): the number,
+	// then the letters as a word of their own
+	if (is_digit(s[0])) {
+		size_t k = 0, kdots = 0;
+		while (k < len && (is_digit(s[k]) || (s[k] == '.' && k + 1 < len && is_digit(s[k + 1]) && kdots++ == 0))) {
+			k++;
+		}
+		bool tail = k < len;
+		for (size_t i = k; i < len; i++) {
+			tail = tail && is_alpha(s[i]);
+		}
+		if (tail) {
+			say_number(r, s, k);
+			say_word(r, s + k, len - k);
+			return;
+		}
+	}
 	// A word with an entry of its own: letters ("zone"), or letters and digits that are a name ("P25", "C4FM"); a
 	// callsign has none, so it is spelled below
 	if (letters || !digits) {

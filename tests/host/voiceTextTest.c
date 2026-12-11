@@ -125,6 +125,10 @@ static void test_words_and_spelling(void)
 	SAYS("C4FM for now", "c4fm|for now");		// "for now" is one entry, not "for" and "now"
 	SAYS("Set the color code to 7", "s|e|t|t|h|e|color code|t|o|7");	// the longest phrase with an entry
 	SAYS("VFO: P25", "v|f|o|p25");
+	// A number and its unit written short: the number, then the letters as a word
+	SAYS("+7.6M", "plus|7|point|6|m");
+	SAYS("30s", "30|s");
+	SAYS("1.2.3", "1|2|3");				// not a number: character by character
 	CHECK(strcmp(say("KB5ELV", true), "kilo|bravo|5|echo|lima|victor") == 0);
 	CHECK(strcmp(say("Ka", true), "kilo|a") == 0);	// a letter without its phonetic word: its name
 }

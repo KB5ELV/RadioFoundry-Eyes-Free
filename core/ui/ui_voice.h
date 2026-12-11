@@ -17,6 +17,8 @@ bool ui_voice_status(void);
 // only the value changed: the value; on Home, a new channel: its name. Nothing when the key already queued speech
 // (the status readout) or nothing changed
 void ui_voice_key_done(void);
+// UI passes after a key the focused row's value is watched for a change the radio core applies late (ui_voice_tick)
+#define UI_VOICE_FOLLOW_PASSES	20u
 
 // With voice prompts on (Status and above, a pack installed) a key acts with the screen dark: the first press doesn't
 // only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE

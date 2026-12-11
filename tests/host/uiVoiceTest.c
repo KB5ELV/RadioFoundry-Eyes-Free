@@ -302,6 +302,20 @@ int main(void)
 	run("4 back back");
 	ui_voice_tick();
 
+	// A value that changes a pass after the key (the radio core's, on the radio): said when it lands, once
+	run("back back back back ok up ok down ok");	// Settings > Display, on Brightness
+	CHECK(strstr(said, "Brightness") != NULL);
+	run("down up");				// a key, nothing changed by it
+	said[0] = 0;
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 40);	// the change landing after the key
+	ui_voice_tick();
+	CHECK(strstr(said, "40") != NULL && strstr(said, "Brightness") == NULL);
+	said[0] = 0;
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);	// once only: a meter would chatter
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	run("back back back");
+
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
 	const radio_view_t *rv = sim_view();

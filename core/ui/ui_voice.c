@@ -198,6 +198,7 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 // --- the screens (5.1) ---
 
 static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
+static void follow_value(void);
 
 // What was last said about the screen: compared after the next key
 static struct {
@@ -322,6 +323,7 @@ void ui_voice_tick(void)
 		voice_stop();	// a knob turned fast: only the channel it stops on is finished
 		say_home(v, zone);
 	}
+	follow_value();
 	toast_say();
 }
 
@@ -416,6 +418,39 @@ static bool entry_key_done(bool speak)
 	return n != 0;	// an entry under way says only its digits
 }
 
+static uint8_t follow;	// UI passes left to watch the focused row's value after a key (ui_voice_tick)
+
+// The screen's focused row: true for a list (Quick settings' tiles count as one), with its row count, the focus and
+// the row; the row is empty when there is none
+static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_view_t *v, uint16_t *n_out,
+			uint16_t *focus_out, ui_item_t *it)
+{
+	bool quick = f->scr == SCR_QUICK;	// drawn as tiles: read as a list of them
+	bool list = quick || ((d->flags & SF_LIST) && d->count != NULL && d->item != NULL && d->draw == NULL);
+	uint16_t n = quick ? UI_QUICK_TILES : list ? d->count() : 0;
+	uint16_t focus = quick ? ui_st.quick_focus : f->focus;
+	it->label[0] = it->value[0] = 0;
+	it->num = 0;
+	it->flags = 0;
+	if (quick && focus < n) {
+		// The tile's label is its key's digit and its name ("5Power"): said "5, Power" so the key is heard too
+		char label[sizeof it->label - 2];
+		if (!ui_quick_tile(focus, v, &ui_st, label, sizeof label, it->value, sizeof it->value)) {
+			it->flags |= UI_ITEM_DIM;
+		}
+		sbuf_t b;
+		sb_init(&b, it->label, sizeof it->label);
+		sb_chr(&b, label[0]);
+		sb_str(&b, ", ");
+		sb_str(&b, label[0] != 0 ? label + 1 : "");
+	} else if (list && focus < n) {
+		d->item(focus, it);
+	}
+	*n_out = n;
+	*focus_out = focus;
+	return list;
+}
+
 void ui_voice_key_done(void)
 {
 	const radio_view_t *v = ui_view();
@@ -447,28 +482,10 @@ void ui_voice_key_done(void)
 		said.value = 0;
 		return;
 	}
-	bool quick = f->scr == SCR_QUICK;	// drawn as tiles: read as a list of them
-	bool list = quick || ((d->flags & SF_LIST) && d->count != NULL && d->item != NULL && d->draw == NULL);
-	uint16_t n = quick ? UI_QUICK_TILES : list ? d->count() : 0;
-	uint16_t focus = quick ? ui_st.quick_focus : f->focus;
+	bool quick = f->scr == SCR_QUICK;
+	uint16_t n, focus;
 	ui_item_t it;
-	it.label[0] = it.value[0] = 0;
-	it.num = 0;
-	it.flags = 0;
-	if (quick && focus < n) {
-		// The tile's label is its key's digit and its name ("5Power"): said "5, Power" so the key is heard too
-		char label[sizeof it.label - 2];
-		if (!ui_quick_tile(focus, v, &ui_st, label, sizeof label, it.value, sizeof it.value)) {
-			it.flags |= UI_ITEM_DIM;
-		}
-		sbuf_t b;
-		sb_init(&b, it.label, sizeof it.label);
-		sb_chr(&b, label[0]);
-		sb_str(&b, ", ");
-		sb_str(&b, label[0] != 0 ? label + 1 : "");
-	} else if (list && focus < n) {
-		d->item(focus, &it);
-	}
+	bool list = focused_row(f, d, v, &n, &focus, &it);
 	uint32_t row = hash(it.label), value = hash(it.value);
 	if (speak) {
 		if (screen) {
@@ -509,6 +526,40 @@ void ui_voice_key_done(void)
 	said.focus = focus;
 	said.row = row;
 	said.value = value;
+	// A value the radio core applies a pass or more after the key (a quick tile's TX frequency) is said when it
+	// lands; a toast already answered for one (the Mode tile)
+	follow = list && focus < n && ui_st.toast_seq == toast_seen ? UI_VOICE_FOLLOW_PASSES : 0;
+}
+
+// ui_voice_tick: the focused row's value changed after the key, without another: said now
+static void follow_value(void)
+{
+	if (follow == 0) {
+		return;
+	}
+	follow--;
+	const ui_frame_t *f = ui_frame();
+	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
+	if (d == NULL || ui_depth() == 0 || f->scr != said.scr || ui_depth() != said.depth || f->arg != said.arg) {
+		follow = 0;
+		return;
+	}
+	uint16_t n, focus;
+	ui_item_t it;
+	if (!focused_row(f, d, ui_view(), &n, &focus, &it) || focus >= n || focus != said.focus ||
+	    hash(it.label) != said.row) {
+		follow = 0;
+		return;
+	}
+	uint32_t value = hash(it.value);
+	if (value != said.value) {
+		said.value = value;
+		follow = 0;	// once: a row that keeps changing (a meter) isn't followed
+		if (voice_ready() && level() >= SETTINGS_VOICE_MENUS) {
+			voice_stop();	// what was said of the old value
+			say_row(&it, false);
+		}
+	}
 }
 
 bool ui_voice_status(void)
