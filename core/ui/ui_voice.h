@@ -29,7 +29,7 @@ bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
 static inline bool ui_voice_keys_live(void) { return false; }
 #endif
 
-// Every UI pass: a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
+// Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
 // above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs
 void ui_voice_tick(void);
 

@@ -47,6 +47,9 @@ void voice_stop(void);
 void voice_poll(void);
 // UI task: the pack isn't read or checked yet (the UI then polls often, so it is ready within a second of start)
 bool voice_pack_pending(void);
+// UI task: speech queued since the last voice_stop and not yet read ahead. Unlike voice_busy, false right after
+// voice_stop even while the audio side still holds the frames it was cut from: what a key just queued, not what played
+bool voice_queued(void);
 // UI task: forget the pack and look at the voice area again at the next voice_poll (a new pack written, the tests)
 void voice_rescan(void);
 // UI task: spell letters with the phonetic alphabet

@@ -103,6 +103,7 @@ typedef struct {
 	uint8_t entry_len;
 	char entry_digits[UI_ENTRY_MAX + 1];
 	const char *toast;		// one-line message over the hint row, NULL = none
+	uint8_t toast_seq;	// counts ui_toast calls: the voice readout says each new one, the same text again too
 	uint8_t quick_focus;		// 0..8 = tiles 1..9
 	bool quick_edit;		// the focused tile's value editor is open
 	uint8_t brightness;		// backlight percent chosen in quick settings

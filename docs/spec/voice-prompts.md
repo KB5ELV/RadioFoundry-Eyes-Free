@@ -169,7 +169,12 @@ and value ("5, Power, High"); editing one says only the new value. The text edit
 opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by
 name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
 frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or
-frequency is said as above. The other screens with their own drawing say their title only.
+frequency is said as above. The other screens with their own drawing say their title only. A toast ("Saved to channel", "Save busy: try again") is
+said after what the key said, at Status and above (`ui_st.toast_seq`, so the same toast twice is said twice).
+
+Whether a key queued speech of its own is `voice_queued` (the plan since the key's `voice_stop`), not `voice_busy`:
+right after the stop the audio side still holds the frames it was cut from, and a row reached while the last one was
+still being said went unsaid (2026-12-11, on the radio).
 
 ### 5.2 Who has the speaker
 

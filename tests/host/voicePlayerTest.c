@@ -222,6 +222,13 @@ static void test_ducks_received_audio(void)
 		ducked = ducked && spk[i] > 900 && spk[i] < 1100;
 	}
 	CHECK(ducked);					// 12 dB down under the prompt
+	CHECK(voice_queued() || voice_busy());
+	voice_stop();
+	// A key's stop: the audio side hasn't dropped its frames yet, so the player is still busy, but nothing is
+	// queued, so the key's own readout is spoken (ui_voice_key_done went silent on this)
+	CHECK(voice_busy() && !voice_queued());
+	CHECK(voice_say("zone"));
+	CHECK(voice_queued());
 	voice_stop();
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 		spk[i] = 4000;

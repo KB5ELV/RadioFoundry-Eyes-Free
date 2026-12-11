@@ -109,6 +109,7 @@ void ui_focus_changed(void) { update_focus_target(); }
 void ui_toast(const char *text)
 {
 	ui_st.toast = text;
+	ui_st.toast_seq++;
 	toast_until = now + TOAST_MS;
 	dirty = true;
 }

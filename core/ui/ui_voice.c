@@ -287,10 +287,25 @@ static struct {
 	uint16_t zone;
 } chan;
 
+static uint8_t toast_seen;
+
+// A toast ("Saved to channel", "Save busy: try again") is the answer to what was just done: said after it
+static void toast_say(void)
+{
+	if (ui_st.toast_seq == toast_seen) {
+		return;
+	}
+	toast_seen = ui_st.toast_seq;
+	if (ui_st.toast != NULL && voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
+		say_shown(ui_st.toast);
+	}
+}
+
 void ui_voice_tick(void)
 {
 	const radio_view_t *v = ui_view();
 	if (v == NULL) {
+		toast_say();
 		return;
 	}
 	uint32_t id = home_id(v);
@@ -306,6 +321,7 @@ void ui_voice_tick(void)
 		voice_stop();	// a knob turned fast: only the channel it stops on is finished
 		say_home(v, zone);
 	}
+	toast_say();
 }
 
 bool ui_voice_keys_live(void)
@@ -406,8 +422,9 @@ void ui_voice_key_done(void)
 	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
 	uint8_t depth = ui_depth();
 	bool screen = !said.valid || said.scr != f->scr || said.depth != depth || said.arg != f->arg;
-	// busy: the key queued its own speech
-	bool speak = voice_ready() && !voice_busy() && level() >= SETTINGS_VOICE_MENUS;
+	// Queued: the key queued speech of its own (the status readout). Not voice_busy: right after the key's
+	// voice_stop the audio side may not have dropped the frames it was cut from yet, and the row would go unsaid
+	bool speak = voice_ready() && !voice_queued() && level() >= SETTINGS_VOICE_MENUS;
 	said.valid = true;
 	said.scr = f->scr;
 	said.depth = depth;

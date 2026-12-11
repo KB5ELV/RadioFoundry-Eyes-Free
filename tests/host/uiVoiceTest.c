@@ -41,7 +41,7 @@ void voice_get_stats(voice_stats_t *out)
 	memset(out, 0, sizeof *out);
 	out->pack = (uint8_t)pack_state;
 }
-bool voice_busy(void) { return busy; }
+bool voice_queued(void) { return busy; }
 void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
 bool voice_say(const char *text)
 {
@@ -273,6 +273,20 @@ int main(void)
 	run("back");
 	CHECK(strcmp(said, "deleted") == 0);
 	run("back back vfokey");
+
+	// A toast is said, the same one again too, after what the key said
+	said[0] = 0;
+	ui_toast("Saved to channel");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Saved to channel") == 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ui_toast("Saved to channel");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Saved to channel") == 0);
+	run("long:ok");		// Home's hold: save the temporary changes, with its own toast
+	CHECK(said[0] != 0);
 
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
