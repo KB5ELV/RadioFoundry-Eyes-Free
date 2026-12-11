@@ -165,7 +165,10 @@ shown: the first of its text alternates, control codes and icons left out. A key
 status readout) is not talked over. Home says "home" when it is reached. A new channel is said as its place in the zone and its
 name ("3, Valley"), a new zone first ("zone, Local"), the VFO as "VFO" and its frequency: on any screen, whatever
 changed it (a key, the channel knob, a host), at Status and above, but not while a zone or VFO scan runs; dual watch
-keeps saying its selected channel (`ui_voice_tick`, every UI pass). With voice on (Status and above, a pack) a key acts
+keeps saying its selected channel (`ui_voice_tick`, every UI pass). In dual watch a new channel is said once it holds
+for `UI_VOICE_DUAL_PASSES` passes, and never while the receiver's own view shows (`ui_dual_view_off_sel`: between the
+channels, or the selected one not seen yet): on the radio at Verbose every hop was said, and keys could hardly get a
+word in (2026-12-11). With voice on (Status and above, a pack) a key acts
 with the screen dark rather than only waking it (`ui_voice_keys_live`): the operator can't see that it was eaten. Quick settings, drawn as tiles, is read as a list of them: "Quick", then the focused tile as its key's digit, name
 and value ("5, Power, High"); editing one says only the new value. The text editor says its mode and the text so far when it
 opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by

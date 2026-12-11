@@ -408,21 +408,33 @@ static void snap_seed(uint8_t i, const radio_view_t *v)
 // The view the UI works from: the radio's, but while the receiver is on the other channel, the selected channel's
 // settings as the radio last had them. So the quick settings, the talk target, VFO entry and the menus act on the
 // selected channel wherever the receiver is
+static bool view_off_sel;	// the last ui_dual_view was the receiver's own, on neither pane or without a snapshot
+
+bool ui_dual_view_off_sel(void)
+{
+	return view_off_sel;
+}
+
 const radio_view_t *ui_dual_view(const radio_view_t *v)
 {
 	static radio_view_t mixed;	// static: too big for the UI task's stack
 	const ui_dual_t *d = dual();
+	view_off_sel = false;
 	if (!d->on)
 		return v;
 	uint8_t t = tuned_pane(v);
 	if (t != UI_DUAL_NONE)
 		snap_take(t, v);
-	if (t == d->sel || t == UI_DUAL_NONE)
+	if (t == d->sel)
+		return v;
+	view_off_sel = true;
+	if (t == UI_DUAL_NONE)
 		return v;
 	if (!snap[d->sel].valid)
 		snap_seed(d->sel, v);
 	if (!snap[d->sel].valid)
 		return v;
+	view_off_sel = false;
 	mixed = *v;
 	snap_put(d->sel, &mixed);
 	return &mixed;

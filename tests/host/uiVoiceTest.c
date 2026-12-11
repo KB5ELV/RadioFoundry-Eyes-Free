@@ -228,7 +228,16 @@ int main(void)
 	uint16_t before = sim_view()->channel_number;
 	run("down wait:200");
 	CHECK(sim_view()->channel_number != before);
+	CHECK(said[0] == 0);	// not yet: a new channel holds UI_VOICE_DUAL_PASSES passes first
+	for (unsigned i = 0; i < UI_VOICE_DUAL_PASSES; i++) {
+		ui_voice_tick();
+	}
 	CHECK(said[0] != 0);
+	said[0] = 0;
+	for (unsigned i = 0; i < 10; i++) {
+		ui_voice_tick();
+	}
+	CHECK(said[0] == 0);	// once
 	run("dualkey wait:200");
 
 	// Quick settings: drawn as tiles, read as a list of them with each tile's key

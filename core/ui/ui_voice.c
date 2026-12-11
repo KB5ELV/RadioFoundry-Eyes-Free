@@ -288,6 +288,8 @@ static struct {
 	bool valid;
 	uint32_t id;
 	uint16_t zone;
+	uint32_t cand;		// dual watch: a new channel seen, not yet held (UI_VOICE_DUAL_PASSES)
+	uint8_t held;
 } chan;
 
 
@@ -310,14 +312,37 @@ void ui_voice_tick(void)
 		toast_say();
 		return;
 	}
+#if CONFIG_DUAL_WATCH
+	if (ui_dual_view_off_sel()) {
+		// Dual watch, the receiver on its way between the channels: not the operator's channel (Verbose read every
+		// hop, and a key could hardly get a word in)
+		follow_value();
+		toast_say();
+		return;
+	}
+#endif
 	uint32_t id = home_id(v);
 	bool zone = chan.valid && v->zone_index != chan.zone;
 	bool changed = chan.valid && (id != chan.id || zone);
+	if (changed && v->scan == SCAN_DUAL) {
+		// Dual watch: a new channel counts once it holds for UI_VOICE_DUAL_PASSES passes. What the receiver's
+		// hopping shows for a pass or two is not the operator's channel; a key or the knob's new one holds
+		if (id != chan.cand) {
+			chan.cand = id;
+			chan.held = 0;
+		}
+		if (++chan.held < UI_VOICE_DUAL_PASSES) {
+			follow_value();
+			toast_say();
+			return;
+		}
+	}
+	chan.held = 0;
 	chan.valid = true;
 	chan.id = id;
 	chan.zone = v->zone_index;
 	// A zone or VFO scan moves through the channels on its own: its stops are an event of their own (section 11, step
-	// 4). Dual watch (SCAN_DUAL) is a scan too, but its view stays on the selected channel, so that one is said
+	// 4). Dual watch (SCAN_DUAL) is a scan too, but its view stays on the selected channel, so a new one is said
 	bool scanning = v->scan != SCAN_OFF && v->scan != SCAN_DUAL;
 	if (changed && !scanning && voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
 		voice_stop();	// a knob turned fast: only the channel it stops on is finished
