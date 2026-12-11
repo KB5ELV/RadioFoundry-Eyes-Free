@@ -17,7 +17,7 @@ REPO = "https://github.com/xunyuw/RadioFoundry"
 MAINTAINER = "BI4AOQ / VR2WZI"
 MAINTAINER_URL = "https://github.com/xunyuw"
 
-VERSION_LATEST = "v26.12.24-bi4aoq"
+VERSION_LATEST = "v26.12.25-bi4aoq"
 
 # One dict per release: version (the tag's version), title (one line), date (ISO, published), notes (the bullets).
 #
@@ -25,6 +25,28 @@ VERSION_LATEST = "v26.12.24-bi4aoq"
 # report, and their pages are gone. Their notes are folded into v26.12, which is the build a radio owner should have;
 # a page that lists versions nobody can download is a page that wastes a reader's time.
 RELEASES = [
+    {
+        "version": "v26.12.25-bi4aoq",
+        "title": "YSF 房间页可以保存房间，下次一键再进",
+        "title_en": "The YSF Rooms page keeps a room and joins it again with one OK",
+        "date": "2026-12-11",
+        "notes": [
+            "新：YSF 房间页增加 **Saved room（保存的房间）** 和 **Save room（保存房间）** 两行：在房间里按 "
+            "**Save room** 把房间号写进电台频率，之后按 **Saved room** 一键加入，不用再输号码",
+            "电台频率编辑器的 Fusion 设置（Radio 标签）新增 **Saved room** 字段，电脑上也能填",
+            "房间号存在电台频率的 Fusion 记录里；旧记录读出为未保存，写入时自动加长，不影响呼号和电台 ID",
+            "固件代码有变化，10 个镜像都需要重刷；DM-1701 和 MD-UV380 仍要重烧字库和拼音表",
+        ],
+        "notes_en": [
+            "New: the YSF Rooms page has **Saved room** and **Save room** rows: OK on **Save room** keeps the room "
+            "the node is in in the codeplug, and OK on **Saved room** joins it again without typing the number",
+            "The Codeplug Editor's Fusion settings on the Radio tab have the same **Saved room** field",
+            "The room lives in the radio-wide Fusion record; a record written before it reads as none, and a write "
+            "extends it without touching the callsign or radio ID",
+            "The firmware changed, so all 10 images need a re-flash; DM-1701 and MD-UV380 still need the glyphs and "
+            "pinyin tables written again",
+        ],
+    },
     {
         "version": "v26.12.24-bi4aoq",
         "title": "整机备份/恢复回到桌面工具，安装后自动迁移原厂电台频率",
