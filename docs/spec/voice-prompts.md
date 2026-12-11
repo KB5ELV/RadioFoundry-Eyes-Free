@@ -365,7 +365,11 @@ loaded. That is a separate decision, not part of this.
 3. The menu hook (5.1): written 2026-12-08 for list screens and Home's channel (`ui_voice_key_done`, after each press
    in the UI task; `tests/host/uiVoiceTest.c`). The level and phonetic settings (8) and the power-on key (8.1):
    written 2026-12-09.
-4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call).
+4. Home and the other drawn screens, then events (channel change, scan hold, battery, caller after a call). Quick
+   settings, the text editor and the digit entry: written 2026-12-10 and 11. Channel changes, a scan's stop on a
+   signal (its channel), a scan that ends by itself (where it ended; a key's start and stop have their toasts), and the
+   battery going low or critical ("battery low, 15 percent"): written 2026-12-11, at Status and above (`events` in
+   `ui_voice_tick`). A call's caller and the TOT warning still to come.
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 
 ## 12. Making room on a full radio: the voice profile

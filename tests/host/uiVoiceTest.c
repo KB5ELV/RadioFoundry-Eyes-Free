@@ -325,6 +325,52 @@ int main(void)
 	CHECK(said[0] == 0);
 	run("back back back");
 
+	// Events. The simulator's view is the UI's (sim/ui_sim.c), written here as the radio core would
+	radio_view_t *ev = (radio_view_t *)sim_view();
+	run("back back back");
+	ui_voice_tick();
+
+	// The battery going low, then critical: said once each, with the percent
+	said[0] = 0;
+	ev->battery = RADIO_BATT_LOW;
+	ev->battery_pct = 15;
+	ui_voice_tick();
+	CHECK(strcmp(said, "battery low|15 percent") == 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->battery = RADIO_BATT_CRITICAL;
+	ev->battery_pct = 4;
+	ui_voice_tick();
+	CHECK(strcmp(said, "battery critical|4 percent") == 0);
+	said[0] = 0;
+	ev->battery = RADIO_BATT_OK;	// charged: nothing, and low again is said again
+	ev->battery_pct = 84;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+
+	// A scan stopping on a signal says where; moving on doesn't; ending by itself says where it ended
+	ev->scan = SCAN_ZONE;
+	ev->scan_phase = SCAN_PH_LISTEN;
+	ui_voice_tick();
+	said[0] = 0;
+	ev->scan_phase = SCAN_PH_HOLD;
+	ui_voice_tick();
+	CHECK(said[0] != 0 && strstr(said, "|") != NULL);	// "3|Valley"
+	said[0] = 0;
+	ev->scan_phase = SCAN_PH_RESUME;
+	ui_voice_tick();
+	ev->scan_phase = SCAN_PH_LISTEN;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->scan = SCAN_OFF;
+	ui_voice_tick();
+	CHECK(said[0] != 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->scan_phase = SCAN_PH_LISTEN;
+
 	// A scan moving through the channels is not said channel by channel
 	run("scankey");
 	const radio_view_t *rv = sim_view();

@@ -174,3 +174,7 @@ numbers
 pinyin
 deleted
 empty
+
+# Events (core/ui/ui_voice.c)
+battery low
+battery critical

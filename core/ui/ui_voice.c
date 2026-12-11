@@ -199,6 +199,7 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 
 static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
 static void follow_value(void);
+static void events(const radio_view_t *v);
 
 // What was last said about the screen: compared after the next key
 static struct {
@@ -312,6 +313,7 @@ void ui_voice_tick(void)
 		toast_say();
 		return;
 	}
+	events(v);
 #if CONFIG_DUAL_WATCH
 	if (ui_dual_view_off_sel()) {
 		// Dual watch, the receiver on its way between the channels: not the operator's channel (Verbose read every
@@ -350,6 +352,52 @@ void ui_voice_tick(void)
 	}
 	follow_value();
 	toast_say();
+}
+
+// --- events (section 11, step 4) ---
+
+static struct {
+	bool valid;
+	uint8_t scan, phase, battery;
+} ev;
+
+// A scan stopping on a signal or ending by itself, and the battery going low or critical: said at Status and above,
+// cutting into whatever was said. A scan started or stopped by a key has its toast ("Scanning this zone", "Scan
+// stopped"); one that ends on its own (resume Stop, the first signal) says where it is
+static void events(const radio_view_t *v)
+{
+	bool was = ev.valid;
+	uint8_t scan = v->scan, phase = v->scan_phase, battery = v->battery;
+	bool zone_vfo = scan == SCAN_ZONE || scan == SCAN_VFO;
+	bool held = was && zone_vfo && ev.scan == scan && phase == SCAN_PH_HOLD && ev.phase != SCAN_PH_HOLD;
+	bool ended = was && scan == SCAN_OFF && (ev.scan == SCAN_ZONE || ev.scan == SCAN_VFO) &&
+		     ui_st.toast_seq == toast_seen;	// no toast: not a key's stop
+	bool batt = was && battery > ev.battery;
+	ev.valid = true;
+	ev.scan = scan;
+	ev.phase = phase;
+	ev.battery = battery;
+	if (!voice_ready() || level() < SETTINGS_VOICE_STATUS) {
+		return;
+	}
+	if (held || ended) {
+		voice_stop();
+		say_home(v, false);	// where the scan stopped
+		chan.id = home_id(v);	// said: not again as a channel change
+		chan.zone = v->zone_index;
+	}
+	if (batt) {
+		voice_stop();
+		(void)voice_say(battery >= RADIO_BATT_CRITICAL ? "battery critical" : "battery low");
+		if (v->battery_pct != 0) {
+			char buf[12];	// "20 percent"
+			sbuf_t b;
+			sb_init(&b, buf, sizeof buf);
+			sb_u32(&b, v->battery_pct, 1);
+			sb_str(&b, " percent");
+			(void)voice_say(buf);
+		}
+	}
 }
 
 bool ui_voice_keys_live(void)
