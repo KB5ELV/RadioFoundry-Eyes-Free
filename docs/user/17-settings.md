@@ -52,7 +52,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 
 #### Voice prompts
 
-The level can be set without the screen: hold **#** while switching the radio on. After about a second the radio
+The whole story is in [Voice prompts](17b-voice-prompts.md). The level can be set without the screen: hold **#** while switching the radio on. After about a second the radio
 says "Voice prompts, menus", then every 2 seconds the next level: verbose, status, off, and round again. Let go when
 you hear the one you want: the radio says "saved" and starts. PTT while holding cancels. Without a voice pack the
 levels are beeps: one for Menus, two for Verbose, three for Status, an error tone for Off. A settings reset keeps the

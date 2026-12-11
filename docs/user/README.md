@@ -39,6 +39,7 @@ the command line tools as alternatives.
 14b. [Fusion (C4FM) and Wires-X rooms](14b-fusion.md): the Fusion channel, the YSF Rooms page, DG-ID
 15. [USB network mode](15-usb-network.md): IP over DMR, the status page, rig control, KISS, TFTP, SNMP, control station
 16. [Battery and power](16-battery-and-power.md)
+17b. [Voice prompts](17b-voice-prompts.md): installing a voice pack, the levels and the # key at power-on, what is said
 18. [Satellite tracking](18-satellite.md): install selected TLE records on a PC, then track from the radio
 
 ### Reference

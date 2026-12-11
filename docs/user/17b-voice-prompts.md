@@ -1,0 +1,124 @@
+<!-- SPDX-License-Identifier: MIT -->
+
+# Voice prompts
+
+The radio can speak: the menus as you move through them, the channel as it changes, the status on demand, and short
+confirmations. It plays recordings from a **voice pack** installed in the radio's data flash, made on a computer with a
+speech synthesizer. Nothing is synthesized on the radio. The design is in
+[docs/spec/voice-prompts.md](../spec/voice-prompts.md).
+
+> **Not every radio has this.** It needs a build with voice prompts and room in the data flash for the pack. The
+> radio reference says which of your radios does, which key speaks the status, and anything particular to the radio
+> ([Radio reference](23-radios.md)).
+
+## Getting started
+
+1. Install a firmware built with voice prompts.
+2. Make a voice pack on a computer ([Making a pack](#making-a-pack)) and write it to the radio:
+
+   ```
+   rfoundry voice write voice-en.rfvp --board <your radio>
+   ```
+
+   The radio restarts when the write is done.
+3. Voice prompts start **Off**. Hold **#** while switching the radio on. After about a second the radio says "Voice
+   prompts, menus". Let go: it says "saved" and starts talking.
+
+## Levels
+
+| Level | What is said |
+|---|---|
+| Off | Nothing, the status key included |
+| Status | The status key, the channel when it changes, a scan's stops, battery warnings and confirmations |
+| Menus | Status, and every move in the menus: each screen's title, the focused row and its value |
+| Verbose | Menus, and each row's place in its list ("3 of 12") |
+
+Set the level in **Settings > Sound > Voice prompts**, or without the screen at power-on:
+
+1. Hold **#** while switching the radio on.
+2. The radio says "Voice prompts, menus", then every 2 seconds the next level: verbose, status, off, and round again.
+3. Let go when you hear the one you want. The radio says "saved".
+
+PTT while holding cancels and stores nothing. Without a voice pack the levels are beeps: one for Menus, two for
+Verbose, three for Status, an error tone for Off. A settings reset keeps the level.
+
+**Phonetic spelling** (**Settings > Sound**, under Voice prompts) says letters as "alpha, bravo" instead of "a, b":
+callsigns, single letters and names the pack has no recording for.
+
+## What is said
+
+Any key stops what is being said and the radio answers the new key, so you never wait for it to finish. With voice
+prompts on, a key works with the screen dark too: the first press isn't spent only on waking the display.
+
+| Where | What you hear |
+|---|---|
+| A menu or list | On opening: the title, then the focused row ("Display, Brightness, 100%"). Up / Down: the row, its label then its value. A change: the new value. A dimmed row adds "unavailable"; an empty list says so |
+| Home | "home" when you come back to it. A new channel, from a key or the channel knob: its place in the zone and its name ("3, Valley"); a new zone first says "zone" and its name. The VFO: "VFO" and the frequency |
+| Quick settings (**\***) | "Quick", then the focused tile with its key's digit, name and value ("5, Power, High"). A tile you change says the new value, or the tile's confirmation ("C4FM for now") |
+| Typing a name or message | On opening: the mode and the text so far. Each key: the character it typed, or the next one in its place as you press the key again. Back: "deleted" and the character. **#**: the new mode ("numbers") |
+| Typing a frequency | Each digit, and "deleted" for Back. OK: the new frequency |
+| Confirmations | The short messages the screen shows ("Saved to channel", "Save busy: try again"), after what the key said |
+| Scan | Starting and stopping with the key: its confirmation. Stopping on a signal: the channel. Ending by itself: where it ended |
+| Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
+| Battery | "battery low" and "battery critical", with the percent, once each |
+| The status key | The zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan and battery |
+
+Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the
+number then the letters ("+7.6M": "plus seven point six M"), and callsigns letter by letter.
+
+## Received audio
+
+A prompt plays over a call: the received audio is turned down 12 dB while it speaks and comes back after. PTT
+silences a prompt at once.
+
+## Making a pack
+
+`tools/voicepack.py` makes the pack from the radio's own texts and a word list, with a speech synthesizer on the
+computer, and puts every recording through the radio's voice codec, so what you hear when auditioning is what the radio
+plays. Rebuild the pack after updating the firmware when the release notes say the pack gains words: a pack built
+before spells a new word out letter by letter.
+
+| Synthesizer | How | Sound |
+|---|---|---|
+| Kokoro (the default) | `python3 tools/voicepack.py build --voice bf_emma`; Python with `kokoro` installed | Natural |
+| RHVoice | `--engine rhvoice --voice slt` (or `alan`); RHVoice's `RHVoice-test` on the computer ([below](#rhvoice-in-a-linux-container)) | Plainer and crisp, made for screen readers |
+| eSpeak NG | `--engine espeak`; `espeak-ng` on the computer | Robotic, small |
+
+`audition` makes sample phrases for each voice of a synthesizer to choose by ear:
+
+```
+python3 tools/voicepack.py audition
+python3 tools/voicepack.py audition --engine rhvoice
+```
+
+`check voice-en.rfvp --say "Battery low"` plays a phrase as the radio would, and `check voice-en.rfvp --all` writes the
+whole pack out as audio files to listen through.
+
+A voice has a license of its own, and a pack made with it carries it. A pack for yourself is fine with any of these;
+read the voice's license before sharing one ([docs/spec/voice-prompts.md](../spec/voice-prompts.md), section 7.1).
+
+### RHVoice in a Linux container
+
+RHVoice's English voices come ready-made for Linux. On a Mac (or anywhere without them), run them in a Debian
+container with Docker, from the RadioFoundry folder:
+
+```
+docker run --rm -it -v "$PWD":/w -w /w debian:trixie bash
+sed -i 's/Components: main/Components: main non-free/' /etc/apt/sources.list.d/debian.sources
+apt update
+apt install -y rhvoice rhvoice-english python3 python3-numpy gcc
+python3 tools/voicepack.py build --engine rhvoice --voice slt
+exit
+```
+
+The pack, `voice-en.rfvp`, is in the RadioFoundry folder; write it to the radio from the computer as above. A new
+container starts empty, so the `apt` lines are needed each time.
+
+## When it doesn't speak
+
+| What happens | Why, and what to do |
+|---|---|
+| Only beeps | No pack, or the pack is damaged: write it again. At power-on the **#** levels are beeps too |
+| Silent, keys beep | The level is Off: hold **#** at power-on |
+| A word is spelled out | The pack is older than the firmware: rebuild it |
+| The computer can't find the radio after you listened | Some radios mute the speaker while the programming cable is in; the radio reference says which. Switch the radio off before taking the cable out or putting it back |
