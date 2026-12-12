@@ -1,0 +1,1389 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# DRAFT: Polish spoken for a screen in English, machine-drafted. A native speaker must check every line before a
+# pack built from it goes on a radio. Build: tools/voicepack.py build --lang pl --engine rhvoice --voice <voice>
+# --translate tools/voice/translate/pl.tsv (docs/dev/voice-languages.md)
+# Each line: the English text the radio shows (the pack's key), a tab, the Polish the voice says.
+Couldn't save satellite TLE	Nie można zapisać danych satelitarnych te el e
+PC Loader Connected	Połączono z programatorem pe ce
+Power-cycle to exit	Wyłącz i włącz radio, aby wyjść
+CI build	Kompilacja ce i
+Build service	Serwis kompilacji
+Pull request	Pul rekłest
+Local build	Kompilacja lokalna
+Fork	Fork
+Unknown	Nieznane
+MCU:	Mikrokontroler
+Flash:	Pamięć flesz
+Display:	Wyświetlacz
+DMR chip:	Układ de em er
+RF chip:	Układ radiowy
+Hardware:	Sprzęt
+not set	nie ustawiono
+Off	Wyłączone
+ago	temu
+North	Północ
+Northeast	Północny wschód
+East	Wschód
+Southeast	Południowy wschód
+South	Południe
+Southwest	Południowy zachód
+West	Zachód
+Northwest	Północny zachód
+OK Menu  * Quick	OK menu, gwiazdka szybkie ustawienia
+OK Menu  Hold OK Quick	OK menu, przytrzymaj OK szybkie ustawienia
+Not saved	Nie zapisano
+All call	Wywołanie wszystkich
+For now only: save it in qdmr	Tylko tymczasowo: zapisz to w ku de em er
+Talk target: not in this build	Cel rozmowy: brak w tej wersji
+Default now:	Teraz domyślnie
+Talking to	Rozmowa z
+No calls heard yet	Nie słyszano jeszcze wywołań
+Message from	Wiadomość od
+Sent to	Wysłano do
+Delivered to	Dostarczono do
+No answer from	Brak odpowiedzi od
+Not delivered: send again	Nie dostarczono: wyślij ponownie
+Call alert from	Alert wywołania od
+PTT replies	Pe te te odpowiada
+Private call from	Wywołanie prywatne od
+answered (	odpowiedział
+Off or out of range: try later	Wyłączone lub poza zasięgiem: spróbuj później
+Hotspot started by host	Hotspot uruchomiony przez komputer
+OK stops it	OK zatrzymuje
+APRS message from	Wiadomość a pe er es od
+Couldn't save: try again	Nie można zapisać: spróbuj ponownie
+answered the alert	odpowiedział na alert
+Couldn't switch off	Nie można wyłączyć
+Turn the knob off	Wyłącz pokrętłem
+⤓ Channel from	Kanał od
+⤓ Zone from	Strefa od
+Not sent to	Nie wysłano do
+Try again on a DMR channel	Spróbuj ponownie na kanale de em er
+Updated	Zaktualizowano
+Imported	Zaimportowano
+trunked: system not set up	trankingowy: system nie jest skonfigurowany
+channel, receive only	kanał, tylko odbiór
+channels, receive only	kanały, tylko odbiór
+Zone not imported	Strefa nie została zaimportowana
+Bands:	Pasma
+Type at least the MHz digits	Wpisz przynajmniej cyfry megaherców
+Not in a band: type more digits	Poza pasmem: wpisz więcej cyfr
+All digits typed: OK or # tunes	Wszystkie cyfry wpisane: OK lub krzyżyk ustawia
+Digital monitor on	Monitor cyfrowy włączony
+Digital monitor off	Monitor cyfrowy wyłączony
+Keys locked: hold * to unlock	Klawisze zablokowane: przytrzymaj gwiazdkę, aby odblokować
+Keys locked: hold Back to unlock	Klawisze zablokowane: przytrzymaj wstecz, aby odblokować
+VFO settings save automatically	Ustawienia wu ef o zapisują się automatycznie
+Stop hotspot to save	Zatrzymaj hotspot, aby zapisać
+Nothing to save	Nic do zapisania
+Pick a saved channel	Wybierz zapisany kanał
+Channel saving unavailable	Zapis kanału niedostępny
+Saved to channel	Zapisano na kanale
+Save busy: try again	Zapis zajęty: spróbuj ponownie
+Home zone:	Strefa domowa
+Zone:	Strefa
+Only one zone	Tylko jedna strefa
+Copied to VFO	Skopiowano do wu ef o
+Already in VFO	Już w wu ef o
+VFO: no DMR in this build	Wu ef o: brak de em er w tej wersji
+VFO: no FM in this build	Wu ef o: brak ef em w tej wersji
+VFO: frequency outside its bands	Wu ef o: częstotliwość poza pasmami
+VFO: not in this build	Wu ef o: brak w tej wersji
+Back to channels	Powrót do kanałów
+Scan: not in this build	Skanowanie: brak w tej wersji
+Scan stopped	Skanowanie zatrzymane
+Scanning the band	Skanowanie pasma
+Scanning this zone	Skanowanie tej strefy
+Not scanning	Brak skanowania
+Skipped until the scan stops	Pominięty do końca skanowania
+Nothing to skip yet	Na razie nic do pominięcia
+Default:	Domyślnie
+Speed dial	Szybkie wybieranie
+is empty: set it in qdmr	jest puste: ustaw to w ku de em er
+Call stopped	Wywołanie zatrzymane
+Reply ended	Odpowiedź zakończona
+Back to the channel's UR	Powrót do u er kanału
+Changes undone	Zmiany cofnięte
+Can't transmit there	Nie można tam nadawać
+Color code: not in this build	Kolor kod: brak w tej wersji
+DG-ID: not in this build	De gie aj di: brak w tej wersji
+FM only: this is a DMR channel	Tylko ef em: to jest kanał de em er
+FM only: this is a P25 channel	Tylko ef em: to jest kanał pe dwadzieścia pięć
+FM only: this is NXDN	Tylko ef em: to jest en iks de en
+Not in this build	Brak w tej wersji
+Privacy: not in this build	Prywatność: brak w tej wersji
+VFO: one mode in this build	Wu ef o: jeden tryb w tej wersji
+VOX: not on this radio yet	Woks: jeszcze nie w tym radiu
+Bandwidth 25 kHz	Szerokość pasma dwadzieścia pięć kiloherców
+Bandwidth 12.5 kHz	Szerokość pasma dwanaście i pół kiloherca
+Up/Dn tone  # TX/RX	Góra lub dół ton, krzyżyk nadawanie lub odbiór
+AM only in the air band	Tylko a em w paśmie lotniczym
+FM only in the broadcast band	Tylko ef em w paśmie radiofonicznym
+for now	tymczasowo
+VOX off	Woks wyłączony
+VOX on: speak to transmit	Woks włączony: mów, aby nadawać
+Timeslot 1	Szczelina czasowa jeden
+Timeslot 2	Szczelina czasowa dwa
+Timeslot 1 for now	Szczelina czasowa jeden tymczasowo
+Timeslot 2 for now	Szczelina czasowa dwa tymczasowo
+Privacy on for now	Prywatność włączona tymczasowo
+Privacy off	Prywatność wyłączona
+No privacy key: set one in Settings > Privacy	Brak klucza prywatności: ustaw go w Ustawienia, potem Prywatność
+Power	Moc
+All digits typed: OK sets TX	Wszystkie cyfry wpisane: OK ustawia nadawanie
+Tone for RX and TX	Ton dla odbioru i nadawania
+Tone for TX only	Ton tylko dla nadawania
+Tone for RX only	Ton tylko dla odbioru
+No actions here	Brak działań tutaj
+Emergency acknowledged	Alarm potwierdzony
+Hotspot stopped	Hotspot zatrzymany
+Hotspot on: OK stops it	Hotspot włączony: OK zatrzymuje
+No item with that number	Brak pozycji o tym numerze
+Nothing to save here	Nic tu do zapisania
+Nothing to open	Nic do otwarcia
+Find:	Szukaj
+No match: Back deletes a key	Brak dopasowania: wstecz usuwa znak
+Receive only. Sensitivity not rated	Tylko odbiór. Czułość nie określona
+Emergency: not in this build	Alarm: brak w tej wersji
+Emergency needs a DMR channel and ID	Alarm wymaga kanału de em er i aj di
+EMERGENCY sent: hold again to cancel	Alarm wysłany: przytrzymaj ponownie, aby anulować
+Emergency canceled	Alarm anulowany
+Call back: DMR only	Oddzwonienie: tylko de em er
+PTT is off while locked: hold * to unlock	Pe te te wyłączone podczas blokady: przytrzymaj gwiazdkę, aby odblokować
+PTT is off while locked: hold Back to unlock	Pe te te wyłączone podczas blokady: przytrzymaj wstecz, aby odblokować
+Keys unlocked	Klawisze odblokowane
+Talk target: DMR channels only	Cel rozmowy: tylko kanały de em er
+Talkgroup name first	Najpierw nazwa grupy rozmównej
+Talkgroup number first	Najpierw numer grupy rozmównej
+Volume: use the knob	Głośność: użyj pokrętła
+Voice prompts: not in this build	Komunikaty głosowe: brak w tej wersji
+Not used here	Nieużywane tutaj
+Switching off in 1 min	Wyłączenie za minutę
+Any key keeps it on	Dowolny klawisz utrzymuje włączone
+Battery	Bateria
+: charge soon	wkrótce naładuj
+Back on	Znów włączone
+Poll: no short data	Odpytanie: brak krótkich danych
+That zone was deleted	Ta strefa została usunięta
+APRS TX	Nadawanie a pe er es
+Moved to	Przeniesiono do
+1 min	Jedna minuta
+2 min	Dwie minuty
+5 min	Pięć minut
+10 min	Dziesięć minut
+15 min	Piętnaście minut
+30 min	Trzydzieści minut
+PTT	Pe te te
+Auto	Automatycznie
+None	Brak
+Both	Oba
+Computer	Komputer
+Fixed	Stała
+N America	Ameryka Północna
+Europe	Europa
+Australia	Australia
+New Zealand	Nowa Zelandia
+Japan	Japonia
+China	Chiny
+Custom	Własne
+Set your callsign (the radio name) in qdmr.	Ustaw swój znak wywoławczy, nazwę radia, w ku de em er.
+No APRS frequency: pick a region.	Brak częstotliwości a pe er es: wybierz region.
+Pick a frequency in a ham band this radio sends on.	Wybierz częstotliwość w paśmie amatorskim, na którym to radio nadaje.
+No APRS tones on this radio; DMR positions work.	Brak tonów a pe er es w tym radiu; pozycje de em er działają.
+APRS: not in this build	A pe er es: brak w tej wersji
+No callsign	Brak znaku wywoławczego
+on	włączone
+(sending)	wysyłanie
+No position	Brak pozycji
+Next in	Następne za
+Sent	Wysłano
+Send position now	Wyślij pozycję teraz
+Send mode	Tryb wysyłania
+Frequency	Częstotliwość
+Path	Ścieżka
+Interval	Interwał
+Position after PTT	Pozycja po pe te te
+SmartBeaconing	Smart bikoning
+Send via	Wysyłaj przez
+KISS on USB	Kis przez u es be
+Stations heard	Słyszane stacje
+Mute APRS audio	Wycisz dźwięk a pe er es
+NMEA on USB	En em e a przez u es be
+As channel	Jak kanał
+Sending position	Wysyłanie pozycji
+Set your callsign first	Najpierw ustaw znak wywoławczy
+Can't send now	Nie można teraz wysłać
+Beacons off	Beacony wyłączone
+This radio can't receive APRS	To radio nie może odbierać a pe er es
+0-9 pick  Back	Zero do dziewięć wybiera, wstecz
+Heard	Słyszane
+# newest  Back	Krzyżyk najnowsze, wstecz
+Nothing heard yet	Jeszcze nic nie słyszano
+Message	Wiadomość
+No longer in list	Już nie na liście
+Distance	Odległość
+Direct	Bezpośrednio
+Via digipeater	Przez digipiter
+Position age	Wiek pozycji
+Speed	Prędkość
+Course	Kurs
+Symbol	Symbol
+Packets	Pakiety
+OK choose  Back	OK wybiera, wstecz
+Send to	Wyślij do
+Call CQ	Wywołaj ce ku
+Call last caller	Wywołaj ostatniego rozmówcę
+Echo test	Test echa
+Link reflector	Połącz reflektor
+Unlink	Rozłącz
+Gateway info	Informacje o bramce
+My call	Mój znak
+Suffix	Sufiks
+Reflector and module: REF030C	Reflektor i moduł: er e ef zero trzy zero ce
+Link: press PTT once	Połączenie: naciśnij pe te te raz
+Saved	Zapisano
+D-STAR channels only	Tylko kanały di star
+Calling CQ	Wywołanie ce ku
+No caller heard yet	Nie słyszano jeszcze rozmówcy
+Calling the last caller	Wywołanie ostatniego rozmówcy
+Echo: talk, then listen	Echo: mów, potem słuchaj
+Unlink: press PTT once	Rozłączenie: naciśnij pe te te raz
+Info: press PTT once	Informacje: naciśnij pe te te raz
+D-STAR: not in this build	Di star: brak w tej wersji
+Not a D-STAR channel	To nie jest kanał di star
+Air Band AM	Pasmo lotnicze a em
+No tone	Bez tonu
+Can't watch that channel: pick another	Nie można monitorować tego kanału: wybierz inny
+B is the channel you are on: pick another	Be to kanał, na którym jesteś: wybierz inny
+Dual watch on	Podwójny nasłuch włączony
+Dual watch off: on B	Podwójny nasłuch wyłączony: na be
+Dual watch off: on A	Podwójny nasłuch wyłączony: na a
+Press Back again to stop dual watch	Naciśnij wstecz ponownie, aby zatrzymać podwójny nasłuch
+Talking on B	Rozmowa na be
+Talking on A	Rozmowa na a
+Talk back on B	Odpowiedź na be
+Talk back on A	Odpowiedź na a
+That is A: pick another	To jest a: wybierz inny
+That is B: pick another	To jest be: wybierz inny
+Only one channel in this zone	Tylko jeden kanał w tej strefie
+No other channel here: A has it	Brak innego kanału: a go ma
+No other channel here: B has it	Brak innego kanału: be go ma
+Turn on dual watch first	Najpierw włącz podwójny nasłuch
+B zone:	Strefa be
+A zone:	Strefa a
+No other zone	Brak innej strefy
+No other channel to watch	Brak innego kanału do nasłuchu
+DMR call	Wywołanie de em er
+P25 call	Wywołanie pe dwadzieścia pięć
+NXDN call	Wywołanie en iks de en
+AM signal	Sygnał a em
+FM signal	Sygnał ef em
+to you	do ciebie
+Dual watch off: on	Podwójny nasłuch wyłączony: na
+Dual watch off: scanning	Podwójny nasłuch wyłączony: skanowanie
+B: VFO	Be: wu ef o
+A: VFO	A: wu ef o
+Talk on B	Mów na be
+Talk on A	Mów na a
+Change A	Zmień a
+Change B	Zmień be
+Caller	Rozmówca
+Stop, stay on B	Zatrzymaj, zostań na be
+Stop, stay on A	Zatrzymaj, zostań na a
+Dual Watch	Podwójny nasłuch
+1-5 pick  Back	Jeden do pięć wybiera, wstecz
+Watch on	Nasłuch na
+OK watch  0-9 find  Back	OK nasłuch, zero do dziewięć szuka, wstecz
+Zone for	Strefa dla
+OK pick  Back	OK wybiera, wstecz
+Contacts	Kontakty
+Messages	Wiadomości
+Recent	Ostatnie
+Channels	Kanały
+Tools	Narzędzia
+Settings	Ustawienia
+Roaming	Roaming
+Ch	Kanał
+Channel	Kanał
+Contact	Kontakt
+Talk to TG	Rozmawiaj z grupą
+Private call	Wywołanie prywatne
+Tune VFO to	Ustaw wu ef o na
+Create contact	Utwórz kontakt
+Phone call	Połączenie telefoniczne
+Menu	Menu
+No actions for this result	Brak działań dla tego wyniku
+PTT talk  OK open  # more	Pe te te mów, OK otwiera, krzyżyk więcej
+Status	Status
+Sky	Niebo
+Signal	Sygnał
+Grid	Lokator
+good	dobry
+fair	średni
+poor	słaby
+3D Fix	Pozycja trzy de
+2D Fix	Pozycja dwa de
+Fix	Pozycja
+Searching	Wyszukiwanie
+No signal	Brak sygnału
+used,	używane
+seen	widoczne
+Sats	Satelity
+Lat	Szerokość geograficzna
+Lon	Długość geograficzna
+Alt	Wysokość
+No positions yet	Jeszcze brak pozycji
+No satellites yet	Jeszcze brak satelitów
+of	z
+in the fix	w pozycji
+No fix yet	Jeszcze brak pozycji
+No GPS, or it is off	Brak gie pe es lub jest wyłączony
+Settings > Location	Ustawienia, potem Lokalizacja
+Up Down page  Back	Góra dół strona, wstecz
+Last caller	Ostatni rozmówca
+Zones	Strefy
+new	nowy
+Scanning	Skanowanie
+Channels: not in this build	Kanały: brak w tej wersji
+1-7 open  Back	Jeden do siedem otwiera, wstecz
+Talk to	Rozmawiaj z
+Radio check	Sprawdzenie radia
+Call alert	Alert wywołania
+Position	Pozycja
+In contacts	W kontaktach
+Save as contact	Zapisz jako kontakt
+Speak status	Odczytaj status
+Save to channel	Zapisz na kanale
+Make channel default	Ustaw kanał jako domyślny
+Poll short data	Odpytaj krótkie dane
+Messages: not in this build	Wiadomości: brak w tej wersji
+Checking	Sprawdzanie
+Radio check: not in this build	Sprawdzenie radia: brak w tej wersji
+Call alert to	Alert wywołania do
+Call alert: not in this build	Alert wywołania: brak w tej wersji
+Position requests: not in this build	Żądania pozycji: brak w tej wersji
+Already in your contacts	Już jest w kontaktach
+Add contacts in qdmr	Dodaj kontakty w ku de em er
+Polling	Odpytywanie
+1-9 pick  PTT talk  Back	Jeden do dziewięć wybiera, pe te te mów, wstecz
+OK	OK
+On my way	Jestem w drodze
+Call me	Zadzwoń do mnie
+Can't talk now	Nie mogę teraz rozmawiać
+To callsign	Do znaku wywoławczego
+Enter	Wpisz
+Write...	Napisz
+Request acknowledgment	Poproś o potwierdzenie
+Include position	Dołącz pozycję
+Couldn't send: try again	Nie można wysłać: spróbuj ponownie
+Sending to	Wysyłanie do
+Callsign	Znak wywoławczy
+To	Do
+OK send  Back	OK wysyła, wstecz
+(no name)	bez nazwy
+New contact	Nowy kontakt
+0-9 find  OK talk  # more	Zero do dziewięć szuka, OK mów, krzyżyk więcej
+No contact matches	Brak pasującego kontaktu
+No contacts: add them in qdmr	Brak kontaktów: dodaj je w ku de em er
+Back	Wstecz
+Contacts: not in this build	Kontakty: brak w tej wersji
+New APRS message	Nowa wiadomość a pe er es
+OK open  # reply  Back	OK otwiera, krzyżyk odpowiada, wstecz
+No messages yet	Jeszcze brak wiadomości
+Full message	Cała wiadomość
+Reply "OK"	Odpowiedz OK
+Reply "On my way"	Odpowiedz jestem w drodze
+Call	Wywołaj
+Delete	Usuń
+Message deleted	Wiadomość usunięta
+Couldn't delete: try again	Nie można usunąć: spróbuj ponownie
+From	Od
+OK choose  # more  Back	OK wybiera, krzyżyk więcej, wstecz
+Private	Prywatne
+PTT talk  # more  Back	Pe te te mów, krzyżyk więcej, wstecz
+Create New Zone	Utwórz nową strefę
+Here,	Tutaj,
+Here	Tutaj
+VFO: type a frequency	Wu ef o: wpisz częstotliwość
+The VFO has no channel list	Wu ef o nie ma listy kanałów
+OK go  # channels  0-9 find	OK przejdź, krzyżyk kanały, zero do dziewięć szuka
+No zones	Brak stref
+System not set up	System nie jest skonfigurowany
+Couldn't save now: try again	Nie można teraz zapisać: spróbuj ponownie
+Add channel	Dodaj kanał
+Zone options	Opcje strefy
+⤒ Share zone to...	Udostępnij strefę
+⤒ Share channel to...	Udostępnij kanał
+Zone sharing: not in this build	Udostępnianie stref: brak w tej wersji
+Saving the zone: try again	Zapisywanie strefy: spróbuj ponownie
+Private ID	Prywatne aj di
+Go to a DMR channel to send	Przejdź na kanał de em er, aby wysłać
+Can't send now: try again	Nie można teraz wysłać: spróbuj ponownie
+via	przez
+Sending	Wysyłanie
+Share To	Udostępnij do
+0-9 find or ID  OK send  Back	Zero do dziewięć szuka lub aj di, OK wysyła, wstecz
+No contacts: type an ID	Brak kontaktów: wpisz aj di
+Import	Importuj
+Preview	Podgląd
+Reject	Odrzuć
+Busy saving: try again	Trwa zapisywanie: spróbuj ponownie
+Importing...	Importowanie
+No channel in this radio's bands	Brak kanału w pasmach tego radia
+Offer rejected	Oferta odrzucona
+, from	, od
+not in band	poza pasmem
+trunked channel unavailable: system not set up	kanał trankingowy niedostępny: system nie jest skonfigurowany
+trunked channels unavailable: system not set up	kanały trankingowe niedostępne: system nie jest skonfigurowany
+Channel Share Received ⤓	Otrzymano udostępniony kanał
+Zone Share Received ⤓	Otrzymano udostępnioną strefę
+No share waiting	Brak oczekujących udostępnień
+Not in band	Poza pasmem
+OK or Back returns	OK lub wstecz wraca
+No zone offer waiting	Brak oczekującej oferty strefy
+Add to Zone	Dodaj do strefy
+OK add  Back	OK dodaje, wstecz
+OK go  # edit  0-9 find	OK przejdź, krzyżyk edytuj, zero do dziewięć szuka
+OK go  # share  0-9 find	OK przejdź, krzyżyk udostępnij, zero do dziewięć szuka
+OK go  0-9 find  Back	OK przejdź, zero do dziewięć szuka, wstecz
+Empty zone	Pusta strefa
+That's the most it can hold	To maksimum, jakie może pomieścić
+Name	Nazwa
+Satellite	Satelita
+1 ABC	Jeden, a be ce
+2 ABC	Dwa, a be ce
+Back delete  # ABC/123/abc  OK keep	Wstecz usuwa, krzyżyk wielkie litery, cyfry lub małe litery, OK zachowuje
+Back delete  # ABC/123/abc  OK send	Wstecz usuwa, krzyżyk wielkie litery, cyfry lub małe litery, OK wysyła
+New from current	Nowy z bieżącego
+Not in any zone: add it to one to use it	Nie jest w żadnej strefie: dodaj go do strefy, aby go używać
+No free channel	Brak wolnego kanału
+OK details  # go  0-9 find	OK szczegóły, krzyżyk przejdź, zero do dziewięć szuka
+No channels	Brak kanałów
+New Channel	Nowy kanał
+Radio's	Radia
+Number	Numer
+Mode	Tryb
+Rate	Szybkość
+RX only	Tylko odbiór
+Bandwidth	Szerokość pasma
+RX CTCSS/DCS	Odbiór ce te ce es es lub de ce es
+TX CTCSS/DCS	Nadawanie ce te ce es es lub de ce es
+Tone burst	Impuls tonowy
+AES key	Klucz a e es
+Color code	Kolor kod
+Timeslot	Szczelina czasowa
+TX contact	Kontakt nadawania
+RX group list	Lista grup odbioru
+Own ID	Własne aj di
+Direct mode	Tryb bezpośredni
+Talk permit beeps	Sygnały zezwolenia na rozmowę
+Talker alias TS1	Alias rozmówcy, szczelina jeden
+Talker alias TS2	Alias rozmówcy, szczelina dwa
+TX time-out	Limit czasu nadawania
+Scan	Skanowanie
+Battery saver	Oszczędzanie baterii
+Tune to this ch	Ustaw ten kanał
+Save	Zapisz
+Save as new channel	Zapisz jako nowy kanał
+Talkaround	Łączność bezpośrednia
+Yes	Tak
+No	Nie
+Skipped	Pomijany
+Scanned	Skanowany
+Give it a name first	Najpierw nadaj nazwę
+RX is outside the radio's bands	Odbiór poza pasmami radia
+TX can't transmit there: set RX only	Nie można tam nadawać: ustaw tylko odbiór
+Receive only band: set FM	Pasmo tylko do odbioru: ustaw ef em
+Pick a TX contact first	Najpierw wybierz kontakt nadawania
+NXDN IDs go up to 65519	Aj di en iks de en sięgają do sześćdziesięciu pięciu tysięcy pięciuset dziewiętnastu
+No changes to save	Brak zmian do zapisania
+Saved as channel	Zapisano jako kanał
+Saved channel	Kanał zapisany
+IDs go up to 16776415	Aj di sięgają do szesnastu milionów siedmiuset siedemdziesięciu sześciu tysięcy czterystu piętnastu
+DCS codes use digits 0-7	Kody de ce es używają cyfr od zera do siedmiu
+F7F is for repeaters	Ef siedem ef jest dla przemienników
+Not changed: 0 to 495, steps of 15	Bez zmian: od zera do czterystu dziewięćdziesięciu pięciu, co piętnaście
+Not a DCS code	To nie jest kod de ce es
+CTCSS goes 60.0 to 260.0	Ce te ce es es od sześćdziesięciu do dwustu sześćdziesięciu
+Save first: hold OK	Najpierw zapisz: przytrzymaj OK
+Air band: receive only	Pasmo lotnicze: tylko odbiór
+Broadcast: receive only	Radiofonia: tylko odbiór
+Tones: not in this build	Tony: brak w tej wersji
+Save as new channel to use another number	Zapisz jako nowy kanał, aby użyć innego numeru
+Zones: change them with qdmr for now	Strefy: na razie zmieniaj je w ku de em er
+Empty channel	Pusty kanał
+OK change  hold OK save  Back	OK zmienia, przytrzymaj OK zapisuje, wstecz
+OK tunes to it  Back	OK ustawia, wstecz
+No, keep editing	Nie, edytuj dalej
+Yes, save	Tak, zapisz
+Yes, discard	Tak, odrzuć
+settings will be removed	ustawienia zostaną usunięte
+Discard this new contact?	Odrzucić ten nowy kontakt?
+Discard the changes to this channel?	Odrzucić zmiany tego kanału?
+Unsaved Changes	Niezapisane zmiany
+Save as DMR?	Zapisać jako de em er?
+Save as FM?	Zapisać jako ef em?
+OK choose  Back keep editing	OK wybiera, wstecz edytuj dalej
+Type	Typ
+Talkgroup	Grupa rozmówna
+Channel's	Kanału
+Type its ID first	Najpierw wpisz aj di
+Private IDs go up to 16776415	Prywatne aj di sięgają do szesnastu milionów siedmiuset siedemdziesięciu sześciu tysięcy czterystu piętnastu
+Talkgroups go up to 16777214	Grupy rozmówne sięgają do szesnastu milionów siedmiuset siedemdziesięciu siedmiu tysięcy dwustu czternastu
+Already a contact:	Już jest kontaktem:
+No room for more contacts	Brak miejsca na więcej kontaktów
+Saved contact	Kontakt zapisany
+IDs go up to 16777214	Aj di sięgają do szesnastu milionów siedmiuset siedemdziesięciu siedmiu tysięcy dwustu czternastu
+Move up	Przesuń w górę
+Move down	Przesuń w dół
+Copy here	Kopiuj tutaj
+Edit channel	Edytuj kanał
+Remove from zone	Usuń ze strefy
+Already first	Już pierwszy
+Already last	Już ostatni
+Zone full	Strefa pełna
+Removed from	Usunięto z
+1-6 pick  Back	Jeden do sześć wybiera, wstecz
+Added to	Dodano do
+OK add  0-9 find  Back	OK dodaje, zero do dziewięć szuka, wstecz
+Every channel is in it	Zawiera wszystkie kanały
+In	W
+Rename	Zmień nazwę
+Copy as new zone	Kopiuj jako nową strefę
+Delete zone	Usuń strefę
+Renamed	Zmieniono nazwę
+Added	Dodano
+No room for another zone	Brak miejsca na kolejną strefę
+Copied as	Skopiowano jako
+Empty zone: nothing to send	Pusta strefa: nic do wysłania
+It holds every channel: it stays	Zawiera wszystkie kanały: zostaje
+1-4 pick  Back	Jeden do cztery wybiera, wstecz
+1-3 pick  Back	Jeden do trzy wybiera, wstecz
+No, keep it	Nie, zachowaj
+Yes, delete	Tak, usuń
+Deleted	Usunięto
+? Channels stay.	? Kanały zostają.
+OK choose  Back cancel	OK wybiera, wstecz anuluje
+OK pick  0-9 find  Back	OK wybiera, zero do dziewięć szuka, wstecz
+None stored	Nic nie zapisano
+Hotspot	Hotspot
+About	O radiu
+Codeplug	Kodplug
+USB Network	Sieć u es be
+Single-Freq Repeater	Przemiennik jednoczęstotliwościowy
+User	Użytkownik
+User (ERDM)	Użytkownik, e er de em
+Repeater	Przemiennik
+Repeater (ERDM style)	Przemiennik, styl e er de em
+No GPS, or it is off (Settings > Location)	Brak gie pe es lub jest wyłączony, Ustawienia, potem Lokalizacja
+No fix yet. Go outside, away from buildings.	Jeszcze brak pozycji. Wyjdź na zewnątrz, z dala od budynków.
+Fix,	Pozycja,
+satellites	satelitów
+Altitude	Wysokość
+Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself.	Uruchom Em Em De Wu Em Host lub Paj Star na komputerze przez u es be: tryb hotspot włączy się sam.
+Hotspot: not in this build	Hotspot: brak w tej wersji
+None: built-in channels	Brak: wbudowane kanały
+Built-in channels	Wbudowane kanały
+Written by the CPS	Zapisane przez ce pe es
+Other firmware's codeplug: ignored	Kodplug innego oprogramowania: pominięty
+Channels: up to	Kanały: do
+USB is a network adapter: IP over DMR. qdmr and the hotspot are off until you switch back.	U es be jest kartą sieciową: aj pi przez de em er. Ku de em er i hotspot są wyłączone, dopóki nie przełączysz z powrotem.
+USB is a serial port: qdmr, hotspot. As a network adapter it carries IP over DMR.	U es be jest portem szeregowym: ku de em er, hotspot. Jako karta sieciowa przenosi aj pi przez de em er.
+USB network: not in this build	Sieć u es be: brak w tej wersji
+The VFO has no SFR role. Pick one below.	Wu ef o nie ma roli przemiennika jednoczęstotliwościowego. Wybierz jedną poniżej.
+Off here: the role needs DMR and one frequency (no split).	Wyłączone tutaj: rola wymaga de em er i jednej częstotliwości, bez przesunięcia.
+This channel has no SFR role. Set Repeater or User in the Codeplug Editor, on a channel with one frequency.	Ten kanał nie ma roli przemiennika jednoczęstotliwościowego. Ustaw przemiennik lub użytkownika w edytorze kodplugu, na kanale z jedną częstotliwością.
+In TS	Wejście szczelina
+, out TS	, wyjście szczelina
+Off: transmit not allowed now	Wyłączone: nadawanie teraz niedozwolone
+Sending its CW ID	Wysyłanie identyfikatora ce wu
+Repeating a call	Retransmisja wywołania
+Hang time	Czas podtrzymania
+Listening	Nasłuch
+User of an ERDM repeater	Użytkownik przemiennika e er de em
+User of a repeater	Użytkownik przemiennika
+Talk on TS	Mów na szczelinie
+, hear TS	, słuchaj na szczelinie
+and TS	i szczelina
+Single-freq repeater: not in this build	Przemiennik jednoczęstotliwościowy: brak w tej wersji
+Role	Rola
+Inbound slot	Szczelina wejściowa
+Switch USB to serial	Przełącz u es be na szeregowy
+Switch USB to network	Przełącz u es be na sieć
+Stop hotspot	Zatrzymaj hotspot
+Pick a role first	Najpierw wybierz rolę
+No USB network on this radio	Brak sieci u es be w tym radiu
+USB is a network adapter now	U es be jest teraz kartą sieciową
+USB is a serial port again	U es be znów jest portem szeregowym
+DMR ID	Aj di de em er
+Radio name	Nazwa radia
+Boot 1	Ekran startowy jeden
+Boot 2	Ekran startowy dwa
+Fusion callsign	Znak wywoławczy fjużyn
+Saved in the codeplug	Zapisano w kodplugu
+Radio:	Radio:
+IDs start at 1	Aj di zaczynają się od jednego
+DMR ID saved	Aj di de em er zapisane
+Typing: not in this build	Pisanie: brak w tej wersji
+My Radio	Moje radio
+0-9 type  OK edit/save  Back	Zero do dziewięć pisze, OK edytuje lub zapisuje, wstecz
+OK edit  Back	OK edytuje, wstecz
+ARS server	Serwer a er es
+IP gateway	Bramka aj pi
+Registering	Rejestracja
+Registered	Zarejestrowano
+Refused	Odmówiono
+No answer	Brak odpowiedzi
+ARS:	A er es:
+Data Services	Usługi danych
+Freq Trim	Dostrojenie częstotliwości
+At	Na
++ to increase frequency	Plus zwiększa częstotliwość
++ to increase freq	Plus zwiększa częstotliwość
+0-9 type  # +/-  OK set	Zero do dziewięć pisze, krzyżyk plus lub minus, OK ustawia
+Up Down  # +/-  OK done	Góra dół, krzyżyk plus lub minus, OK gotowe
+Up to 10.0 ppm	Do dziesięciu pe pe em
+Source:	Źródło:
+Image:	Obraz:
+Firmware:	Oprogramowanie:
+Release:	Wydanie:
+Build:	Kompilacja:
+Date:	Data:
+License:	Licencja:
+Maintainers:	Opiekunowie:
+Maintainer:	Opiekun:
+Contributors:	Współtwórcy:
+Spleen font: BSD-2-Clause	Czcionka Splin: be es de dwie klauzule
+JetBrains Mono font: OFL-1.1	Czcionka Dżet Brejns Mono: o ef el jeden kropka jeden
+Noto Sans CJK SC font: OFL-1.1	Czcionka Noto Sans ce dżej ka es ce: o ef el jeden kropka jeden
+AMBE+2 codec: DVSI (stock)	Kodek ambe plus dwa: de wu es aj, fabryczny
+Synced	Zsynchronizowano
+Per site	Dla każdej lokalizacji
+Roaming works on channels, not the VFO.	Roaming działa na kanałach, nie na wu ef o.
+Off in this zone. On, the radio moves between the zone's repeaters.	Wyłączone w tej strefie. Po włączeniu radio przechodzi między przemiennikami strefy.
+This channel is not a repeater site.	Ten kanał nie jest lokalizacją przemiennika.
+Needs two sites in the zone with the same talkgroup.	Wymaga dwóch lokalizacji w strefie z tą samą grupą rozmówną.
+Searching sites...	Wyszukiwanie lokalizacji
+Site	Lokalizacja
+dBm, weak	de be em, słaby
+Locked to this site	Zablokowano na tej lokalizacji
+Beacons: surveying	Beacony: badanie
+Beacons: learning	Beacony: uczenie
+Roaming: not in this build	Roaming: brak w tej wersji
+Roam in this zone	Roaming w tej strefie
+Roam now	Roaming teraz
+Lock to this site	Zablokuj na tej lokalizacji
+Site survey	Badanie lokalizacji
+Beacon interval	Interwał beaconu
+Beacon length	Długość beaconu
+Wake probe	Próba wybudzenia
+Must match the repeaters	Musi pasować do przemienników
+Wake probe on: transmits on silent sites	Próba wybudzenia włączona: nadaje na cichych lokalizacjach
+Wake probe off: listening only	Próba wybudzenia wyłączona: tylko nasłuch
+Roaming works on channels	Roaming działa na kanałach
+Roaming on for	Roaming włączony dla
+Roaming off	Roaming wyłączony
+Turn roaming on first	Najpierw włącz roaming
+Can't roam on this channel	Brak roamingu na tym kanale
+Already searching	Już wyszukuje
+Locked to	Zablokowano na
+Roaming again	Znów roaming
+1-7 pick  Back	Jeden do siedem wybiera, wstecz
+Ask	Pytaj
+No crash recorded.	Nie zapisano awarii.
+Restarted after a crash. Send the report to	Uruchomiono ponownie po awarii. Wyślij raport do
+Report sent	Raport wysłany
+crashes in a row	awarii z rzędu
+Ran for	Działało przez
+, build	, kompilacja
+Send report	Wyślij raport
+After a crash	Po awarii
+Clear	Wyczyść
+Not now	Nie teraz
+Pick Send to first	Najpierw wybierz wyślij do
+Sending crash report	Wysyłanie raportu o awarii
+Pick Send to as well	Wybierz też wyślij do
+Crash record cleared	Zapis awarii wyczyszczony
+Crash Log	Dziennik awarii
+Crash reports to	Raporty o awariach do
+this contact	tego kontaktu
+0-9 find  OK pick  Back	Zero do dziewięć szuka, OK wybiera, wstecz
+Crash report sent	Raport o awarii wysłany
+Crash report not sent	Raport o awarii nie wysłany
+open  Back	otwiera, wstecz
+Diagnostics	Diagnostyka
+Zones/Chs Received	Otrzymane strefy lub kanały
+YSF Rooms	Pokoje igrek es ef
+Network	Sieć
+Serial	Szeregowy
+YSF Rooms: on a Fusion channel	Pokoje igrek es ef: na kanale fjużyn
+10s/dim	Dziesięć sekund, potem przyciemnienie
+30s/dim	Trzydzieści sekund, potem przyciemnienie
+1m/dim	Minuta, potem przyciemnienie
+2m/dim	Dwie minuty, potem przyciemnienie
+Never	Nigdy
+Dark	Ciemny
+Light	Jasny
+High contrast	Wysoki kontrast
+Night (red)	Nocny, czerwony
+Red	Czerwony
+Orange	Pomarańczowy
+Yellow	Żółty
+Teal	Morski
+Light blue	Jasnoniebieski
+Purple	Fioletowy
+Pink	Różowy
+3 min	Trzy minuty
+Degrees	Stopnie
+Deg min sec	Stopnie, minuty, sekundy
+Nothing	Nic
+Monitor	Monitor
+Talk target	Cel rozmowy
+Power level	Poziom mocy
+Next zone	Następna strefa
+Prev zone	Poprzednia strefa
+Scan skip	Pomiń w skanowaniu
+Monitor toggle	Przełącz monitor
+Key lock	Blokada klawiszy
+Copy to VFO	Kopiuj do wu ef o
+VFO/Channel	Wu ef o lub kanał
+Call back	Oddzwoń
+TG name / number	Nazwa lub numer grupy
+Emergency	Alarm
+Automatic	Automatycznie
+ETSI short	Etsi krótki
+By DMR ID	Według aj di de em er
+First copy	Pierwsza kopia
+Dual-path RX	Odbiór dwutorowy
+Speaker	Głośnik
+On air	W eterze
+Speaker + air	Głośnik i eter
+Menus	Menu
+Verbose	Szczegółowo
+Volume	Głośność
+Key tones	Dźwięki klawiszy
+Tone volume	Głośność tonów
+Talk permit tone	Ton zezwolenia na rozmowę
+Call end tone	Ton końca wywołania
+TOT warning tone	Ton ostrzeżenia limitu nadawania
+Battery tone	Ton baterii
+TX denied tone	Ton odmowy nadawania
+Scan stop tone	Ton zatrzymania skanowania
+Emergency tone	Ton alarmu
+Voice prompts	Komunikaty głosowe
+Phonetic spelling	Literowanie fonetyczne
+Message tone	Ton wiadomości
+Vibrate	Wibracje
+DMR start tone	Ton startu de em er
+DMR end tone	Ton końca de em er
+DMR idle tone	Ton spoczynku de em er
+FM start tone	Ton startu ef em
+FM end tone	Ton końca ef em
+FM idle tone	Ton spoczynku ef em
+Start steps	Kroki startu
+End steps	Kroki końca
+Idle steps	Kroki spoczynku
+Brightness	Jasność
+Backlight Dim/Off	Przyciemnienie lub wyłączenie podświetlenia
+Theme	Motyw
+Highlight color	Kolor wyróżnienia
+Filled status bar	Wypełniony pasek stanu
+Large text	Duży tekst
+Hint row	Wiersz podpowiedzi
+Language	Język
+Reply window	Okno odpowiedzi
+TX timeout	Limit czasu nadawania
+Default squelch	Domyślna blokada szumów
+VFO step	Krok wu ef o
+FM broadcast step	Krok radiofonii ef em
+Mic gain	Wzmocnienie mikrofonu
+Mic AGC	Automatyczne wzmocnienie mikrofonu
+Mic noise reduction	Redukcja szumów mikrofonu
+Monitor new channel	Monitoruj nowy kanał
+Show talker alias	Pokaż alias rozmówcy
+Dual watch talk back	Odpowiedź w podwójnym nasłuchu
+Dual watch delay	Opóźnienie podwójnego nasłuchu
+SFR receive	Odbiór przemiennika jednoczęstotliwościowego
+SFR CW ID	Identyfikator ce wu przemiennika jednoczęstotliwościowego
+Digital monitor now	Monitor cyfrowy teraz
+Key type	Typ klucza
+Key	Klucz
+Auto lock	Automatyczna blokada
+PTT when locked	Pe te te przy blokadzie
+Knob when locked	Pokrętło przy blokadzie
+Position format	Format pozycji
+Send position	Wysyłaj pozycję
+Answer GPS requests	Odpowiadaj na żądania gie pe es
+Position source	Źródło pozycji
+Fixed position	Stała pozycja
+Send in DMR calls	Wysyłaj w wywołaniach de em er
+Save GPS position	Zapisz pozycję gie pe es
+Hotspot allowed	Hotspot dozwolony
+Answer radio checks	Odpowiadaj na sprawdzenia radia
+Answer call alerts	Odpowiadaj na alerty wywołania
+TFTP codeplug write	Zapis kodplugu te ef te pe
+Message format	Format wiadomości
+Accept zone shares	Przyjmuj udostępnione strefy
+USB network at start	Sieć u es be przy starcie
+PC answers data	Komputer odpowiada na dane
+USB address	Adres u es be
+Auto power off	Automatyczne wyłączenie
+Low battery warning	Ostrzeżenie o słabej baterii
+hold	przytrzymaj
+Long press time	Czas długiego naciśnięcia
+Key repeat	Powtarzanie klawisza
+Up/Down on Home	Góra lub dół na ekranie głównym
+DMR ID and name	Aj di de em er i nazwa
+Fusion radio ID	Aj di radia fjużyn
+Factory reset	Przywrócenie ustawień fabrycznych
+RX past bands	Odbiór poza pasmami
+Sound	Dźwięk
+Talk & listen	Mówienie i słuchanie
+Privacy	Prywatność
+Location	Lokalizacja
+Connections	Połączenia
+Power saving	Oszczędzanie energii
+Keys	Klawisze
+Signaling tones	Tony sygnalizacyjne
+Advanced	Zaawansowane
+0-9 open  Back	Zero do dziewięć otwiera, wstecz
+Step	Krok
+Standard sound	Standardowy dźwięk
+Length:	Długość:
+Start Tone	Ton startu
+End Tone	Ton końca
+Idle Tone	Ton spoczynku
+Not changed:	Bez zmian:
+, steps of	, co
+0-9 type  OK next  Back	Zero do dziewięć pisze, OK dalej, wstecz
+Standard	Standardowo
+steps	kroki
+Digital monitor: not in this build	Monitor cyfrowy: brak w tej wersji
+Talk permit tone: not in this build	Ton zezwolenia na rozmowę: brak w tej wersji
+DMR: not in this build	De em er: brak w tej wersji
+This radio has no vibration motor	To radio nie ma silniczka wibracji
+Colors are for color screens	Kolory są dla kolorowych ekranów
+Night theme: red only	Motyw nocny: tylko czerwony
+Mic gain: not in this build	Wzmocnienie mikrofonu: brak w tej wersji
+Mic AGC sets the level	Automatyczne wzmocnienie ustawia poziom
+Noise reduction: not in this build	Redukcja szumów: brak w tej wersji
+Not on this radio	Brak w tym radiu
+Mic AGC: not in this build	Automatyczne wzmocnienie mikrofonu: brak w tej wersji
+Talker alias: not in this build	Alias rozmówcy: brak w tej wersji
+Pick a key type first	Najpierw wybierz typ klucza
+No GPS on this radio	Brak gie pe es w tym radiu
+DMR position: not in this build	Pozycja de em er: brak w tej wersji
+Diagnostics: not in this build	Diagnostyka: brak w tej wersji
+Monitor key holds it, * 5 latches it	Klawisz monitora przytrzymuje, gwiazdka pięć zatrzaskuje
+GPS position saved	Pozycja gie pe es zapisana
+No current GPS fix	Brak bieżącej pozycji gie pe es
+Settings are saved as you change them	Ustawienia zapisują się podczas zmiany
+OK change  Back	OK zmienia, wstecz
+No, keep settings	Nie, zachowaj ustawienia
+Yes, reset	Tak, przywróć
+Factory settings restored	Przywrócono ustawienia fabryczne
+Reset: not in this build	Przywracanie: brak w tej wersji
+Reset all settings to factory defaults? Channels stay. This can't be undone.	Przywrócić wszystkie ustawienia fabryczne? Kanały zostaną. Tego nie można cofnąć.
+Set them with qdmr	Ustaw je w ku de em er
+Current	Bieżące
+Reply	Odpowiedz
+Listen	Słuchaj
+Type a number...	Wpisz numer
+Select contact...	Wybierz kontakt
+PTT once  OK use  Hold OK set	Pe te te raz, OK używa, przytrzymaj OK ustawia
+Skip channel for now	Na razie pomiń kanał
+Stay here	Zostań tutaj
+Always skip	Zawsze pomijaj
+Scan stopped here	Skanowanie zatrzymane tutaj
+Edit scan lists in qdmr	Edytuj listy skanowania w ku de em er
+In use	W użyciu
+Cancel	Anuluj
+Start new	Zacznij nowy
+Use anyway	Użyj mimo to
+New codeplug started	Rozpoczęto nowy kodplug
+Old codeplug kept: edit again	Zachowano stary kodplug: edytuj ponownie
+Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Kodplug innego oprogramowania? Zacznij nowy usuwa kontakty, znak wywoławczy i aj di de em er. Najpierw zrób kopię zapasową.
+Old codeplug	Stary kodplug
+Latitude	Szerokość geograficzna
+Longitude	Długość geograficzna
+Up to 90 N/S, 180 E/W	Do dziewięćdziesięciu północ lub południe, stu osiemdziesięciu wschód lub zachód
+Rooms: waiting for the node	Pokoje: oczekiwanie na węzeł
+Rooms: on a Fusion channel	Pokoje: na kanale fjużyn
+Saved room	Zapisany pokój
+Save room	Zapisz pokój
+Room saved	Pokój zapisany
+Rooms: no saved room	Pokoje: brak zapisanego pokoju
+Rooms: join a room first	Pokoje: najpierw dołącz do pokoju
+Rooms: could not save	Pokoje: nie można zapisać
+Refresh	Odśwież
+Node ID	Aj di węzła
+Node	Węzeł
+Node name	Nazwa węzła
+Room ID	Aj di pokoju
+Room	Pokój
+Connect	Połącz
+Disconnect	Rozłącz
+Room list	Lista pokojów
+Search	Szukaj
+Waiting...	Oczekiwanie
+No room	Brak pokoju
+Type an ID	Wpisz aj di
+rooms	pokojów
+Type text	Wpisz tekst
+Talk to: pick a Fusion channel	Rozmawiaj z: wybierz kanał fjużyn
+Destination set	Cel ustawiony
+Type the room's ID first	Najpierw wpisz aj di pokoju
+No rooms: ask the node for its list	Brak pokojów: poproś węzeł o listę
+TLE is 14+ days old; refresh from site	Te el e ma ponad czternaście dni; odśwież ze strony
+TLE update failed	Aktualizacja te el e nie powiodła się
+TLE update queued	Aktualizacja te el e w kolejce
+Satellite unavailable	Satelita niedostępny
+↑ in	wschodzi za
+↓ in	zachodzi za
+Other satellite	Inny satelita
+Visible	Widoczny
+Below horizon	Pod horyzontem
+Waiting for position/time	Oczekiwanie na pozycję lub czas
+Now	Teraz
+Predicting passes	Przewidywanie przelotów
+No TLEs: load from site	Brak te el e: wczytaj ze strony
+TLE age	Wiek te el e
+GPS/time unavailable	Gie pe es lub czas niedostępny
+No passes in next 24h	Brak przelotów w ciągu dwudziestu czterech godzin
+Next passes	Następne przeloty
+Up Down pick  Back	Góra dół wybiera, wstecz
+Catalog	Katalog
+Tracking	Śledzenie
+Next pass	Następny przelot
+Visible now	Widoczny teraz
+Calculating	Obliczanie
+Beyond forecast	Poza prognozą
+Up Down satellite  OK track  Hold OK arm  # TLE  Back	Góra dół satelita, OK śledzi, przytrzymaj OK uzbraja, krzyżyk te el e, wstecz
+Up Down satellite  OK track  # TLE  Back	Góra dół satelita, OK śledzi, krzyżyk te el e, wstecz
+SO-50 arm requested	Zażądano uzbrojenia es o pięćdziesiąt
+Tracking not stopped	Śledzenie nie zatrzymane
+Tracking stopped	Śledzenie zatrzymane
+IDLE	Spoczynek
+NO TX	Bez nadawania
+DUAL	Podwójny
+ROAM	Roaming
+MON	Monitor
+Link	Połączenie
+next over	następna zmiana
+D-STAR: radio can't	Di star: radio nie może
+No callsign set	Nie ustawiono znaku wywoławczego
+No RAM for voice	Brak pamięci na głos
+No audio stream	Brak strumienia audio
+Receiver refused	Odbiornik odmówił
+TX not calibrated	Nadawanie nieskalibrowane
+VW: not played	Szeroki głos: nie odtworzono
+Data: not played	Dane: nie odtworzono
+Other DG-ID: not played	Inne de gie aj di: nie odtworzono
+No codec: voice off	Brak kodeka: głos wyłączony
+ID	Aj di
+Caller unknown	Nieznany rozmówca
+Fusion	Fjużyn
+Fusion: not on this radio	Fjużyn: brak w tym radiu
+Fusion TX not calibrated	Nadawanie fjużyn nieskalibrowane
+Finding system	Wyszukiwanie systemu
+Blocked system	Zablokowany system
+Wait	Czekaj
+Queued	W kolejce
+Denied	Odmówiono
+Reg. denied	Odmowa rejestracji
+Control channel	Kanał kontrolny
+Following	Śledzenie
+No TX frequency	Brak częstotliwości nadawania
+Any DG-ID	Dowolne de gie aj di
+Broadcast FM	Radiofonia ef em
+Restart to apply	Uruchom ponownie, aby zastosować
+Set:	Ustawiono:
+Turn the radio off and on	Wyłącz i włącz radio
+Settings>Advanced>Hardware	Ustawienia, potem Zaawansowane, potem Sprzęt
+This channel is RX only	Ten kanał jest tylko do odbioru
+TX time-out reached	Osiągnięto limit czasu nadawania
+System stopped TX	System zatrzymał nadawanie
+No TX frequency set	Nie ustawiono częstotliwości nadawania
+AES key or TX disabled	Klucz a e es lub nadawanie wyłączone
+AES: saving, try again	A e es: zapisywanie, spróbuj ponownie
+Mode: not in this build	Tryb: brak w tej wersji
+DMR modem not running	Modem de em er nie działa
+Channel busy	Kanał zajęty
+No repeater answered	Żaden przemiennik nie odpowiedział
+Modem refused to send	Modem odmówił wysłania
+Hotspot mode: PTT off	Tryb hotspot: pe te te wyłączone
+No DMR ID in codeplug	Brak aj di de em er w kodplugu
+Repeater channel: PTT off	Kanał przemiennika: pe te te wyłączone
+Radio refused to send	Radio odmówiło wysłania
+Air bench: PTT off	Test w eterze: pe te te wyłączone
+This mode: receive only	Ten tryb: tylko odbiór
+No control channel	Brak kanału kontrolnego
+Not registered yet	Jeszcze nie zarejestrowano
+System denied the call	System odrzucił wywołanie
+No answer from system	Brak odpowiedzi systemu
+Voice channel unusable	Kanał głosowy nieużywalny
+Blocked system: no TX	Zablokowany system: bez nadawania
+Another system heard	Słychać inny system
+Incompatible system	Niezgodny system
+Registration refused	Rejestracja odrzucona
+Unknown channel	Nieznany kanał
+Not allowed here	Niedozwolone tutaj
+Tune into a band, then PTT	Ustaw się w paśmie, potem pe te te
+Pick another channel	Wybierz inny kanał
+Release PTT to talk again	Puść pe te te, aby mówić ponownie
+Add codec with rfoundry	Dodaj kodek przez er faundry
+Wait for the call to end	Poczekaj na koniec wywołania
+Check CC and range	Sprawdź kolor kod i zasięg
+Release PTT, try again	Puść pe te te, spróbuj ponownie
+OK stop hotspot	OK zatrzymuje hotspot
+Set your DMR ID in qdmr	Ustaw swoje aj di de em er w ku de em er
+Tune out of the band	Wyjdź z pasma
+Pick a user channel to talk	Wybierz kanał użytkownika, aby mówić
+End the bench on the PC	Zakończ test na komputerze
+Check system settings	Sprawdź ustawienia systemu
+Ask to add your ID	Poproś o dodanie twojego aj di
+Set it in the codeplug	Ustaw to w kodplugu
+Set it: # then My call	Ustaw: krzyżyk, potem mój znak
+Phone line	Linia telefoniczna
+Private to you	Prywatnie do ciebie
+Private to	Prywatnie do
+Sending ID	Wysyłanie aj di
+Repeating	Retransmisja
+SFR repeater	Przemiennik jednoczęstotliwościowy
+DMR modem off	Modem de em er wyłączony
+Incoming private call	Przychodzące wywołanie prywatne
+Press PTT to answer	Naciśnij pe te te, aby odpowiedzieć
+Fallback	Tryb awaryjny
+Other system	Inny system
+Reg. refused	Rejestracja odrzucona
+In call	W wywołaniu
+Calling	Wywoływanie
+Ready	Gotowe
+System	System
+Lock	Blokada
+Roam?	Roaming?
+DMon	Monitor cyfrowy
+Priv	Prywatność
+Cannot join	Nie można dołączyć
+Tiny	Bardzo mały
+Small	Mały
+Large	Duży
+Huge	Bardzo duży
+, net	, sieć
+, category A only	, tylko kategoria a
+, category B only	, tylko kategoria be
+TALKING	Mówi
+WAKING RPT	Budzenie przemiennika
+ADMITTED	Przyjęto
+ENDING	Kończenie
+Group	Grupa
+Finishing the call	Kończenie wywołania
+Release PTT to stop	Puść pe te te, aby zatrzymać
+late	późno
+Encrypted: not played	Zaszyfrowane: nie odtworzono
+Other TG: not played	Inna grupa: nie odtworzono
+MON: digital monitor	Monitor: monitor cyfrowy
+PTT replies  Back stop	Pe te te odpowiada, wstecz zatrzymuje
+Receiving	Odbiór
+# D-STAR  PTT replies	Krzyżyk di star, pe te te odpowiada
+Squelch open	Blokada szumów otwarta
+left of	pozostało z
+No time limit	Bez limitu czasu
+Can't transmit	Nie można nadawać
+Transmit waits for it	Nadawanie na to czeka
+APRS:	A pe er es:
+Last activity	Ostatnia aktywność
+No activity yet	Jeszcze brak aktywności
+OK tune  Back delete	OK ustawia, wstecz usuwa
+# skip  Back stop scan	Krzyżyk pomija, wstecz zatrzymuje skanowanie
+# caller  Back end reply	Krzyżyk rozmówca, wstecz kończy odpowiedź
+Digital monitor  Back off	Monitor cyfrowy, wstecz wyłącza
+Back undo  Hold OK save	Wstecz cofa, przytrzymaj OK zapisuje
+Back: VFO's talk target	Wstecz: cel rozmowy wu ef o
+Back: channel's talkgroup	Wstecz: grupa rozmówna kanału
+0-9 freq  * Quick  Up/Dn	Zero do dziewięć częstotliwość, gwiazdka szybkie ustawienia, góra lub dół
+Narrow	Wąskie
+Busy	Zajęty
+SENDING on	WYSYŁA na
+TALKING on	MÓWI na
+Receiving on A and B	Odbiór na a i be
+Receiving on	Odbiór na
+, muted	, wyciszone
+# 1 back to B  Back stop	Krzyżyk jeden wraca na be, wstecz zatrzymuje
+# 1 back to A  Back stop	Krzyżyk jeden wraca na a, wstecz zatrzymuje
+# 1 talk on B  Back stop	Krzyżyk jeden mów na be, wstecz zatrzymuje
+# 1 talk on A  Back stop	Krzyżyk jeden mów na a, wstecz zatrzymuje
+# options  Back stop	Krzyżyk opcje, wstecz zatrzymuje
+# Open	Krzyżyk otwiera
+# Actions	Krzyżyk działania
+Back hide	Wstecz ukrywa
+Up/Dn more  Back	Góra lub dół więcej, wstecz
+OK acknowledge  Back hide	OK potwierdza, wstecz ukrywa
+Vol	Głośność
+DMR	De em er
+APRS RX	Odbiór a pe er es
+No fix: no range	Brak pozycji: brak odległości
+Saved in Stations heard	Zapisano w słyszanych stacjach
+In Stations heard	W słyszanych stacjach
+Muted	Wyciszone
+Up Down change  OK done	Góra dół zmienia, OK gotowe
+STARTING	URUCHAMIANIE
+TX NET	Nadawanie sieć
+RX RF	Odbiór radio
+No frequency yet	Jeszcze brak częstotliwości
+Net	Sieć
+No calls yet	Jeszcze brak wywołań
+Squelch	Blokada szumów
+Tone	Ton
+Width	Szerokość
+Bright	Jasność
+Color	Kolor kod
+Digital monitor	Monitor cyfrowy
+TX freq	Częstotliwość nadawania
+DG-ID	De gie aj di
+Tone TX	Ton nadawania
+Tone RX	Ton odbioru
+Copy	Kopiuj
+All	Wszystkie
+Up/Dn: +/- offset  Type: TX freq	Góra lub dół: plus lub minus przesunięcie. Wpisz: częstotliwość nadawania
+OK sets	OK ustawia
+Quick	Szybkie ustawienia
+1-9 change  Hold OK save	Jeden do dziewięć zmienia, przytrzymaj OK zapisuje
+0 All settings  Hold OK save	Zero wszystkie ustawienia, przytrzymaj OK zapisuje
+This firmware may be for another version of this radio	To oprogramowanie może być dla innej wersji tego radia
+* more  Back	Gwiazdka więcej, wstecz
+Couldn't write the codeplug: not saved	Nie można zapisać kodplugu: nie zapisano
+Couldn't read the channel: not saved	Nie można odczytać kanału: nie zapisano
+Zone full: not saved	Strefa pełna: nie zapisano
+Already in this zone	Już jest w tej strefie
+Already at the end	Już na końcu
+That zone is gone	Tej strefy już nie ma
+That channel is gone	Tego kanału już nie ma
+Couldn't read the channel: for now only	Nie można odczytać kanału: tylko tymczasowo
+Not a stored contact: for now only	Nie jest zapisanym kontaktem: tylko tymczasowo
+Codeplug not written: for now only	Kodplug nie zapisany: tylko tymczasowo
+Reset: the settings couldn't be saved	Przywracanie: nie można zapisać ustawień
+Reset: native area couldn't be erased	Przywracanie: nie można wymazać obszaru natywnego
+Couldn't save the keys: for now only	Nie można zapisać klawiszy: tylko tymczasowo
+That zone is full	Ta strefa jest pełna
+Not enough free channels	Za mało wolnych kanałów
+Not enough free contacts	Za mało wolnych kontaktów
+Not a zone this radio reads	To radio nie czyta tej strefy
+The offer is gone	Oferty już nie ma
+hundred	set
+thousand	tysiąc
+point	przecinek
+minus	minus
+plus	plus
+a	a
+b	be
+c	ce
+d	de
+e	e
+f	ef
+g	gie
+h	ha
+i	i
+j	jot
+k	ka
+l	el
+m	em
+n	en
+o	o
+p	pe
+q	ku
+r	er
+s	es
+t	te
+u	u
+v	fau
+w	wu
+x	iks
+y	igrek
+z	zet
+alfa	alfa
+bravo	brawo
+charlie	czarli
+delta	delta
+echo	eko
+foxtrot	fokstrot
+golf	golf
+hotel	hotel
+india	india
+juliett	dżuliet
+kilo	kilo
+lima	lima
+mike	majk
+november	nowember
+oscar	oskar
+papa	papa
+quebec	kebek
+romeo	romeo
+sierra	siera
+tango	tango
+uniform	juniform
+victor	wiktor
+whiskey	łiski
+x-ray	eks rej
+yankee	janki
+zulu	zulu
+megahertz	megaherców
+kilohertz	kiloherców
+hertz	herców
+watts	watów
+milliwatts	miliwatów
+volts	woltów
+percent	procent
+decibels	decybeli
+seconds	sekund
+minutes	minut
+kilometers	kilometrów
+miles	mil
+vfo	wu ef o
+fm	ef em
+p25	pe dwadzieścia pięć
+nxdn	en iks de en
+ysf	igrek es ef
+c4fm	ce cztery ef em
+d-star	di star
+simplex	simpleks
+offset	przesunięcie
+receive	odbiór
+transmit	nadawanie
+low	niska
+high	wysoka
+unavailable	niedostępne
+home	ekran główny
+star	gwiazdka
+hash	krzyżyk
+slash	ukośnik
+dash	myślnik
+dot	kropka
+space	spacja
+comma	przecinek
+apostrophe	apostrof
+ampersand	ampersand
+open bracket	nawias otwierający
+close bracket	nawias zamykający
+underscore	podkreślnik
+exclamation mark	wykrzyknik
+question mark	znak zapytania
+capitals	wielkie litery
+lower case	małe litery
+numbers	cyfry
+pinyin	pinjin
+empty	pusto
+Voice	Głos
+Ready signal	Sygnał gotowości
+battery low	Słaba bateria
+battery critical	Krytycznie słaba bateria
+0	zero
+1	jeden
+2	dwa
+3	trzy
+4	cztery
+5	pięć
+6	sześć
+7	siedem
+8	osiem
+9	dziewięć
+10	dziesięć
+11	jedenaście
+12	dwanaście
+13	trzynaście
+14	czternaście
+15	piętnaście
+16	szesnaście
+17	siedemnaście
+18	osiemnaście
+19	dziewiętnaście
+20	dwadzieścia
+30	trzydzieści
+40	czterdzieści
+50	pięćdziesiąt
+60	sześćdziesiąt
+70	siedemdziesiąt
+80	osiemdziesiąt
+90	dziewięćdziesiąt
+21	dwadzieścia jeden
+22	dwadzieścia dwa
+23	dwadzieścia trzy
+24	dwadzieścia cztery
+25	dwadzieścia pięć
+26	dwadzieścia sześć
+27	dwadzieścia siedem
+28	dwadzieścia osiem
+29	dwadzieścia dziewięć
+31	trzydzieści jeden
+32	trzydzieści dwa
+33	trzydzieści trzy
+34	trzydzieści cztery
+35	trzydzieści pięć
+36	trzydzieści sześć
+37	trzydzieści siedem
+38	trzydzieści osiem
+39	trzydzieści dziewięć
+41	czterdzieści jeden
+42	czterdzieści dwa
+43	czterdzieści trzy
+44	czterdzieści cztery
+45	czterdzieści pięć
+46	czterdzieści sześć
+47	czterdzieści siedem
+48	czterdzieści osiem
+49	czterdzieści dziewięć
+51	pięćdziesiąt jeden
+52	pięćdziesiąt dwa
+53	pięćdziesiąt trzy
+54	pięćdziesiąt cztery
+55	pięćdziesiąt pięć
+56	pięćdziesiąt sześć
+57	pięćdziesiąt siedem
+58	pięćdziesiąt osiem
+59	pięćdziesiąt dziewięć
+61	sześćdziesiąt jeden
+62	sześćdziesiąt dwa
+63	sześćdziesiąt trzy
+64	sześćdziesiąt cztery
+65	sześćdziesiąt pięć
+66	sześćdziesiąt sześć
+67	sześćdziesiąt siedem
+68	sześćdziesiąt osiem
+69	sześćdziesiąt dziewięć
+71	siedemdziesiąt jeden
+72	siedemdziesiąt dwa
+73	siedemdziesiąt trzy
+74	siedemdziesiąt cztery
+75	siedemdziesiąt pięć
+76	siedemdziesiąt sześć
+77	siedemdziesiąt siedem
+78	siedemdziesiąt osiem
+79	siedemdziesiąt dziewięć
+81	osiemdziesiąt jeden
+82	osiemdziesiąt dwa
+83	osiemdziesiąt trzy
+84	osiemdziesiąt cztery
+85	osiemdziesiąt pięć
+86	osiemdziesiąt sześć
+87	osiemdziesiąt siedem
+88	osiemdziesiąt osiem
+89	osiemdziesiąt dziewięć
+91	dziewięćdziesiąt jeden
+92	dziewięćdziesiąt dwa
+93	dziewięćdziesiąt trzy
+94	dziewięćdziesiąt cztery
+95	dziewięćdziesiąt pięć
+96	dziewięćdziesiąt sześć
+97	dziewięćdziesiąt siedem
+98	dziewięćdziesiąt osiem
+99	dziewięćdziesiąt dziewięć
+100	sto
+200	dwieście
+300	trzysta
+400	czterysta
+500	pięćset
+600	sześćset
+700	siedemset
+800	osiemset
+900	dziewięćset
