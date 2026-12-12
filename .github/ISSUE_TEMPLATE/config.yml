@@ -2,6 +2,9 @@
 # Copyright (c) 2026 The RadioFoundry Authors
 blank_issues_enabled: false
 contact_links:
+  - name: Voice prompts
+    url: https://github.com/KB5ELV/radiofoundry-eyes-free/blob/voice-prompts/docs/user/17b-voice-prompts.md
+    about: Installing a voice pack, the levels, what the radio says, and what to do when it doesn't speak.
   - name: User manual
     url: https://github.com/radiofoundry/radiofoundry/tree/main/docs/user
     about: Installing, first boot, channels, DMR, FM and every setting.

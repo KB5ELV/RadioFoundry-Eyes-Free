@@ -2,6 +2,13 @@
 
 **English** · [简体中文](README.zh.md)
 
+> **This is RadioFoundry Eyes-Free**, a fork of RadioFoundry (by way of
+> [xunyuw/RadioFoundry](https://github.com/xunyuw/RadioFoundry), for its Fusion support) that adds **voice prompts**:
+> the radio speaks its menus, channels, settings and status, for blind and low-vision operators. Read
+> [Voice prompts](docs/user/17b-voice-prompts.md) to install a voice pack and switch them on, and
+> [Voice packs in other languages](docs/dev/voice-languages.md) to make one in yours. Tested on air on the TYT
+> MD-UV380 family. Report a problem with the **Voice prompts** issue form; the rest of this page is RadioFoundry's.
+
 **Free, MIT-licensed multi-mode firmware for affordable digital radios: DMR, P25, NXDN and FM.** One shared core runs the digital voice stacks, the UI, the codeplug and
 the host tools; each radio adds a thin board layer. It brings the features low-cost stock firmware leaves
 out, with a UI designed from first principles. Anyone can use it for anything, commercial products included.

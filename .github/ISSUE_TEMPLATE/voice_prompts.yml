@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+name: Voice prompts
+description: The radio says something wrong, says nothing, or a voice pack won't build or install.
+labels: ["voice"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing the voice prompts ([the manual's page](https://github.com/KB5ELV/radiofoundry-eyes-free/blob/voice-prompts/docs/user/17b-voice-prompts.md)).
+        One problem per issue. Please don't attach the voice pack, audio recordings or a flash dump: issues are public,
+        and a pack carries its voice's license. Describe what you heard instead, in your own words.
+  - type: input
+    id: radio
+    attributes:
+      label: Radio
+      description: Its model as on the label, and the version if it has one (an MD-UV390 Plus 10 W, a GD-77S).
+      placeholder: TYT MD-UV390 Plus 10 W
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware file
+      description: The .bin you flashed, or Settings > Advanced > About's version and commit.
+      placeholder: rfoundry-mduv380-10w-v26.12.24-voice20.bin
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Voice pack
+      description: Its language and voice, how it was built (the voicepack.py command), and the date.
+      placeholder: "English, RHVoice slt, --lead 15 --tail 40, built 2026-12-11"
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Voice level
+      options:
+        - Status
+        - Menus
+        - Verbose
+        - Off
+        - Don't know
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: |
+        Where you were (the screen, or Home), the key you pressed, what you heard, and what you expected to hear.
+        Exact words help: "said 'eden sto' for 100, expected 'sto'".
+    validations:
+      required: true
+  - type: textarea
+    id: view
+    attributes:
+      label: The radio's voice status (optional)
+      description: |
+        Right after it happened, with the radio connected: `python3 tools/rfoundry_debug.py view --section audio`.
+        Switch the radio off before plugging the programming cable in or taking it out.
+      render: text
