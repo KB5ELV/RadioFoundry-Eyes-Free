@@ -621,6 +621,7 @@ def cmd_check(args):
 
 
 def main():
+	global PAD_LEAD, PAD_TAIL	# --lead and --tail set them
 	ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	sub = ap.add_subparsers(dest="cmd", required=True)
 	for name in ("audition", "build"):
@@ -630,6 +631,10 @@ def main():
 		p.add_argument("--tts", help="for --engine cmd: a command that writes the WAV {out}; the text is on stdin")
 		p.add_argument("--voice", help="the engine's voice name")
 		p.add_argument("--speed", type=float, default=1.0, help="Kokoro's speaking rate, 1.0 normal")
+		p.add_argument("--lead", type=int, default=int(PAD_LEAD * 1000),
+			       help="ms of quiet kept before each entry's speech (default %(default)s)")
+		p.add_argument("--tail", type=int, default=int(PAD_TAIL * 1000),
+			       help="ms kept after it (default %(default)s); two entries in a row are tail + lead apart")
 	a = sub.choices["audition"]
 	a.add_argument("--voices", help="comma-separated voices to compare")
 	a.add_argument("--phrases", help="a text file, one phrase a line, instead of the built-in samples")
@@ -650,6 +655,10 @@ def main():
 	c.add_argument("--per", type=int, default=100, help="recordings in each --all file (default 100)")
 	c.add_argument("--words", help="the extra words file the pack was built with, to name those entries in list.txt")
 	args = ap.parse_args()
+	if args.cmd in ("audition", "build"):
+		if not (0 <= args.lead <= 500 and 0 <= args.tail <= 500):
+			sys.exit("--lead and --tail are 0 to 500 ms")
+		PAD_LEAD, PAD_TAIL = args.lead / 1000, args.tail / 1000
 	{"audition": cmd_audition, "build": cmd_build, "check": cmd_check}[args.cmd](args)
 
 

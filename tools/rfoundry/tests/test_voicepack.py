@@ -97,3 +97,22 @@ class EngineTest(unittest.TestCase):
             with open(log) as f:
                 self.assertEqual(f.read(), "alan:Power high")
             self.assertEqual((len(x), rate), (1600, 16000))
+
+
+class TrimTest(unittest.TestCase):
+    """--lead and --tail: the quiet kept before and after an entry's speech"""
+
+    def test_pads(self):
+        import numpy as np
+        rate = voicepack.RATE
+        x = np.zeros(rate)  # 1 s: quiet, 200 ms of tone, quiet
+        t = np.arange(rate // 5)
+        x[rate // 2:rate // 2 + rate // 5] = 0.5 * np.sin(2 * np.pi * 440 * t / rate)
+        old = voicepack.PAD_LEAD, voicepack.PAD_TAIL
+        try:
+            for lead, tail in ((0.080, 0.150), (0.030, 0.060)):
+                voicepack.PAD_LEAD, voicepack.PAD_TAIL = lead, tail
+                y = voicepack.trim_and_level(x)
+                self.assertAlmostEqual(len(y) / rate, 0.2 + lead + tail, delta=0.011)
+        finally:
+            voicepack.PAD_LEAD, voicepack.PAD_TAIL = old
