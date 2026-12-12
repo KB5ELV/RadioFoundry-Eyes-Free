@@ -244,11 +244,15 @@ def collect(lang, words=None):
 			versions = alternates(piece)
 			texts.append((versions, apply_say(versions[0].strip(" :>.…"), rules), versions[0].strip()))
 	base = lang.split("-")[0]
-	for path in [VOICE_DIR / f"vocab.{base}.txt"] + ([Path(words)] if words else []):
+	for path in [VOICE_DIR / f"vocab.{base}.txt"]:
 		if path.exists():
 			texts += [([k], s, k) for k, s in read_vocab(path)]
-		elif path.name.startswith("vocab."):
+		else:
 			print(f"note: no {path.name}: numbers and letters will be missing", file=sys.stderr)
+	# --words first: the first entry for a key wins, and the word list is how a pack speaks a text its own way (a
+	# translation for a language the screen doesn't have, a place name said right)
+	if words:
+		texts = [([k], s, k) for k, s in read_vocab(Path(words))] + texts
 	entries, seen = [], {}
 	for shown, spoken, label in texts:
 		keys = []
@@ -642,7 +646,9 @@ def main():
 	a.add_argument("--out", default="voice-audition")
 	b = sub.choices["build"]
 	b.add_argument("--out", help="the pack file (default voice-<lang>.rfvp)")
-	b.add_argument("--words", help="a file of extra words to carry whole (place names, club names), vocab format")
+	b.add_argument("--words", help="a file of words to carry whole, vocab format (key | spoken): place and club names, "
+		       "or what the radio's English texts say in another language. Its entries win over the menu strings' "
+		       "and the vocabulary's (docs/dev/voice-languages.md)")
 	b.add_argument("--recorded", help="a directory of recorded WAVs that replace synthesized entries")
 	b.add_argument("--audition", help="also write every entry, as the radio plays it, to this directory")
 	b.add_argument("--limit", type=int, help="only the first N entries: a quick trial")

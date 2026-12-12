@@ -103,6 +103,9 @@ one, can do with less: `--lead 30 --tail 60` (in ms) on `build` or `audition`.
 `check voice-en.rfvp --say "Battery low"` plays a phrase as the radio would, and `check voice-en.rfvp --all` writes the
 whole pack out as audio files to listen through.
 
+A pack in another language, with the screen translated or left in English, is in
+[Voice packs in other languages](../dev/voice-languages.md).
+
 A voice has a license of its own, and a pack made with it carries it. A pack for yourself is fine with any of these;
 read the voice's license before sharing one ([docs/spec/voice-prompts.md](../spec/voice-prompts.md), section 7.1).
 

@@ -116,3 +116,20 @@ class TrimTest(unittest.TestCase):
                 self.assertAlmostEqual(len(y) / rate, 0.2 + lead + tail, delta=0.011)
         finally:
             voicepack.PAD_LEAD, voicepack.PAD_TAIL = old
+
+
+class WordsTest(unittest.TestCase):
+    """--words: its entries win over a menu string's with the same key (a translation for a language the screen
+    doesn't have)"""
+
+    def test_words_win(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = os.path.join(d, "words.txt")
+            with open(w, "w", encoding="utf-8") as f:
+                f.write("# Macedonian\nSettings | Поставки\n100 | сто\nSkopje\n")
+            entries = voicepack.collect("en", w)
+            spoken = {k: s for keys, s, _ in entries for k in keys}
+            self.assertEqual(spoken["settings"], "Поставки")
+            self.assertEqual(spoken["100"], "сто")
+            self.assertEqual(spoken["skopje"], "Skopje")
+            self.assertEqual(sum(1 for keys, _, _ in entries if "settings" in keys), 1)
