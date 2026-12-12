@@ -417,6 +417,10 @@ The radio has no USER_3 key, so in a voice build the status readout is side key 
 boards/mduv380/board.c). Side key 1's hold stays the monitor, the radio's only way to open the squelch; dual watch,
 side key 2's hold otherwise, stays in the quick settings and Settings > Keys.
 
+Received FM is muted while a prompt plays, not ducked: the HR_C6000's FM line out plays no I2S PCM, so the prompt
+takes the speaker route alone (owner, 2026-12-11, by ear; [voice-prompts.md](voice-prompts.md) 5.2). Ducking under
+digital voice, which is mixed in PCM, is not yet heard on air.
+
 The programming cable shares the accessory jack with the speaker and mic: with its plug in, the speaker is muted. To
 hear a prompt, take the plug out at the radio. Putting it back with the radio on leaves the host holding the old USB
 device, so neither RadioFoundry nor the bootloader is found until the USB end is plugged in again too (seen 2026-12-08

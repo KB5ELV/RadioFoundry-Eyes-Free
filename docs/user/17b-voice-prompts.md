@@ -72,8 +72,9 @@ number then the letters ("+7.6M": "plus seven point six M"), and callsigns lette
 
 ## Received audio
 
-A prompt plays over a call: the received audio is turned down 12 dB while it speaks and comes back after. PTT
-silences a prompt at once.
+A prompt plays over a call: the received audio is turned down 12 dB while it speaks and comes back after. On some
+radios FM is muted instead while a prompt speaks, as their FM audio doesn't pass through the radio's own mixing; the
+radio reference says which. PTT silences a prompt at once.
 
 ## Making a pack
 
