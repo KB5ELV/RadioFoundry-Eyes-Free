@@ -133,3 +133,50 @@ class WordsTest(unittest.TestCase):
             self.assertEqual(spoken["100"], "сто")
             self.assertEqual(spoken["skopje"], "Skopje")
             self.assertEqual(sum(1 for keys, _, _ in entries if "settings" in keys), 1)
+
+
+class TranslateTest(unittest.TestCase):
+    """--translate: the screen's keys, each spoken from the mapping; a line the screen has no entry for is an entry of
+    its own; a screen text with no line is reported; comment lines are skipped but a radio text starting "#" is kept"""
+
+    def mapping(self, text):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "m.tsv")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return voicepack.read_mapping(path)
+
+    def test_mapping(self):
+        tr = self.mapping("# SPDX-License-Identifier: MIT\n# a comment\n\nSettings\tПоставки\n"
+                          "# newest  Back\tТараба најнови, назад\n100\tсто\n")
+        self.assertEqual(tr, {"Settings": "Поставки", "# newest  Back": "Тараба најнови, назад", "100": "сто"})
+
+    def test_translate(self):
+        screen = [(["settings"], "Settings", "Settings"), (["zone", "a zone"], "Zone", "Zone"),
+                  (["power"], "Power", "Power")]
+        out, missing = voicepack.translate(screen, {"Settings": "Поставки", "Zone": "Зона", "100": "сто"})
+        self.assertEqual(missing, ["Power"])
+        spoken = {k: s for keys, s, _ in out for k in keys}
+        self.assertEqual(spoken, {"settings": "Поставки", "zone": "Зона", "a zone": "Зона", "100": "сто"})
+
+    def test_the_shipped_mappings_cover_the_screen(self):
+        d = os.path.join(ROOT, "tools", "voice", "translate")
+        for name in sorted(os.listdir(d)):
+            if name.endswith(".tsv"):
+                with self.subTest(name):
+                    _, missing = voicepack.translate(voicepack.collect("en"),
+                                                     voicepack.read_mapping(os.path.join(d, name)))
+                    self.assertEqual(missing, [], "add a line for each to " + name)
+
+    def test_letter_a_is_english_only(self):
+        import types
+        seen = []
+        e = voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "hr")
+        orig = voicepack.strip_markup
+        voicepack.strip_markup = lambda t: seen.append(t) or t
+        try:
+            e.say("A: VFO", None)
+            voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "en").say("A: VFO", None)
+        finally:
+            voicepack.strip_markup = orig
+        self.assertEqual(seen, ["A: VFO", "eh: VFO"])

@@ -14,8 +14,8 @@ body:
     id: radio
     attributes:
       label: Radio
-      description: Its model as on the label, and the version if it has one (an MD-UV390 Plus 10 W, a GD-77S).
-      placeholder: TYT MD-UV390 Plus 10 W
+      description: Its maker and model as on the label, and its power or version if it comes in more than one (5 W or 10 W).
+      placeholder: Maker, model, 5 W or 10 W
     validations:
       required: true
   - type: input
@@ -23,7 +23,7 @@ body:
     attributes:
       label: Firmware file
       description: The .bin you flashed, or Settings > Advanced > About's version and commit.
-      placeholder: rfoundry-mduv380-10w-v26.12.24-voice20.bin
+      placeholder: rfoundry-<radio>-<version>.bin
     validations:
       required: true
   - type: input

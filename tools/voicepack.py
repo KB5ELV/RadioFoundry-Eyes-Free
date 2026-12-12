@@ -18,6 +18,10 @@
     tools/voicepack.py check voice-en.rfvp --all    the whole pack as the radio plays it: voice-listen/part01.wav and
                                                     on, 100 recordings each, and list.txt with each one's start time
                                                     and text, to proofread by ear
+    tools/voicepack.py build --lang mk --engine rhvoice --voice kiko --translate tools/voice/translate/mk.tsv
+                                                    a pack spoken in Macedonian for a screen in English: each line
+                                                    of the mapping is the English the screen shows, a tab, the
+                                                    Macedonian the voice says
     tools/voicepack.py build --recorded mine/       a WAV in mine/ named like an entry's key (spaces as _) replaces
                                                     the synthesized one: a recorded voice, one clip at a time
 
@@ -270,6 +274,45 @@ def collect(lang, words=None):
 			entries.append((keys, spoken, label))
 	return entries
 
+def read_mapping(path):
+	"""A translation mapping (tools/voice/translate/): one line an entry, the text as the screen shows it, a tab, the
+	text the voice says. A line starting "#" with no tab is a comment; a line with one is an entry, as some of the
+	radio's own texts start with "#" ("# newest  Back"). Blank lines are skipped."""
+	tr = {}
+	for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+		if not line.strip() or (line.startswith("#") and "\t" not in line):
+			continue
+		if line.count("\t") != 1:
+			sys.exit(f"{path}:{n}: not 'shown<TAB>spoken': {line!r}")
+		shown, spoken = line.split("\t")
+		if not spoken.strip():
+			sys.exit(f"{path}:{n}: {shown!r} has no spoken text")
+		tr[shown] = spoken
+	return tr
+
+
+def translate(entries, tr):
+	"""A pack spoken in another language under the screen's keys (docs/spec/voice-prompts.md 3.1: the radio looks a
+	prompt up by the text it shows): each entry's spoken text from the mapping, and a mapping line the screen has no
+	entry for as an entry of its own, keyed by its text (a whole number the language says its own way, "100" as one
+	word, which the radio looks up before building a number from its parts). Returns (entries, missing labels)."""
+	known = {label for _, _, label in entries}
+	missing = [label for _, _, label in entries if label not in tr]
+	out = [(keys, tr[label], label) for keys, _, label in entries if label in tr]
+	seen = {fnv1a(k): k for keys, _, _ in entries for k in keys}
+	for label, spoken in tr.items():
+		key = normalize(label)
+		if label in known or not key:
+			continue
+		h = fnv1a(key)
+		if h in seen:
+			if seen[h] != key:
+				sys.exit(f"hash collision: {seen[h]!r} and {key!r}")
+			continue
+		seen[h] = key
+		out.append(([key], spoken, label))
+	return out, missing
+
 # ---- audio ----------------------------------------------------------------------------------------------------------
 
 
@@ -385,7 +428,8 @@ class Engine:
 	def say(self, text, voice):
 		"""Speech as (samples, rate), or None."""
 		e = self.args.engine
-		text = spell_letter_a(text, e)
+		if self.lang.startswith("en"):	# an English letter A; another language's "A" is its own
+			text = spell_letter_a(text, e)
 		if e != "kokoro":
 			text = strip_markup(text)
 		if e == "kokoro":
@@ -511,7 +555,13 @@ def cmd_build(args):
 	lang = args.lang
 	voice = args.voice or (KOKORO_DEFAULT.get(lang) if args.engine == "kokoro" else
 			       RHVOICE_DEFAULT if args.engine == "rhvoice" else "")
-	entries = collect(lang, args.words)
+	if args.translate:
+		entries, missing = translate(collect(args.screen, args.words), read_mapping(args.translate))
+		if missing:
+			sys.exit(f"{args.translate}: no translation for {len(missing)} entries (add a line for each): "
+				 + ", ".join(map(repr, missing[:20])) + (" ..." if len(missing) > 20 else ""))
+	else:
+		entries = collect(lang, args.words)
 	if args.limit:
 		entries = entries[:args.limit]
 	engine = Engine(args, lang)
@@ -649,6 +699,10 @@ def main():
 	b.add_argument("--words", help="a file of words to carry whole, vocab format (key | spoken): place and club names, "
 		       "or what the radio's English texts say in another language. Its entries win over the menu strings' "
 		       "and the vocabulary's (docs/dev/voice-languages.md)")
+	b.add_argument("--translate", help="a mapping, screen text<TAB>spoken text (tools/voice/translate/): a pack in "
+		       "another language for a screen in --screen's, keyed by what the screen shows; --lang is the pack's "
+		       "language and the engine's")
+	b.add_argument("--screen", default="en", help="with --translate: the screen's language (default en)")
 	b.add_argument("--recorded", help="a directory of recorded WAVs that replace synthesized entries")
 	b.add_argument("--audition", help="also write every entry, as the radio plays it, to this directory")
 	b.add_argument("--limit", type=int, help="only the first N entries: a quick trial")

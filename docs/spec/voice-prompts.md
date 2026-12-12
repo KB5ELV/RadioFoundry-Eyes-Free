@@ -242,7 +242,10 @@ the full one at once (`ui_voice_status(full)`).
 
 1. Collects the texts: every msgid (English) or msgstr of the language's `.po`, and `tools/voice/vocab.<lang>.txt`
    (section 4) and an optional `--words` file. Format strings are split at their placeholders, and each fixed piece
-   becomes an entry. Text alternates get a key for each version, spoken as the fullest (3.2).
+   becomes an entry. Text alternates get a key for each version, spoken as the fullest (3.2). With `--translate`, the
+   screen language's entries (`--screen`, default English) keep their keys and take their spoken text from a mapping
+   in `tools/voice/translate/`, one `shown<TAB>spoken` line each. A screen text with no line stops the build; a line
+   the screen has no text for becomes an entry keyed by its text ([docs/dev/voice-languages.md](../dev/voice-languages.md)).
 2. Rewrites each menu text for speech from `tools/voice/say.<lang>.txt`, a committed list of spoken forms: `VFO` -> "V F
    O", `CTCSS` -> "C T C S S", `TX` -> "transmit", `dBm` -> "D B M", `Hz` -> "hertz", `C4FM` -> "C four F M". Rules run
    in one pass, longest first, so one rule's output is never rewritten by another. Vocabulary entries give their spoken

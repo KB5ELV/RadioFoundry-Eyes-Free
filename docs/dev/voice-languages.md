@@ -31,29 +31,37 @@ from `tools/voice/vocab.es.txt`. Without one, the build warns and numbers and le
 
 ### Route B: English on screen, another language spoken
 
-The keys stay English and the recordings speak the other language. Write a **word list** with each English text
-and what it should say:
+The keys stay English and the recordings speak the other language. A **mapping** in `tools/voice/translate/` gives
+each English text the screen shows, a tab, and what the voice says:
 
 ```
-# Macedonian, spoken (vocab format: key | spoken)
-Settings | Поставки
-Sound | Звук
-Voice prompts | Гласовни пораки
-battery low | слаба батерија
-100 | сто
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+Settings	Поставки
+Sound	Звук
+battery low	Слаба батерија
+100	сто
 ```
 
-and build with it and a voice for the language:
+Build with it and a voice for the language; `--lang` is the pack's language:
 
 ```
-python3 tools/voicepack.py build --words mk-words.txt --engine rhvoice --voice <a Macedonian voice> --out voice-mk.rfvp
+python3 tools/voicepack.py build --lang mk --engine rhvoice --voice <a Macedonian voice> --translate tools/voice/translate/mk.tsv --out voice-mk.rfvp
 ```
 
-A word list's entries win over the menu strings' and the vocabulary's for the same key, so only what needs another
-sound needs a line. Anything left out is spoken in English by the chosen voice, which usually sounds wrong: listen
-through the whole pack (`check voice-mk.rfvp --all`) to find what's left. The English texts are the catalogs'
-`msgid`s, so `core/ui/lang/es.po` (any catalog) lists every one, and `tools/voice/vocab.en.txt` the radio's own
-words.
+| Rule | Why |
+|---|---|
+| Every English text needs a line | Anything left out would be spoken in English. The build stops and names the missing ones (the first 20), and a test checks each mapping in `tools/voice/translate/` |
+| A line the screen has no text for is an entry of its own | A whole number said the language's own way (`100`, `25`), which the radio looks up first ([Numbers](#numbers)) |
+| `#` with no tab is a comment | Some of the radio's texts start with `#` (`# newest  Back`): with a tab, it's an entry |
+| The letter-A rule is English only | Another language's `A` is said as written |
+
+To start a language, copy a mapping and replace the right column. After a firmware update, rebuild: new texts are
+named as missing. `mk.tsv` is Macedonian. `pl.tsv` and `hr.tsv` are drafts that a native speaker must check
+before use.
+
+A **word list** (`--words`, vocab format: `key | spoken`) still works with either route. Its entries win over the
+others for the same key, for a few words said differently: a place or club name.
 
 ## The radio's own words
 
