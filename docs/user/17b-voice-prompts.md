@@ -91,6 +91,10 @@ python3 tools/voicepack.py audition
 python3 tools/voicepack.py audition --engine rhvoice
 ```
 
+Each recording keeps a little quiet before and after its speech, 80 ms and 150 ms, so the codec doesn't clip a word's
+first or last sound; two recordings in a row are about a quarter second apart. A voice with clean edges, RHVoice for
+one, can do with less: `--lead 30 --tail 60` (in ms) on `build` or `audition`.
+
 `check voice-en.rfvp --say "Battery low"` plays a phrase as the radio would, and `check voice-en.rfvp --all` writes the
 whole pack out as audio files to listen through.
 
