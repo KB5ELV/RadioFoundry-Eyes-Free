@@ -89,6 +89,8 @@ static uint8_t level(void)
 	return (uint8_t)ui_svc_setting_get(UI_SET_VOICE_PROMPTS);
 }
 
+static bool ready_done;	// the ready signal was given this start (ready_signal)
+
 // --- the voice key at power-on (8.1) ---
 
 // The levels in the order the key steps through them, and their beeps without a pack (Off: one error beep)
@@ -140,6 +142,7 @@ static void boot_say(uint32_t now_ms)
 void ui_voice_boot_reset(void)
 {
 	memset(&boot, 0, sizeof boot);
+	ready_done = false;
 }
 
 bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
@@ -200,6 +203,7 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
 static void follow_value(void);
 static void events(const radio_view_t *v);
+static void ready_signal(void);
 
 // What was last said about the screen: compared after the next key
 static struct {
@@ -308,6 +312,7 @@ static void toast_say(void)
 
 void ui_voice_tick(void)
 {
+	ready_signal();
 	const radio_view_t *v = ui_view();
 	if (v == NULL) {
 		toast_say();
@@ -397,6 +402,28 @@ static void events(const radio_view_t *v)
 			sb_str(&b, " percent");
 			(void)voice_say(buf);
 		}
+	}
+}
+
+// The ready signal (8), once per start when the pack check is done: two rising notes, "ready", or an error tone when
+// the pack is missing or damaged, so the operator knows the radio is up and whether it will speak. Nothing at Off
+
+static void ready_signal(void)
+{
+	if (ready_done || voice_pack_pending()) {
+		return;
+	}
+	ready_done = true;
+	uint8_t how = (uint8_t)ui_svc_setting_get(UI_SET_VOICE_READY);
+	if (how == SETTINGS_VREADY_OFF || level() == SETTINGS_VOICE_OFF) {
+		return;
+	}
+	if (!voice_ready()) {
+		ui_svc_beep(UI_BEEP_ERROR);
+	} else if (how == SETTINGS_VREADY_VOICE) {
+		(void)voice_say("ready");
+	} else {
+		ui_svc_beep(UI_BEEP_READY);
 	}
 }
 

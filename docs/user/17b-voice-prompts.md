@@ -42,6 +42,10 @@ Set the level in **Settings > Sound > Voice prompts**, or without the screen at 
 PTT while holding cancels and stores nothing. Without a voice pack the levels are beeps: one for Menus, two for
 Verbose, three for Status, an error tone for Off. A settings reset keeps the level.
 
+**Ready signal** (**Settings > Sound**): when the radio has started and checked its voice pack, it plays two rising
+notes (Tone, the default), says "ready" (Voice), or nothing (Off). An error tone instead means there is no working
+pack: the radio won't speak. At voice level Off there is no ready signal either.
+
 **Phonetic spelling** (**Settings > Sound**, under Voice prompts) says letters as "alpha, bravo" instead of "a, b":
 callsigns, single letters and names the pack has no recording for.
 

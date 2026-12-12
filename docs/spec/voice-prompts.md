@@ -335,6 +335,11 @@ the pack check before the first level, so a radio with a pack speaks rather than
 entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page
 aren't written.
 
+The ready signal (Settings > Sound > Ready signal, `UI_SET_VOICE_READY`, `settings_t.voice_flags`): once per start, when
+the pack check is done (`voice_pack_pending` false), at any level but Off. Tone, the default: two rising notes
+(`UI_BEEP_READY`, the beep engine's `BEEP_SYSTEM_BACK`). Voice: "ready". Either way an error tone when the pack is
+missing or damaged, so the operator knows whether the radio will speak. Off: nothing.
+
 ## 9. OpenGD77 voice prompt files
 
 open-firmware-cps.md 7.6 left open whether to read the OpenGD77 file. This design doesn't depend on it:

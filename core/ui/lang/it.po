@@ -4032,6 +4032,16 @@ msgctxt "VOICE_VALUE_VERBOSE"
 msgid "Verbose"
 msgstr "Dettagliato"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_TONE"
+msgid "Tone"
+msgstr "Tono"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_VOICE"
+msgid "Voice"
+msgstr "Voce"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4091,6 +4101,11 @@ msgstr "Voce guida"
 msgctxt "SET_LABEL_PHONETIC_SPELLING"
 msgid "Phonetic spelling"
 msgstr "Spelling fonetico"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_READY_SIGNAL"
+msgid "Ready signal"
+msgstr "Segnale di pronto"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"

@@ -7230,6 +7230,13 @@ static const int16_t v_voice[] = { 0, 1, 2, 3 };
 static const tr_id_t n_voice[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_VALUE_STATUS, "Status"),
 				   TRN(VOICE_VALUE_MENUS, "Menus"), TRN(VOICE_VALUE_VERBOSE, "Verbose") };
 
+#if CONFIG_VOICE
+// The ready signal (docs/spec/voice-prompts.md 8): SETTINGS_VREADY_*, Off listed first
+static const int16_t v_vready[] = { 1, 0, 2 };
+static const tr_id_t n_vready[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_READY_TONE, "Tone"),
+				    TRN(VOICE_READY_VOICE, "Voice") };
+#endif
+
 static const set_item_t s_sound[] = {
 	NUMBER(TRN(TITLE_VOLUME, "Volume"), "speaker loudness", UI_SET_VOLUME, 0, RADIO_VOLUME_MAX, 1, NULL),
 	TOGGLE(TRN(SET_LABEL_KEY_TONES, "Key tones"), "beep", UI_SET_KEY_TONES),
@@ -7244,6 +7251,7 @@ static const set_item_t s_sound[] = {
 	LIST(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS, v_voice, n_voice),
 #if CONFIG_VOICE
 	TOGGLE(TRN(SET_LABEL_PHONETIC_SPELLING, "Phonetic spelling"), "alpha bravo", UI_SET_VOICE_PHONETIC),
+	LIST(TRN(SET_LABEL_READY_SIGNAL, "Ready signal"), "ready start", UI_SET_VOICE_READY, v_vready, n_vready),
 #endif
 	TOGGLE(TRN(SET_LABEL_MESSAGE_TONE, "Message tone"), NULL, UI_SET_MESSAGE_TONE),
 #if CONFIG_VIBRATE

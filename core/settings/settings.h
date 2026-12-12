@@ -245,7 +245,7 @@ typedef struct {
 	// SETTINGS_T3_KILLED set, no DMR at all until a factory reset
 	uint8_t t3_kill;
 	uint8_t satellite_index;	// reserved10[0]: selected TLE record; older records select the first
-	uint8_t reserved10[1];		// 0
+	uint8_t voice_flags;		// SETTINGS_VREADY_* (was reserved10[1]: 0 in an older record, the tone)
 	// Signaling tones (core/radio/sigtone.h), appended at the end so a record written before reads them as 0:
 	// per event (start of a transmission, its end, a reception's end) where it sounds in DMR and in FM (sig_out_t).
 	// 0 = the default output, as an older record reads. The event's chain of steps is only in its codeplug record
@@ -418,6 +418,11 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 #define SETTINGS_VOICE_STATUS		1u	// the status key and events
 #define SETTINGS_VOICE_MENUS		2u	// and every menu move
 #define SETTINGS_VOICE_VERBOSE		3u	// and row numbers
+// settings_t.voice_flags: the ready signal once the voice pack is checked after start (docs/spec/voice-prompts.md 8)
+#define SETTINGS_VREADY_MASK		0x03u
+#define SETTINGS_VREADY_TONE		0u	// two rising notes; an error tone when the pack is missing or damaged
+#define SETTINGS_VREADY_OFF		1u
+#define SETTINGS_VREADY_VOICE		2u	// "ready", the tone without a pack
 #define SETTINGS_TONES_OFF_SHIFT	4	// radio_settings_t.tones_off, the radio's own copy of the codeplug's tone keys
 #define SETTINGS_TONES_OFF_MASK		0xF0u
 

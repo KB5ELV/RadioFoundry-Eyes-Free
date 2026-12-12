@@ -34,7 +34,11 @@ static bool phonetic;
 static voice_pack_state_t pack_state = VOICE_PACK_OK;
 static int beeps;	// ui_svc_beep calls (the stub's hook)
 
+static bool pending;	// the pack still being checked
+static uint8_t last_beep = 0xFF;
+
 bool voice_ready(void) { return ready; }
+bool voice_pack_pending(void) { return pending; }
 void voice_set_phonetic(bool on) { phonetic = on; }
 void voice_get_stats(voice_stats_t *out)
 {
@@ -79,8 +83,8 @@ static const char *screen(void)
 
 static void beep_hook(uint8_t beep, uint32_t now_ms)
 {
-	(void)beep;
 	(void)now_ms;
+	last_beep = beep;
 	beeps++;
 }
 
@@ -324,6 +328,29 @@ int main(void)
 	ui_voice_tick();
 	CHECK(said[0] == 0);
 	run("back back back");
+
+	// The ready signal, once per start when the pack check is done: two rising notes (the stored default, Tone), an
+	// error tone without a pack, nothing at Off. (Voice, "ready", is stored past the stub's table)
+	ui_voice_boot_reset();
+	pending = true;
+	beeps = 0;
+	ui_voice_tick();
+	CHECK(beeps == 0);
+	pending = false;
+	ui_voice_tick();
+	CHECK(beeps == 1 && last_beep == UI_BEEP_READY);
+	ui_voice_tick();
+	CHECK(beeps == 1);
+	ui_voice_boot_reset();
+	ready = false;
+	ui_voice_tick();
+	CHECK(beeps == 2 && last_beep == UI_BEEP_ERROR);
+	ready = true;
+	ui_voice_boot_reset();
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	ui_voice_tick();
+	CHECK(beeps == 2);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 
 	// Events. The simulator's view is the UI's (sim/ui_sim.c), written here as the radio core would
 	radio_view_t *ev = (radio_view_t *)sim_view();

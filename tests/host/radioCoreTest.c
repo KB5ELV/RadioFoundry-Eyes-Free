@@ -5741,6 +5741,10 @@ static void test_ui_settings(void)
 	CHECK(settings_voice_level(&sv) == SETTINGS_VOICE_VERBOSE && (sv.sound_flags & SETTINGS_VOICE_PHONETIC) &&
 	      ui_svc_setting_get(UI_SET_KNOB_WHEN_LOCKED) == 1);
 	CHECK(!ui_svc_setting_set(UI_SET_VOICE_PROMPTS, 4) && ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == 3);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_READY) == SETTINGS_VREADY_TONE);	// 0 in an older record: the tone
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_VOICE) &&
+	      ui_svc_setting_get(UI_SET_VOICE_READY) == SETTINGS_VREADY_VOICE && !ui_svc_setting_set(UI_SET_VOICE_READY, 3));
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE));
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) &&
 	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0));
 
@@ -6621,7 +6625,8 @@ static void test_factory_reset(void)
 	settings_end(now);
 	// The voice prompts survive a reset (docs/spec/voice-prompts.md 8.1), the knob lock beside them doesn't
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS) &&
-	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0));
+	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0) &&
+	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_OFF));
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
@@ -6630,7 +6635,9 @@ static void test_factory_reset(void)
 	CHECK(n_ev == 0 && sv.squelch == SETTINGS_UNSET8 && sim_flash_data[reset_map.native_addr] == 0xFF);
 	CHECK(settings_voice_level(&sv) == SETTINGS_VOICE_MENUS && (sv.sound_flags & SETTINGS_VOICE_PHONETIC) &&
 	      !(sv.sound_flags & SETTINGS_KNOB_LOCK));
-	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) && ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0));
+	CHECK(sv.voice_flags == SETTINGS_VREADY_OFF);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) && ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0) &&
+	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE));
 	CHECK(sim_flash_data[0x20000u] == 0x42 && sim_flash_data[0x10000u] == 0x24);
 	settings_init();				// what the next boot finds
 	settings_read(&sv);

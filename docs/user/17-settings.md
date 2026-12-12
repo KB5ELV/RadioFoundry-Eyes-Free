@@ -46,6 +46,7 @@ Some settings are on the menu before the feature behind them exists, or don't ap
 | Scan stop tone | On, Off | Off | A short beep when a scan stops on a signal | Works |
 | Emergency tone | On, Off | On | The warble when the radio hears someone's emergency. Dimmed in a build without DMR emergency | Works |
 | Voice prompts | Off, Status, Menus, Verbose | Off | Spoken prompts, from a voice pack installed with `rfoundry voice write` ([below](#voice-prompts)). Status: the status key only. Menus: also every menu move and channel change. Verbose: also each row's place ("3 of 12"). Dimmed in a build without voice prompts | Built, host-tested |
+| Ready signal | Off, Tone, Voice | Tone | Once the radio has started and checked its voice pack: two rising notes, or "ready"; an error tone when there is no working pack. Not at voice prompts Off. Only in a build with voice prompts | Built, host-tested |
 | Phonetic spelling | On, Off | Off | Letters in names and callsigns said as "alpha, bravo" instead of "a, b". Only in a build with voice prompts | Built, host-tested |
 | Message tone | On, Off | On | A three-note tone when a text message arrives | Works |
 | Vibrate | On, Off | On | The radio vibrates for a text message, a call alert, a private call to you and an emergency it hears. Only on radios with a vibration motor ([Radio reference](23-radios.md)) | Works |
