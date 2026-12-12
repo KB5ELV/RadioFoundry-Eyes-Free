@@ -95,6 +95,7 @@
 #include "ui/ui_svc_aprs.h"
 #include "aprs/aprs_fmt.h"		// aprs_distance_m, aprs_bearing_deg: the APRS range, as the radio computes it
 #include "codeplug/codeplug_tag.h"
+#include "ysf/ysf_codeplug.h"		// the Fusion record the Rooms page saves a room in
 #if CONFIG_P25
 #include "p25/p25_codeplug.h"
 #include "radio/radio_p25.h"
@@ -1287,6 +1288,7 @@ static radio_view_t view;
 static uint32_t serial;
 #if CONFIG_YSF
 static ysf_wx_t sim_wx;		// the rooms page's reply (docs/spec/ysf-modem.md 6.3)
+static uint32_t sim_saved_room;	// the Fusion record's saved room, as the Rooms page reads and writes it
 #endif
 #if CONFIG_SATELLITE_TLE
 static radio_satellite_view_t satellite_view;
@@ -2173,6 +2175,22 @@ bool ui_svc_ysf_dest(const char *dest)
 	changed();
 	return true;
 }
+
+// The saved room: the codeplug record's, as the Rooms page reads and writes it. Kept for the session, as a write
+// would be
+uint32_t ui_svc_ysf_room_get(void)
+{
+	return sim_saved_room;
+}
+
+bool ui_svc_ysf_room_set(uint32_t id)
+{
+	if (id > YSF_CP_ROOM_ID_MAX) {
+		return false;
+	}
+	sim_saved_room = id;
+	return true;
+}
 #endif
 bool ui_svc_dmr_color_code(uint8_t cc)
 {
@@ -2885,6 +2903,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	p25_radio = nxdn_radio = false;
 #if CONFIG_YSF
 	ysf_radio = false;
+	sim_saved_room = 0;
 #endif
 	disp.width = g->w;
 	disp.height = g->h;
@@ -3888,6 +3907,11 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "ysfdest") == 0 && arg != NULL) {	// the Room tile's callsign, as the text page keeps it
 		ui_svc_ysf_dest(arg);
+		advance(100);
+		return true;
+	}
+	if (strcmp(t, "ysfroom") == 0) {	// the saved room the Rooms page shows and joins again
+		ui_svc_ysf_room_set(arg != NULL ? (uint32_t)strtoul(arg, NULL, 10) : 0);
 		advance(100);
 		return true;
 	}

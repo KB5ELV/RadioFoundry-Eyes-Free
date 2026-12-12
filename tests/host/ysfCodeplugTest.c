@@ -153,11 +153,12 @@ static void test_vectors(void)
 			uint8_t e[YSF_CP_CHAN_LEN];
 			ysf_chan_encode(&c, e);
 			CHECK(unhex(w[5], b, sizeof b) == (int)YSF_CP_CHAN_LEN && memcmp(e, b, YSF_CP_CHAN_LEN) == 0);
-		} else if (strcmp(w[0], "ysfstation") == 0 && n == 4) {
+		} else if (strcmp(w[0], "ysfstation") == 0 && n == 5) {
 			ysf_station_t s;
 			int len = unhex(w[1], b, sizeof b);
 			ysf_station_decode(b, len == 0 ? -1 : len, &s);
-			CHECK(field_is(s.call, YSF_CALLSIGN_LEN, w[2]) && field_is(s.radio_id, YSF_RADIO_ID_LEN, w[3]));
+			CHECK(field_is(s.call, YSF_CALLSIGN_LEN, w[2]) && field_is(s.radio_id, YSF_RADIO_ID_LEN, w[3]) &&
+			      field_is(s.room, YSF_CP_ROOM_LEN, w[4]));
 			uint8_t e[YSF_CP_STATION_LEN];
 			ysf_station_t back;
 			ysf_station_encode(&s, e);
@@ -279,24 +280,70 @@ static void test_station(void)
 	ysf_station_t s;
 	memset(&s, 'x', sizeof s);
 	CHECK(!ysf_station_load(&s));
-	CHECK(memcmp(s.call, "          ", 10) == 0 && memcmp(s.radio_id, "     ", 5) == 0);
+	CHECK(memcmp(s.call, "          ", 10) == 0 && memcmp(s.radio_id, "     ", 5) == 0 &&
+	      memcmp(s.room, "     ", 5) == 0 && ysf_station_room(&s) == 0);
 	ysf_field_set(s.call, YSF_CALLSIGN_LEN, "g4xyz");
 	ysf_field_set(s.radio_id, YSF_RADIO_ID_LEN, "e0123");
 	uint8_t r[YSF_CP_STATION_LEN];
 	ysf_station_encode(&s, r);
-	CHECK(memcmp(r, "G4XYZ     E0123", YSF_CP_STATION_LEN) == 0);
+	CHECK(memcmp(r, "G4XYZ     E0123     ", YSF_CP_STATION_LEN) == 0);
 	CHECK(codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF), r, sizeof r));
 	ysf_station_t got;
 	CHECK(ysf_station_load(&got) && memcmp(&got, &s, sizeof s) == 0);
 	// The D-STAR record beside it is another key: neither reads the other's
 	CHECK(codeplug_kv_set((uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_DSTAR), (const uint8_t *)"N0CALL", 6));
 	CHECK(ysf_station_load(&got) && memcmp(got.call, "G4XYZ     ", 10) == 0);
-	// The callsign alone, as the radio's identity row writes it: the record's radio ID half stays, the text is
-	// normalised as the air field takes it, and blanking it leaves the radio name to be sent again
+	// The callsign alone, as the radio's identity row writes it: the record's radio ID and room halves stay, the text
+	// is normalised as the air field takes it, and blanking it leaves the radio name to be sent again
 	CHECK(ysf_station_set_call("m0abc"));
 	CHECK(ysf_station_load(&got) && memcmp(got.call, "M0ABC     ", 10) == 0 && memcmp(got.radio_id, "E0123", 5) == 0);
 	CHECK(ysf_station_set_call(""));
 	CHECK(ysf_station_load(&got) && memcmp(got.call, "          ", 10) == 0 && memcmp(got.radio_id, "E0123", 5) == 0);
+
+	// The saved room, as the Rooms page's Save room row writes it, and the leading zeros the Connect command sends
+	CHECK(ysf_station_set_room(12345));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "12345", 5) == 0 && ysf_station_room(&got) == 12345);
+	CHECK(memcmp(got.radio_id, "E0123", 5) == 0);
+	CHECK(ysf_station_set_room(123));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "00123", 5) == 0 && ysf_station_room(&got) == 123);
+	// Out of range: no write
+	CHECK(!ysf_station_set_room(YSF_CP_ROOM_ID_MAX + 1u));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "00123", 5) == 0);
+	CHECK(ysf_station_set_room(0));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "     ", 5) == 0 && ysf_station_room(&got) == 0);
+
+	// A record another tool wrote before the field existed (15 bytes): no room, and a setter extends it to the field
+	const uint16_t key = (uint16_t)(CODEPLUG_KEY_MODE_SET + CODEPLUG_KIND_YSF);
+	uint8_t old[YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN];
+	memcpy(old, "G4XYZ     E0123", sizeof old);
+	CHECK(codeplug_kv_set(key, old, sizeof old));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "     ", 5) == 0 && ysf_station_room(&got) == 0);
+	CHECK(ysf_station_set_room(21069));
+	uint8_t grown[32];
+	int n = codeplug_kv_get(key, grown, sizeof grown);
+	CHECK(n == (int)YSF_CP_STATION_LEN && memcmp(grown + YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN, "21069", 5) == 0);
+
+	// A record a later firmware (or a CPS) grew past the station's fields: a setter keeps the bytes and the length
+	uint8_t tail[YSF_CP_STATION_LEN + 4];
+	CHECK(codeplug_kv_get(key, tail, sizeof tail) == (int)YSF_CP_STATION_LEN);
+	tail[YSF_CP_STATION_LEN] = 0xAA;
+	tail[YSF_CP_STATION_LEN + 1] = 0x55;
+	tail[YSF_CP_STATION_LEN + 2] = 0x00;
+	tail[YSF_CP_STATION_LEN + 3] = 0x5A;
+	CHECK(codeplug_kv_set(key, tail, sizeof tail));
+	CHECK(ysf_station_set_room(99999));
+	int m = codeplug_kv_get(key, tail, sizeof tail);
+	CHECK(m == (int)sizeof tail && memcmp(tail + YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN, "99999", 5) == 0 &&
+	      tail[YSF_CP_STATION_LEN] == 0xAA && tail[YSF_CP_STATION_LEN + 1] == 0x55 &&
+	      tail[YSF_CP_STATION_LEN + 2] == 0x00 && tail[YSF_CP_STATION_LEN + 3] == 0x5A);
+
+	// A field that isn't five digits, as a half-written record holds it, is no room
+	uint8_t half[YSF_CP_STATION_LEN];
+	CHECK(codeplug_kv_get(key, half, sizeof half) >= (int)sizeof half);
+	half[YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN] = '1';
+	half[YSF_CP_STATION_LEN - YSF_CP_ROOM_LEN + 1] = ' ';
+	CHECK(codeplug_kv_set(key, half, sizeof half));
+	CHECK(ysf_station_load(&got) && memcmp(got.room, "     ", 5) == 0 && ysf_station_room(&got) == 0);
 }
 #endif
 

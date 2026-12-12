@@ -34,6 +34,8 @@ enum {
 	RM_STATUS,	// asks the node's status: the node's own page
 	RM_NODE_ID, RM_NODE_CALL, RM_NODE_NAME,
 	RM_ROOM_ID, RM_ROOM_NAME,	// the room the node is in, as it said
+	RM_SAVED_ROOM,	// the room this page joins again (the codeplug's station record)
+	RM_SAVE_ROOM,	// stores the room the node is in
 	RM_CONNECT,	// the room the page connects to (typed on the page)
 	RM_DISCONNECT,
 	RM_LIST,	// the room list: its own page
@@ -97,6 +99,16 @@ static uint32_t room_id_typed(void)
 	return v;
 }
 
+// A room ID as the node writes it ("12345"), 0 when there are no digits
+static uint32_t room_id_of(const char *s)
+{
+	uint32_t v = 0;
+	for (; s != NULL && *s >= '0' && *s <= '9'; s++) {
+		v = v * 10u + (uint32_t)(*s - '0');
+	}
+	return v;
+}
+
 static uint16_t rooms_count(void)
 {
 	room_read();
@@ -141,6 +153,7 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 		TRN(YSF_ROOMS_ROW_DEST, "Talk to"), TRN(YSF_WX_ROW_STATUS, "Refresh"),
 		TRN(YSF_WX_ROW_NODE_ID, "Node ID"), TRN(YSF_WX_ROW_NODE, "Node"),
 		TRN(YSF_WX_ROW_NODE_NAME, "Node name"), TRN(YSF_WX_ROW_ROOM_ID, "Room ID"), TRN(YSF_WX_ROW_ROOM, "Room"),
+		TRN(YSF_WX_ROW_SAVED_ROOM, "Saved room"), TRN(YSF_WX_ROW_SAVE_ROOM, "Save room"),
 		TRN(YSF_WX_ROW_CONNECT, "Connect"), TRN(YSF_WX_ROW_DISCONNECT, "Disconnect"), TRN(YSF_WX_ROW_LIST, "Room list"),
 		TRN(YSF_WX_ROW_SEARCH, "Search"),
 	};
@@ -174,6 +187,20 @@ static void rooms_item(uint16_t i, ui_item_t *it)
 		// In no room: the state the reply gave ("No room" for a node that said so)
 		sb_str(&b, w->connected ? w->room_name : w->serial != 0 ? TR(YSF_WX_VALUE_NO_ROOM, "No room") :
 			TR(YSF_WX_VALUE_UNKNOWN, "Unknown"));
+		break;
+	case RM_SAVED_ROOM: {
+		// The room this page joins again, written by Save room or a CPS: five digits as the node writes them
+		uint32_t id = ui_svc_ysf_room_get();
+		it->flags |= id != 0 ? 0u : UI_ITEM_DIM;
+		if (id != 0) {
+			sb_u32(&b, id, 5);
+		} else {
+			sb_str(&b, TR(VALUE_NONE, "None"));
+		}
+		break;
+	}
+	case RM_SAVE_ROOM:
+		it->flags |= w->connected ? 0u : UI_ITEM_DIM;
 		break;
 	case RM_CONNECT:
 		if (room_len != 0) {
@@ -228,11 +255,8 @@ static void rooms_select(uint16_t i, bool hold)
 	if (room_listing) {
 		// A room's row joins it: its ID is the command's argument
 		room_read();
-		if (i < room_reply->rooms && room_reply->room[i].id[0] != '\0') {
-			uint32_t id = 0;
-			for (const char *p = room_reply->room[i].id; *p >= '0' && *p <= '9'; p++) {
-				id = id * 10u + (uint32_t)(*p - '0');
-			}
+		if (i < room_reply->rooms) {
+			uint32_t id = room_id_of(room_reply->room[i].id);
 			if (id != 0) {
 				room_ask(YSF_WX_CONNECT, id, NULL);
 				ui_pop();	// back to the node's page, where its room shows
@@ -249,6 +273,30 @@ static void rooms_select(uint16_t i, bool hold)
 	case RM_STATUS:
 		room_ask(YSF_WX_DX, 0, NULL);
 		break;
+	case RM_SAVED_ROOM: {
+		uint32_t id = ui_svc_ysf_room_get();
+		if (id == 0) {
+			ui_toast(TR(YSF_WX_WHY_NO_SAVED_ROOM, "Rooms: no saved room"));
+		} else {
+			room_ask(YSF_WX_CONNECT, id, NULL);
+		}
+		break;
+	}
+	case RM_SAVE_ROOM: {
+		// The room the node is in, kept for the next time this page opens: the node chooses rooms, so the radio can
+		// only remember one the node named
+		room_read();
+		uint32_t id = room_reply->connected ? room_id_of(room_reply->room_id) : 0;
+		if (id == 0) {
+			ui_toast(TR(YSF_WX_WHY_NO_ROOM, "Rooms: join a room first"));
+		} else if (!ui_svc_ysf_room_set(id)) {
+			ui_toast(TR(YSF_WX_WHY_SAVE_FAILED, "Rooms: could not save"));
+		} else {
+			ui_toast(TR(YSF_WX_TOAST_ROOM_SAVED, "Room saved"));
+			ui_dirty();
+		}
+		break;
+	}
 	case RM_CONNECT:
 		if (room_len == 0) {
 			ui_toast(TR(YSF_WX_WHY_TYPE_ROOM, "Type the room's ID first"));

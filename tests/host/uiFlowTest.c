@@ -330,6 +330,15 @@ static const flow_t flows[] = {
 	{ "1 Fusion rooms: the node's page opens", "ysf wxrooms:status", "", "screen=ysf-rooms shows=GB3XX shows=Refresh shows=Node_ID", 0, false },
 	{ "1 Fusion rooms: a list of rooms", "ysf wxrooms:list", "", "screen=ysf-rooms shows=room_one shows=room_two",
 	  0, false },
+	// Save room keeps the room the node named, and Saved room joins it again; with none saved, there is nothing to join
+	{ "1 Fusion rooms: the saved room and Save room, at the bottom", "ysf wxrooms:status down down down down down down down down",
+	  "", "screen=ysf-rooms shows=Saved_room shows=Save_room shows=None", 8, false },
+	{ "1 Fusion rooms: Save room keeps the room the node is in", "ysf wxrooms:status down down down down down down down down ok",
+	  "", "screen=ysf-rooms toast=Room_saved hides=None", 9, false },
+	{ "1 Fusion rooms: no saved room, no join", "ysf wxrooms:status down down down down down down down ok", "",
+	  "screen=ysf-rooms toast=Rooms:_no_saved_room", 8, false },
+	{ "1 Fusion rooms: the saved room shows", "ysf ysfroom:21069 wxrooms:status down down down down down down down", "",
+	  "screen=ysf-rooms shows=21069", 7, false },
 	{ "1 Fusion VW channel's chip", "ysf ysfvw", "", "screen=home shows=VW", 0, false },
 #endif
 	{ "1 USB network brought up by the PC: the link arrows", "usbnet:up", "", "shows=IP markafter=IP", 0, false },

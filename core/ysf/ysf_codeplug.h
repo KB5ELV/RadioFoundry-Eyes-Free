@@ -27,11 +27,14 @@ typedef struct {
 	uint8_t flags;		// YSF_CP_NARROW, YSF_CP_VW; the reserved bits read as 0
 } ysf_chan_t;
 
-// The kind's radio-wide record (3): our callsign and radio ID
-#define YSF_CP_STATION_LEN	(YSF_CALLSIGN_LEN + YSF_RADIO_ID_LEN)
+// The kind's radio-wide record (3): our callsign, radio ID and the room to join again
+#define YSF_CP_ROOM_LEN		5u	// a room ID: five digits
+#define YSF_CP_ROOM_ID_MAX	99999u
+#define YSF_CP_STATION_LEN	(YSF_CALLSIGN_LEN + YSF_RADIO_ID_LEN + YSF_CP_ROOM_LEN)
 typedef struct {
 	char call[YSF_CALLSIGN_LEN];	// all spaces: the radio core sends the radio name
 	char radio_id[YSF_RADIO_ID_LEN];	// all spaces: none (spaces on air)
+	char room[YSF_CP_ROOM_LEN];	// digits 0-9, five of them; all spaces: no saved room
 } ysf_station_t;
 
 // Decode len bytes of a block (a short one, or none, reads the rest as zero: a group call, DG-ID 0, wide). Never fails
@@ -51,6 +54,13 @@ bool ysf_station_load(ysf_station_t *out);
 // radio ID half and any bytes a later firmware stored past the block. A blank call clears it, so the radio core sends
 // the radio name again. False when the codeplug couldn't be written
 bool ysf_station_set_call(const char *call);
+// The record's saved room, the room the Rooms page joins again: 0 when there is none (or the field isn't five digits).
+// It is not sent on air: it only names a room for the Connect command
+uint32_t ysf_station_room(const ysf_station_t *s);
+// Save room ID id (1-YSF_CP_ROOM_ID_MAX, five digits with leading zeros as the command sends them) in the record,
+// keeping the rest of it and any bytes a later firmware stored past the block; 0 clears it. False when the codeplug
+// couldn't be written
+bool ysf_station_set_room(uint32_t id);
 
 // A C string (NULL: none) into an on-air field of len characters: upper-cased, characters a callsign field doesn't take
 // made spaces, cut or padded with spaces

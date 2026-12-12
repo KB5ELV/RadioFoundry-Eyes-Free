@@ -23,7 +23,8 @@ reader cleans a field the same way, so a field is safe whatever its bytes:
 | Anything but `A`-`Z`, `0`-`9`, space, `/` and `-` | a space |
 
 A writer cleans a field the same way before storing it. The characters are the ones callsigns, portable suffixes and
-the radio IDs of Yaesu radios use; the firmware keeps every other character out of what it sends.
+the radio IDs of Yaesu radios use; the firmware keeps every other character out of what it sends. The room field (3)
+is not callsign text: it takes digits `0`-`9` only, and anything else reads as no room.
 
 ## 2. Channel (kind 6)
 
@@ -77,5 +78,7 @@ Key 0x0A00 + 5 ([channel-modes.md](channel-modes.md) 5.5):
 |---|---|---|
 | 0 | 10 | Callsign. Blank = the radio name, which the radio core supplies |
 | 10 | 5 | Radio ID: sent in CSD3 Rem4, and in a call to `ALL` in the destination field (radio ID mode). Blank = spaces in both, and calls to `ALL` still go in radio ID mode |
+| 15 | 5 | Room: the room Tools > YSF Rooms joins again from its Saved room row ([ysf-modem.md](ysf-modem.md) 6.4), which the Codeplug Editor shows as Saved room. Five digits `0`-`9`, with leading zeros as the connect command sends them; not all digits, or `00000`, reads as no room. Not sent on air |
 
-Absent, zeroed or short: every field missing or zeroed reads blank. Fields are appended after offset 14.
+Absent, zeroed or short: every field missing or zeroed reads blank. A record written before the room field existed
+(15 bytes) reads as no room, and a writer that changes one of the fields extends it. Fields are appended after offset 19.
