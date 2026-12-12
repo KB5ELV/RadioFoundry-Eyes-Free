@@ -8,9 +8,12 @@
 
 #include "config.h"
 
-// Say what the radio is set to: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color code,
-// power, scan, battery. What was being said stops first. False with no usable voice pack
-bool ui_voice_status(void);
+// Say what the radio is set to. Full: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color
+// code, power, scan, battery. Not full (the status key): the brief one, mode, channel and power, unless it was said
+// within UI_VOICE_MORE_PASSES quiet UI passes, so the key again goes on to the full one. What was being said stops
+// first. False with no usable voice pack, or at level Off
+#define UI_VOICE_MORE_PASSES	50u
+bool ui_voice_status(bool full);
 
 // After a key was handled (a press, long press or repeat): say what it changed on the screen (docs/spec/voice-prompts.md
 // 5.1). A new screen: its title, then the focused row (or the empty text); the focus moved: the row, label then value;

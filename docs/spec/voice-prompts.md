@@ -228,6 +228,11 @@ Long USER_3 (and the Actions row) reads the current state in a fixed order and s
 
 A second long press during the readout stops it. With level Brief, only items 1-3 and 5 are read.
 
+
+As written (2026-12-11): the status key says the brief readout first, the mode, the channel as a channel change says
+it ("3, Valley", or "VFO" and the frequency) and the power; the key again while it speaks or within
+`UI_VOICE_MORE_PASSES` quiet UI passes after gives the full one above, and round to brief. Actions > Speak status gives
+the full one at once (`ui_voice_status(full)`).
 ## 7. Making packs
 
 `tools/voicepack.py` (written: `audition`, `build` and `check`, with the vocoder built for the host from `core/mbe` by

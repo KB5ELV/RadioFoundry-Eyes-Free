@@ -65,7 +65,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Scan | Starting and stopping with the key: its confirmation. Stopping on a signal: the channel. Ending by itself: where it ended |
 | Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
 | Battery | "battery low" and "battery critical", with the percent, once each |
-| The status key | The zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan and battery |
+| The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan and battery. **Actions > Speak status** in the menu gives the full status at once |
 
 Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the
 number then the letters ("+7.6M": "plus seven point six M"), and callsigns letter by letter.

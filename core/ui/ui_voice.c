@@ -90,6 +90,7 @@ static uint8_t level(void)
 }
 
 static bool ready_done;	// the ready signal was given this start (ready_signal)
+static uint8_t more_window;	// quiet UI passes after the brief readout in which the key gives the full one
 
 // --- the voice key at power-on (8.1) ---
 
@@ -313,6 +314,9 @@ static void toast_say(void)
 void ui_voice_tick(void)
 {
 	ready_signal();
+	if (more_window != 0 && !voice_busy()) {
+		more_window--;	// counted from the end of the brief readout
+	}
 	const radio_view_t *v = ui_view();
 	if (v == NULL) {
 		toast_say();
@@ -662,7 +666,7 @@ static void follow_value(void)
 	}
 }
 
-bool ui_voice_status(void)
+bool ui_voice_status(bool full)
 {
 	if (level() == SETTINGS_VOICE_OFF) {
 		return false;
@@ -673,6 +677,17 @@ bool ui_voice_status(void)
 	}
 	voice_stop();
 	const channel_t *ch = &v->ch;
+	if (!full && more_window == 0) {
+		// Brief: the mode, the channel ("3, Valley", or "VFO" and the frequency) and the power; the key again while
+		// it speaks or soon after goes on to the full readout
+		(void)voice_say(ui_mode_name(ch->mode));
+		say_home(v, false);
+		(void)voice_say("power");
+		(void)voice_say(ui_power_name(v->power, ch->tx_hz));
+		more_window = UI_VOICE_MORE_PASSES;
+		return true;
+	}
+	more_window = 0;
 	// Where: the zone and channel, or the VFO
 	if (v->vfo) {
 		(void)voice_say("VFO");

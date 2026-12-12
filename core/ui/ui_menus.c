@@ -360,7 +360,7 @@ static void act_select(uint16_t i, bool hold)
 		break;
 	case A_SPEAK:
 #if CONFIG_VOICE
-		if (!ui_voice_status())
+		if (!ui_voice_status(true))
 			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
 #else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));

@@ -2406,7 +2406,8 @@ void ui_app_key(const input_event_t *ev)
 	}
 	if (ev->action == ACT_USER_3 && ev->gesture == GESTURE_LONG) {
 #if CONFIG_VOICE
-		if (!ui_voice_status())
+		// Brief, and the key again while it speaks or soon after: the full readout (ui_voice.h)
+		if (!ui_voice_status(false))
 			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
 #else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));

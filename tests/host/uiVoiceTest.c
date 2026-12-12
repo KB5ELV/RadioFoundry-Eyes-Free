@@ -46,6 +46,7 @@ void voice_get_stats(voice_stats_t *out)
 	out->pack = (uint8_t)pack_state;
 }
 bool voice_queued(void) { return busy; }
+bool voice_busy(void) { return false; }	// the audio side: the brief readout's window counts at once
 void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
 bool voice_say(const char *text)
 {
@@ -352,6 +353,28 @@ int main(void)
 	CHECK(beeps == 2);
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 
+	// The status key: brief first (mode, channel, power), the key again soon after for the full readout, then brief
+	// again once the window has passed
+	run("back back back");
+	said[0] = 0;
+	CHECK(ui_voice_status(false));
+	CHECK(strstr(said, "power|") != NULL && strstr(said, "channel ") == NULL && strstr(said, "zone") == NULL);
+	char brief[sizeof said];
+	strcpy(brief, said);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(ui_voice_status(false));
+	CHECK(strlen(said) > strlen(brief) && strstr(said, "channel ") != NULL);	// the full one
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// and round to brief
+	for (unsigned i = 0; i <= UI_VOICE_MORE_PASSES; i++) {
+		ui_voice_tick();
+	}
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// too late for more: brief again
+	said[0] = 0;
+	CHECK(ui_voice_status(true) && strstr(said, "channel ") != NULL);	// Actions > Speak status: the full one
+
 	// Events. The simulator's view is the UI's (sim/ui_sim.c), written here as the radio core would
 	radio_view_t *ev = (radio_view_t *)sim_view();
 	run("back back back");
@@ -448,13 +471,13 @@ int main(void)
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
 	run("ok");
 	CHECK(said[0] == 0);
-	CHECK(!ui_voice_status());
+	CHECK(!ui_voice_status(true));
 	run("back");
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
 	run("ok");
 	CHECK(said[0] == 0);	// Status: the status key only
 	said[0] = 0;
-	CHECK(ui_voice_status() && said[0] != 0);
+	CHECK(ui_voice_status(true) && said[0] != 0);
 	run("back");
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_VERBOSE);
 	run("back back back ok");
