@@ -116,7 +116,9 @@ The vocabulary entries are in every pack:
 `voice_say_text(const char *s)` turns a string into prompts in this order:
 
 1. The whole normalized string, if the pack has it (every menu label, value and title).
-2. Otherwise word by word: a number is spoken as a number ("438.500" says "four three eight point five"; trailing
+2. Otherwise word by word: a number is spoken as a number (up to three digits from the pack's 0-19, tens and
+   "hundred"; a whole number, or its hundreds, the pack has as one entry is spoken as that, for a language whose
+   numbers aren't built from parts: Macedonian 100 is "сто", not "еден сто"; "438.500" says "four three eight point five"; trailing
    zeros are dropped after the point, as operators read frequencies); the longest run of up to four words the pack has
    as one entry is spoken whole ("C4FM for now" says "C4FM", "for now"); a word the pack has is spoken whole, letters
    and digits too ("P25", "C4FM"); a number with letters after it, a value with its unit written short, is the

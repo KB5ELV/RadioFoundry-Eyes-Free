@@ -28,6 +28,12 @@ static const char *const pack[] = {
 };
 #define PACK_N	(sizeof pack / sizeof pack[0])
 
+// A language that doesn't build these from their parts (Macedonian 100 is "sto", 300 "trista"; German 72 is one
+// word): its pack lists them, looked up while extra is set
+static const char *const pack_extra[] = { "100", "300", "72" };
+#define EXTRA_N	(sizeof pack_extra / sizeof pack_extra[0])
+static bool extra;
+
 static int lookups;
 
 static bool lookup(uint32_t hash, uint32_t *word, void *ctx)
@@ -37,6 +43,12 @@ static bool lookup(uint32_t hash, uint32_t *word, void *ctx)
 	for (uint32_t i = 0; i < PACK_N; i++) {
 		if (voice_key(pack[i]) == hash) {
 			*word = i;
+			return true;
+		}
+	}
+	for (uint32_t i = 0; extra && i < EXTRA_N; i++) {
+		if (voice_key(pack_extra[i]) == hash) {
+			*word = PACK_N + i;
 			return true;
 		}
 	}
@@ -55,7 +67,7 @@ static const char *say(const char *s, bool phonetic)
 		if (i > 0) {
 			strcat(buf, "|");
 		}
-		strcat(buf, w[i] < PACK_N ? pack[w[i]] : "?");
+		strcat(buf, w[i] < PACK_N ? pack[w[i]] : w[i] < PACK_N + EXTRA_N ? pack_extra[w[i] - PACK_N] : "?");
 	}
 	return buf;
 }
@@ -92,6 +104,19 @@ static void test_whole_texts(void)
 	SAYS("Power High:", "power high");
 	SAYS("VOICE PROMPTS", "voice prompts");
 	SAYS("Zone", "zone");
+}
+
+static void test_numbers_whole(void)
+{
+	extra = true;
+	SAYS("100", "100");		// the pack's own word, not "1 hundred"
+	SAYS("105", "100|5");
+	SAYS("300", "300");
+	SAYS("372", "300|72");
+	SAYS("272", "2|hundred|72");	// no "200": the digit and "hundred", then the pack's "72"
+	SAYS("72", "72");
+	SAYS("74", "70|4");
+	extra = false;
 }
 
 static void test_numbers(void)
@@ -146,6 +171,7 @@ int main(void)
 	test_keys_match_voicepack();
 	test_whole_texts();
 	test_numbers();
+	test_numbers_whole();
 	test_words_and_spelling();
 	test_room();
 	printf("# voiceTextTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);

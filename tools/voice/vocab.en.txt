@@ -7,7 +7,10 @@
 #     key | spoken
 # The key is the text the firmware looks up (normalized as in 3.1); spoken is what the voice says, when it differs.
 
-# Numbers
+# Numbers. Up to three digits the radio says from these parts: 0-19, the tens, and a digit plus "hundred". A whole
+# number listed as its own entry is said as that instead, and so are a number's hundreds: a language that doesn't
+# build them from parts lists them (a Macedonian pack: "100 | сто", "200 | двесте", "300 | триста"; German "72 |
+# zweiundsiebzig"). English needs none
 0 | zero
 1 | one
 2 | two

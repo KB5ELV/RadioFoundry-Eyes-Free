@@ -127,10 +127,26 @@ static void say_digits(res_t *r, const char *s, size_t len)
 	}
 }
 
-// 0-99 as words: "7", "13", "40", "72" = "70" "2"
+// A whole number with an entry of its own ("100", "72"): a pack whose language doesn't build a number from its parts
+// lists it (Macedonian 100 is "sto", not "eden sto"; German 72 "zweiundsiebzig")
+static bool say_whole(res_t *r, unsigned v)
+{
+	char k[4];
+	size_t n = v >= 100 ? 3 : v >= 10 ? 2 : 1;
+	k[n] = 0;
+	for (size_t i = n; i > 0; i--, v /= 10u) {
+		k[i - 1] = (char)('0' + v % 10u);
+	}
+	return say_key(r, k);
+}
+
+// 0-99 as words: "7", "13", "40", "72" = "70" "2", unless the pack has "72"
 static void say_small(res_t *r, unsigned v)
 {
 	char k[4];
+	if (v >= 20 && v % 10 != 0 && say_whole(r, v)) {
+		return;
+	}
 	if (v < 20 || v % 10 == 0) {
 		k[0] = v >= 10 ? (char)('0' + v / 10) : (char)('0' + v);
 		k[1] = v >= 10 ? (char)('0' + v % 10) : 0;
@@ -147,7 +163,8 @@ static void say_small(res_t *r, unsigned v)
 	(void)say_key(r, k);
 }
 
-// A number: up to three digits as words ("seventy two", "three hundred five"), more digit by digit (an ID, a
+// A number: up to three digits as words ("seventy two", "three hundred five"; a whole number or its hundreds the pack
+// has as one entry are said as that, say_whole), more digit by digit (an ID, a
 // talkgroup). With a decimal part, the whole part digit by digit too, then "point" and the decimals without their
 // trailing zeros: a frequency or a tone as operators read them ("four three eight point five")
 static void say_number(res_t *r, const char *s, size_t len)
@@ -170,10 +187,15 @@ static void say_number(res_t *r, const char *s, size_t len)
 		for (size_t i = 0; i < dot; i++) {
 			v = v * 10u + (unsigned)(s[i] - '0');
 		}
-		if (v >= 100) {
-			char k[2] = { (char)('0' + v / 100), 0 };
-			(void)say_key(r, k);
-			(void)say_key(r, "hundred");
+		if (v >= 100 && say_whole(r, v)) {
+			v = 0;		// the pack has the whole number
+		} else if (v >= 100) {
+			// The hundreds as the pack has them ("300"), else the digit and "hundred"
+			if (!say_whole(r, v / 100u * 100u)) {
+				char k[2] = { (char)('0' + v / 100), 0 };
+				(void)say_key(r, k);
+				(void)say_key(r, "hundred");
+			}
 			v %= 100;
 			if (v != 0) {
 				say_small(r, v);
