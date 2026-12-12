@@ -56,7 +56,8 @@ python3 tools/voicepack.py build --lang mk --engine rhvoice --voice <a Macedonia
 | `#` with no tab is a comment | Some of the radio's texts start with `#` (`# newest  Back`): with a tab, it's an entry |
 | The letter-A rule is English only | Another language's `A` is said as written |
 
-To start a language, copy a mapping and replace the right column. After a firmware update, rebuild: new texts are
+The `--translate` route and `mk.tsv` are Zvonimir Stanecic's, with thanks to Dorota Krać, who made his first tests
+possible. To start a language, copy a mapping and replace the right column. After a firmware update, rebuild: new texts are
 named as missing. `mk.tsv` is Macedonian. `pl.tsv` and `hr.tsv` are drafts that a native speaker must check
 before use.
 
