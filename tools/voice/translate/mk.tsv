@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
-# Macedonian spoken for a screen in English, by Zvonimir Stanecic (zstanecic), with thanks to Dorota Krać, who made
-# his first tests possible. Build: tools/voicepack.py build --lang mk --engine rhvoice --voice kiko
+# Macedonian spoken for a screen in English, by Zvonimir Stanecic (zstanecic, zvonimirek222@yandex.com), with thanks
+# to Dorota Krać, who made his first tests possible. Build: tools/voicepack.py build --lang mk --engine rhvoice --voice kiko
 # --translate tools/voice/translate/mk.tsv (docs/dev/voice-languages.md)
 # Each line: the English text the radio shows (the pack's key), a tab, the Macedonian the voice says.
 Couldn't save satellite TLE	Не може да се зачуваат сателитските податоци те ел е
