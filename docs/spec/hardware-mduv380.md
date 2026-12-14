@@ -408,3 +408,32 @@ This repo: [hardware-dm1701.md](hardware-dm1701.md) (sections cited) and [codec-
 ## Receive past the rated bands
 
 134-136, 200-260 and 480-520 MHz: the AT1846S data sheet. Receive only, FM, off by default ([radio-features.md](radio-features.md) 6.2). Not measured on the radio.
+
+## Voice prompts
+
+The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio is `CONFIG_VOICE=y CONFIG_DISPLAY_MONO=y
+CONFIG_UI_COLOR=n` (board.toml's `voice` extra). The standard build's RAM is nearly full, and the largest thing in it is
+the 4 bpp frame buffer (10,240 B); at 1 bpp it is 2,560 B, shown white on black, which makes room for the player.
+
+The voice pack's area (`voice_addr`, `voice_size` in boards/uv380_family/flash_uvf.c, board.toml `[flash.stub]
+voice`) is 0xC00000-0xDFFFFF in a voice build: the open-firmware area's top 2 MB, so `openfw_end` is 0xC00000 there
+and the DMR ID database keeps 11.5 MB. An English pack is about 1 MB. `rfoundry voice write` burns it through the stub.
+The board tooling reads the voice build's map, so the codeplug editor offers the ID database 11.5 MB on any build.
+
+The panel is the ST7735 driven at 4 bpp in the standard build; `st7735_write_rows_mono` writes the 1-bit rows. Two MBE
+decoders in one 20 ms block on the STM32F405 are unmeasured, so a prompt suspends Voice FR's decode until they are.
+The voice key at power-on is `#`: the bootloader's entry is PTT + side key 1, which the bootloader checks before
+RadioFoundry runs.
+
+The radio has no USER_3 key, so in a voice build the status readout is side key 2's long press (`SK2_LONG` in
+boards/mduv380/board.c). Side key 1's hold stays the monitor, the radio's only way to open the squelch; dual watch,
+side key 2's hold otherwise, stays in the quick settings and Settings > Keys.
+
+Received FM is muted while a prompt plays, not ducked: the HR_C6000's FM line out plays no I2S PCM, so the prompt
+takes the speaker route alone (owner, 2026-12-11, by ear; [voice-prompts.md](voice-prompts.md) 5.2). Ducking under
+digital voice, which is mixed in PCM, is not yet heard on air.
+
+The programming cable shares the accessory jack with the speaker and mic: with its plug in, the speaker is muted. To
+hear a prompt, take the plug out at the radio. Putting it back with the radio on leaves the host holding the old USB
+device, so neither RadioFoundry nor the bootloader is found until the USB end is plugged in again too (seen 2026-12-08
+on macOS). Switching the radio off before taking the plug out or putting it back avoids it (owner, 2026-12-10).

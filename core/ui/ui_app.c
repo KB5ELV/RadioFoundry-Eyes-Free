@@ -26,6 +26,9 @@
 #include "input/input.h"
 #include "radio/tones.h"
 #include "config.h"
+#if CONFIG_VOICE
+#include "ui_voice.h"
+#endif
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_HOTSPOT || (CONFIG_USB_NETWORK && CONFIG_HOSTLINK)
 #include "hostlink/hostlink.h"
@@ -108,6 +111,7 @@ void ui_focus_changed(void) { update_focus_target(); }
 void ui_toast(const char *text)
 {
 	ui_st.toast = text;
+	ui_st.toast_seq++;
 	toast_until = now + TOAST_MS;
 	dirty = true;
 }
@@ -1605,7 +1609,7 @@ static void quick_activate(int tile)
 			(m == RADIO_MODE_DMR || m == RADIO_MODE_P25) && nxdn ? RADIO_MODE_NXDN :
 			(m == RADIO_MODE_DMR || m == RADIO_MODE_P25 || m == RADIO_MODE_NXDN) && ysf ? RADIO_MODE_YSF :
 			RADIO_MODE_FM;
-		static char msg[12];	// the toast keeps the pointer
+		static char msg[32];	// the toast keeps the pointer
 		sbuf_t b;
 		if (to != RADIO_MODE_FM && (view->am || view->bcast)) {
 			ui_toast(view->am ? TR(QUICK_WHY_AM_ONLY_AIR_BAND, "AM only in the air band") :
@@ -1617,8 +1621,15 @@ static void quick_activate(int tile)
 			break;
 		}
 		sb_init(&b, msg, sizeof msg);
-		sb_str(&b, "VFO: ");	// the VFO keeps its mode; a mode's name is never translated
+		// The VFO keeps its mode; on a channel it is a temporary change, kept by holding OK, which the toast says as
+		// the timeslot tile's does ("Timeslot 2 for now"). A mode's name is never translated
+		if (view->vfo)
+			sb_str(&b, "VFO: ");
 		sb_str(&b, ui_mode_name(to));
+		if (!view->vfo) {
+			sb_chr(&b, ' ');
+			sb_str(&b, TR(QUICK_TOAST_MODE_FOR_NOW, "for now"));
+		}
 		ui_toast(msg);
 		break;
 	}
@@ -2512,7 +2523,13 @@ void ui_app_key(const input_event_t *ev)
 		return;
 	}
 	if (ev->action == ACT_USER_3 && ev->gesture == GESTURE_LONG) {
+#if CONFIG_VOICE
+		// Brief, and the key again while it speaks or soon after: the full readout (ui_voice.h)
+		if (!ui_voice_status(false))
+			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
+#else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));
+#endif
 		return;
 	}
 	// In text entry * and # are the typewriter's keys, not quick settings or a banner's

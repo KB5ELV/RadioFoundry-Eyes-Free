@@ -962,6 +962,13 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 		-DCONFIG_AM_RX=0 -o $@ \
 		uiFlowTest.c $(UIAPP) -lz
 
+# The menu readout (core/ui/ui_voice.c, docs/spec/voice-prompts.md 5.1): what each key has the player say, with a
+# fake player
+TESTS   += uiVoiceTest
+uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_text.c
+	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ uiVoiceTest.c $(UIAPP) $(CORE)/ui/ui_voice.c \
+		$(CORE)/radio/voice_text.c -lz
+
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
 	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
@@ -1005,7 +1012,7 @@ ui-sheets: uiSim
 	UI_GALLERY_COLORS="$(UI_GALLERY_COLORS)" ./uiSim --sheets out/sheets $(GEOM)
 
 run: run-ui
-run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel
+run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault uiFlowTest uiFlowTestNoColor uiFlowTestSatellite uiSim beepReel uiVoiceTest
 	./gfxTest
 	./gfxTestZh
 	./gfxFbEdgeTest
@@ -1017,6 +1024,7 @@ run-ui: gfxTest gfxTestZh gfxFbEdgeTest i18nTest i18nTestNoLang i18nTestDefault 
 	./uiFlowTestSatellite
 	./uiSim --layout
 	./beepReel --out out/beep-reel --no-frames > /dev/null	# checks every beep has a scene and the scenes still run
+	./uiVoiceTest
 .PHONY: run-ui ui-gallery ui-sheets
 
 # AMBE+2 3600x2450 air frame FEC and interleaving (core/dmr/ambe), with vectors from the stock DM-1701 codec's FEC
@@ -1807,6 +1815,23 @@ run-settings: settingsTest spiNorTest spiNandTest spiNandLutTest nandSectorsTest
 	./nandSectorsTest
 	./nandBlocksTest
 .PHONY: run-settings
+
+TESTS   += voiceTextTest
+voiceTextTest: voiceTextTest.c $(CORE)/radio/voice_text.c $(CORE)/radio/voice_text.h
+	$(CC) $(CFLAGS) -Wshadow -o $@ voiceTextTest.c $(CORE)/radio/voice_text.c
+
+TESTS   += voicePlayerTest
+VOICE_PLAYER := $(CORE)/radio/voice.c $(CORE)/radio/voice_text.c $(CORE)/storage/storage.c sim/sim_flash.c \
+	$(wildcard $(CORE)/mbe/imbe*.c) $(wildcard $(CORE)/mbe/mbe_*.c)
+voicePlayerTest: voicePlayerTest.c $(VOICE_PLAYER) $(wildcard $(CORE)/radio/voice*.h $(CORE)/mbe/*.h) sim/sim_flash.h
+	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voicePlayerTest.c $(VOICE_PLAYER) -lm
+
+# The voice prompts (docs/spec/voice-prompts.md 10): the text resolver and the player; the menu readout is in run-ui
+run: run-voice
+run-voice: voiceTextTest voicePlayerTest
+	./voiceTextTest
+	./voicePlayerTest
+.PHONY: run-voice
 
 TESTS   += satelliteStoreTest
 SAT_STORE := $(CORE)/debuglink/debuglink_satellite.c $(CORE)/satellite/store.c $(CORE)/satellite/orbit.c \

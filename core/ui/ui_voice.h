@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioFoundry Authors
+// The status readout (CONFIG_VOICE, docs/spec/voice-prompts.md 6)
+#ifndef UI_VOICE_H
+#define UI_VOICE_H
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "config.h"
+
+// Say what the radio is set to. Full: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color
+// code, power, scan, battery. Not full (the status key): the brief one, mode, channel and power, unless it was said
+// within UI_VOICE_MORE_PASSES quiet UI passes, so the key again goes on to the full one. What was being said stops
+// first. False with no usable voice pack, or at level Off
+#define UI_VOICE_MORE_PASSES	50u
+bool ui_voice_status(bool full);
+
+// After a key was handled (a press, long press or repeat): say what it changed on the screen (docs/spec/voice-prompts.md
+// 5.1). A new screen: its title, then the focused row (or the empty text); the focus moved: the row, label then value;
+// only the value changed: the value; on Home, a new channel: its name. Nothing when the key already queued speech
+// (the status readout) or nothing changed
+void ui_voice_key_done(void);
+// UI passes after a key the focused row's value is watched for a change the radio core applies late (ui_voice_tick)
+#define UI_VOICE_FOLLOW_PASSES	20u
+// UI passes a new channel holds in dual watch before it is said (ui_voice_tick)
+#define UI_VOICE_DUAL_PASSES	4u
+
+// With voice prompts on (Status and above, a pack installed) a key acts with the screen dark: the first press doesn't
+// only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
+#if CONFIG_VOICE
+bool ui_voice_keys_live(void);
+// The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
+// 1 123, 2 abc, 3 pinyin. False on any other screen
+bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
+#else
+static inline bool ui_voice_keys_live(void) { return false; }
+#endif
+
+// Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
+// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs
+void ui_voice_tick(void);
+
+// The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys
+// (input_raw_keys) every few ms after the splash, until it returns false. The first call returns false at once unless
+// the voice key is held without PTT; then the levels are said in turn, one every UI_VOICE_BOOT_STEP_MS, the one said
+// last is stored when the key is released ("saved"), and PTT cancels. Without a pack each level is a count of beeps.
+// The caller drops the key's events afterwards
+#define UI_VOICE_BOOT_STEP_MS	2000u
+#define UI_VOICE_BOOT_BEEP_MS	250u
+#define UI_VOICE_BOOT_WAIT_MS	3000u	// at most this long for the pack check before the first level
+bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw);
+void ui_voice_boot_reset(void);	// as at power-on (tests)
+
+#endif

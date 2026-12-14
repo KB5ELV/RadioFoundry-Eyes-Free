@@ -35,6 +35,7 @@
 #endif
 #include "radio/beep.h"	// beep_t (beep_play only with CONFIG_BEEP)
 #include "radio/spk_aux.h"
+#include "radio/voice.h"	// voice prompts (voice_service only with CONFIG_VOICE)
 #include "radio/sigtone.h"
 #include "radio/vibe.h"	// vibe_t (vibe_play only with CONFIG_VIBRATE)
 #include "radio/tx_limit.h"	// the test TX limit (radio-features.md 3.1)
@@ -10594,6 +10595,10 @@ void radio_sm_poll(radio_sm_t *sm, uint32_t now_ms)
 		sm->beep_due = BEEP_NONE;
 		beep(sm, b);
 	}
+#if CONFIG_VOICE
+	// Voice prompts through the beep's stream: started here, and silenced while the radio transmits
+	voice_service(shared, sm->ptt || sm->view.state == RS_TX, beep_level_now(sm));
+#endif
 	beep_service(shared, now_ms);
 #endif
 #if CONFIG_VIBRATE

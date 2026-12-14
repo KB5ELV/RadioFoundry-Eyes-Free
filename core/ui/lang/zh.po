@@ -550,6 +550,11 @@ msgid "FM only in the broadcast band"
 msgstr "广播波段仅 FM"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_MODE_FOR_NOW"
+msgid "for now"
+msgstr "临时"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
 msgid "VOX off"
 msgstr "VOX 关"
@@ -3889,6 +3894,31 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "扬声器+空中"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_STATUS"
+msgid "Status"
+msgstr "状态"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MENUS"
+msgid "Menus"
+msgstr "菜单"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_VERBOSE"
+msgid "Verbose"
+msgstr "详尽"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_TONE"
+msgid "Tone"
+msgstr "提示音"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_VOICE"
+msgid "Voice"
+msgstr "语音"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -3943,6 +3973,16 @@ msgstr "紧急提示音"
 msgctxt "SET_LABEL_VOICE_PROMPTS"
 msgid "Voice prompts"
 msgstr "语音提示"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PHONETIC_SPELLING"
+msgid "Phonetic spelling"
+msgstr "字母读法"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_READY_SIGNAL"
+msgid "Ready signal"
+msgstr "就绪提示"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"
@@ -5934,7 +5974,7 @@ msgctxt "QUICK_HINT_OK_SETS"
 msgid "  OK sets"
 msgstr "  OK 设定"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "快捷"

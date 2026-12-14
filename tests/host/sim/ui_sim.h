@@ -59,6 +59,8 @@ void sim_set_shot_dir(const char *dir, const char *prefix);
 // Pass NULL to remove a hook.
 void sim_set_tick_hook(void (*hook)(uint32_t now_ms));
 void sim_set_beep_hook(void (*hook)(uint8_t beep, uint32_t now_ms));
+// Called after each press or long press the UI handled (as ui.c's task does after ui_app_key): the voice readout's test
+void sim_set_key_hook(void (*hook)(void));
 
 // Every text gfx_text_fit shortens (with an ellipsis) goes to this hook (NULL: none); sim_rec.shortened counts them
 void sim_set_fit_hook(void (*hook)(const char *src, const char *out));

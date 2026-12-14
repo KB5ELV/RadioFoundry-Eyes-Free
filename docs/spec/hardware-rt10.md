@@ -353,3 +353,11 @@ No codec bytes are in the repository or in a release.
 | Hotspot split, USRP | not written: no continuous base-station outbound; USRP's 8 kHz audio both ways needs more than 115200 baud |
 | Screen-only features | left out: no display (`boards/rt10/config.mk`) |
 | Microphone through the programming cable's line | measured: barely couples. FM key-ups on the SDR bench with 0x55 bursts at 6000 and 2400 baud on the line: the audio rose from about 5 Hz rms deviation to 6-8 Hz rms during the bursts, no tone. `tests/hil/test_mic_uart_inject.py` leaves the RT10 out |
+
+## Voice prompts
+
+With no display, this radio is the one the voice prompts ([voice-prompts.md](voice-prompts.md)) help most: Menus is
+its default level, and its voice key at power-on is a side key the board names. Open: where a 0.9 MB pack goes in the
+2 MB data flash (section 4), and what the stock voice prompt chip on PTB28 / PTB29 (section 3) is. The design doesn't
+need the chip.
+

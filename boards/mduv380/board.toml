@@ -54,6 +54,9 @@ values = [
 [ci]
 extra = [
 	{ name = "chinese", make = ["CONFIG_LANG_ZH=y", "CONFIG_LANG_DEFAULT_ZH=y", "CONFIG_SATELLITE_TLE=n", "CONFIG_NXDN=n", "CONFIG_SNMP=n"] },
+	# Voice prompts (docs/spec/voice-prompts.md 12): the standard build's RAM is nearly full, so the frame buffer goes
+	# to 1 bpp for the player's 2.4 KB
+	{ name = "voice", make = ["CONFIG_VOICE=y", "CONFIG_DISPLAY_MONO=y", "CONFIG_UI_COLOR=n"] },
 ]
 
 [flash]
@@ -145,6 +148,12 @@ key_prefix = "00AA8989"
 id = 5
 tested = false
 spi = { bus = 1, mode = 0, hz = 4500000 }
+
+# The voice pack (CONFIG_VOICE, docs/spec/voice-prompts.md 3): the flash map's voice area, the open-firmware area's
+# top 2 MB in a voice build (boards/uv380_family/flash_uvf.c). tools/voicepack.py build writes the pack and
+# `rfoundry voice write` burns it here
+voice = 0xC00000
+voice_size = 0x200000
 
 # The codec where the merge puts it (docs/spec/codec-placement.md): tables at their stock address, the code after them
 # (or at the start of sector 10 when it doesn't fit there) and the descriptor, all in sectors 10 and 11. stock lists the SHA-256 of each stock file rfoundry merges the codec

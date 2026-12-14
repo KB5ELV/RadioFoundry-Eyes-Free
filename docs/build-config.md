@@ -192,6 +192,8 @@ below are for an STM32F4 radio.
 | `CONFIG_LANG_DEFAULT_ZH` | n | The radio starts in Chinese, as `CONFIG_LANG_DEFAULT_ES`. Needs `CONFIG_LANG_ZH` |
 | `CONFIG_CJK_GLYPHS` | `CONFIG_LANG_ZH` | The CJK glyph table (`core/ui/cjk_font_data.c`, built by `tools/cjkfont.py`; the face's ~128 KB rodata). Off while `CONFIG_LANG_ZH` stays on keeps the translated Chinese menus but drops the glyphs, for a board too small to show Chinese (it draws boxes for any Chinese). Needs `CONFIG_LANG_ZH` |
 | `CONFIG_UI_COLOR` | y (n on a monochrome radio) | color screen settings: Theme, Highlight color and Filled status bar in Settings > Display (`docs/spec/ui.md` 5, 8). Off: no such rows, the dark theme's colors. About 600 B; off for radios whose only screen is monochrome |
+| `CONFIG_VOICE` | n | voice prompts (`docs/spec/voice-prompts.md`): the menus and the operating state spoken from a voice pack that `rfoundry voice write` puts in the data flash. Needs a board whose flash map has a voice area ([feature-matrix.md](feature-matrix.md)); on a radio whose RAM is full, build it with `CONFIG_DISPLAY_MONO` |
+| `CONFIG_DISPLAY_MONO` | n | a color panel's frame buffer at 1 bpp, the panel shown white on black: three quarters of the 4 bpp buffer's RAM back (7,680 B at 160 x 128), for a build that needs RAM more than color, such as voice prompts (`docs/spec/voice-prompts.md` 12). Read by the boards whose display supports it ([feature-matrix.md](feature-matrix.md)); turn `CONFIG_UI_COLOR` off with it |
 | `CONFIG_UI_SETTINGS` | y | the Settings menu on the radio; off: settings keep their stored values and are set with qdmr (`docs/spec/ui.md` 5) |
 
 Derived (not set by hand): `CONFIG_DMR_DATA_CORE`, the shared packet data / CSBK code, on when any data feature is;

@@ -410,12 +410,18 @@ Follow [Installing](02-installing.md) with these values.
 | Red Back key | **Back** |
 | Arrow keys | **Up**, **Down** |
 | SK1 (upper side key) | **Monitor** |
-| SK2 (lower side key) | **A/B** |
+| SK2 (lower side key) | **A/B**; hold: in a build with voice prompts, speaks the status |
 | **PTT** | **PTT** |
 | Channel knob | Channel knob |
 
 No **P1**, **P2**, **SK3** or top key, so no **Power level** or zone keys and no emergency key. Change the zone with
 **OK**, **4**, the power with **\***, **1**.
+
+With voice prompts ([Voice prompts](17b-voice-prompts.md)): received FM is muted while a prompt speaks, rather than
+turned down, and comes back after. The speaker is muted while the programming
+cable's plug is in the side jack, so take it out to listen. Switch the radio off before taking the plug out or
+putting it back: done with the radio on, the computer may not find the radio again until the cable's USB end is
+unplugged and plugged back in too.
 
 ### MD-UV380 power levels
 

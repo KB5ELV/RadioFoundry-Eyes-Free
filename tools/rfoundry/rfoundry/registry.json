@@ -6271,7 +6271,11 @@
      "cs": "PD7",
      "idle": []
     },
-    "spi_nand": null
+    "spi_nand": null,
+    "voice": [
+     12582912,
+     14680064
+    ]
    },
    "variants": {},
    "anytone_models": {},

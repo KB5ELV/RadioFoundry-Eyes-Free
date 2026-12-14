@@ -258,7 +258,8 @@ typedef struct {
 	uint8_t sig_fm[3];
 	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t reserved11;		// 0
+	uint8_t voice_flags;		// voice prompts: SETTINGS_VOICE_* (was reserved11: an older record reads 0, prompts off
+					// and the ready tone)
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -411,6 +412,27 @@ static inline void settings_set_crash_contact(settings_t *s, uint16_t num)
 static inline uint8_t settings_tones_off(const settings_t *s)
 {
 	return (uint8_t)((s->sound_flags & SETTINGS_TONES_OFF_MASK) >> SETTINGS_TONES_OFF_SHIFT);
+}
+// settings_t.voice_flags (docs/spec/voice-prompts.md 8). A factory reset keeps the byte: the operator needs the voice
+// to find the settings again
+#define SETTINGS_VOICE_LEVEL_MASK	0x03u	// the level:
+#define SETTINGS_VOICE_OFF		0u
+#define SETTINGS_VOICE_STATUS		1u	// the status key and events
+#define SETTINGS_VOICE_MENUS		2u	// and every menu move
+#define SETTINGS_VOICE_VERBOSE		3u	// and row numbers
+#define SETTINGS_VOICE_PHONETIC		0x04u	// letters said as the phonetic alphabet
+#define SETTINGS_VREADY_SHIFT		3	// the ready signal once the voice pack is checked after start:
+#define SETTINGS_VREADY_MASK		0x18u
+#define SETTINGS_VREADY_TONE		0u	// two rising notes; an error tone when the pack is missing or damaged
+#define SETTINGS_VREADY_OFF		1u
+#define SETTINGS_VREADY_VOICE		2u	// "ready", the tone without a pack
+static inline uint8_t settings_voice_level(const settings_t *s)
+{
+	return (uint8_t)(s->voice_flags & SETTINGS_VOICE_LEVEL_MASK);
+}
+static inline uint8_t settings_voice_ready(const settings_t *s)
+{
+	return (uint8_t)((s->voice_flags & SETTINGS_VREADY_MASK) >> SETTINGS_VREADY_SHIFT);
 }
 static inline void settings_set_tones_off(settings_t *s, uint8_t off)
 {
