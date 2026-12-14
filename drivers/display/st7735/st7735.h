@@ -43,6 +43,10 @@ void st7735_write_rows(const st7735_t *p, const uint16_t *fb, uint16_t y0, uint1
 // the driver needs no line buffer
 void st7735_write_rows_indexed(const st7735_t *p, const uint8_t *fb, const uint16_t *palette, uint16_t y0, uint16_t y1);
 
+// The same from a 1-bit frame buffer (rows of (width + 7) / 8 bytes, MSB left): a set bit is ink, a clear one paper,
+// both RGB565. For a build that keeps a color panel's frame buffer at 1 bpp to save RAM (CONFIG_DISPLAY_MONO)
+void st7735_write_rows_mono(const st7735_t *p, const uint8_t *fb, uint16_t ink, uint16_t paper, uint16_t y0, uint16_t y1);
+
 // Fill a rectangle of panel addresses (offsets not applied: for clearing hidden rows); x1, y1 exclusive
 void st7735_fill_raw(const st7735_t *p, uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t color);
 

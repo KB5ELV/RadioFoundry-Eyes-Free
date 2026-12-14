@@ -137,6 +137,15 @@ static const char *const power_names[] = { "250mW", "500mW", "750mW", "1W", "2W"
 #define BOARD_NAME	"MD-UV380"
 #endif
 
+// The status readout (docs/spec/voice-prompts.md 6) is long USER_3, a key this radio lacks: in a voice build it takes
+// SK2's long press. SK1's hold stays the monitor, the radio's only way to open the squelch; dual watch (SK2's hold
+// otherwise) stays in the quick settings and Settings > Keys
+#if CONFIG_VOICE
+#define SK2_LONG	ACT_USER_3
+#else
+#define SK2_LONG	ACT_USER_2
+#endif
+
 // docs/ux/information-architecture.md 7.1 on a radio without function or top keys (a few-key map): the zone and power
 // are reached from the menus. SK1 is the upper side key (held with PTT at power-on it is the bootloader combination,
 // which the running firmware never sees), SK2 the lower one (hardware-mduv380.md 5)
@@ -158,7 +167,7 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
 	{ KEY_SK1, ACT_MONITOR, ACT_MONITOR, true, false, 0 },
-	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
+	{ KEY_SK2, ACT_AB, SK2_LONG, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
 

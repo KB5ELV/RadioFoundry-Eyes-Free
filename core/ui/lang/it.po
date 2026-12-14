@@ -548,6 +548,11 @@ msgid "FM only in the broadcast band"
 msgstr "Solo FM in banda broadcast"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_MODE_FOR_NOW"
+msgid "for now"
+msgstr "per ora"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
 msgid "VOX off"
 msgstr "VOX off"
@@ -3887,6 +3892,31 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "Altoparlante + onda"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_STATUS"
+msgid "Status"
+msgstr "Stato"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MENUS"
+msgid "Menus"
+msgstr "Menu"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_VERBOSE"
+msgid "Verbose"
+msgstr "Dettagliato"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_TONE"
+msgid "Tone"
+msgstr "Tono"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_VOICE"
+msgid "Voice"
+msgstr "Voce"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -3941,6 +3971,16 @@ msgstr "Tono emergenza"
 msgctxt "SET_LABEL_VOICE_PROMPTS"
 msgid "Voice prompts"
 msgstr "Voce guida"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PHONETIC_SPELLING"
+msgid "Phonetic spelling"
+msgstr "Spelling fonetico"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_READY_SIGNAL"
+msgid "Ready signal"
+msgstr "Segnale di pronto"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"
@@ -5917,7 +5957,7 @@ msgctxt "QUICK_HINT_OK_SETS"
 msgid "  OK sets"
 msgstr "  OK imposta"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "Rapido"

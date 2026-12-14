@@ -1,0 +1,1677 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# Macedonian spoken for a screen in English, by Zvonimir Stanecic (zstanecic, zvonimirek222@yandex.com), with thanks
+# to Dorota Krać, who made his first tests possible. Build: tools/voicepack.py build --lang mk --engine rhvoice --voice kiko
+# --translate tools/voice/translate/mk.tsv (docs/dev/voice-languages.md)
+# Each line: the English text the radio shows (the pack's key), a tab, the Macedonian the voice says.
+Couldn't save satellite TLE	Не може да се зачуваат сателитските податоци те ел е
+PC Loader Connected	Поврзан е пе це вчитувач
+Power-cycle to exit	Исклучете го и вклучете го радиото за излез
+CI build	Изработка од це и
+Build service	Сервис за изработка
+Pull request	Пул реквест
+Local build	Локална изработка
+Fork	Форк
+Unknown	Непознато
+MCU:	Микроконтролер
+Flash:	Флеш меморија
+Display:	Екран
+DMR chip:	Де ем ер чип
+RF chip:	Радио чип
+Hardware:	Хардвер
+not set	не е поставено
+Off	Исклучено
+ago	претходно
+North	Север
+Northeast	Североисток
+East	Исток
+Southeast	Југоисток
+South	Југ
+Southwest	Југозапад
+West	Запад
+Northwest	Северозапад
+OK Menu  * Quick	Океј мени, ѕвездичка брзи поставки
+OK Menu  Hold OK Quick	Океј мени, задржи океј брзи поставки
+Not saved	Не е зачувано
+All call	Повик до сите
+For now only: save it in qdmr	Само привремено: зачувајте го во кју де ем ер
+Talk target: not in this build	Цел на разговор: не е во оваа верзија
+Default now:	Сега стандардно
+Talking to	Зборувате со
+No calls heard yet	Се уште нема слушнати повици
+Message from	Порака од
+Sent to	Испратено до
+Delivered to	Доставено до
+No answer from	Нема одговор од
+Not delivered: send again	Не е доставено: испратете повторно
+Call alert from	Повикувачки сигнал од
+PTT replies	Пе те те одговара
+Private call from	Приватен повик од
+answered (	одговори
+Off or out of range: try later	Исклучено или надвор од домет: обидете се подоцна
+Hotspot started by host	Хотспотот го вклучи компјутерот
+OK stops it	Океј го запира
+APRS message from	А пе ер ес порака од
+Couldn't save: try again	Не може да се зачува: обидете се повторно
+answered the alert	одговори на сигналот
+Couldn't switch off	Не може да се исклучи
+Turn the knob off	Исклучете го со копчето
+⤓ Channel from	Канал од
+⤓ Zone from	Зона од
+Not sent to	Не е испратено до
+Try again on a DMR channel	Обидете се повторно на де ем ер канал
+Updated	Ажурирано
+Imported	Увезено
+trunked: system not set up	транкинг: системот не е поставен
+channel, receive only	канал, само прием
+channels, receive only	канали, само прием
+Zone not imported	Зоната не е увезена
+Bands:	Опсези
+Type at least the MHz digits	Внесете барем цифри за мегахерци
+Not in a band: type more digits	Не е во опсег: внесете повеќе цифри
+All digits typed: OK or # tunes	Сите цифри се внесени: океј или тараба поставува
+Digital monitor on	Дигитален монитор вклучен
+Digital monitor off	Дигитален монитор исклучен
+Keys locked: hold * to unlock	Тастерите се заклучени: задржете ѕвездичка за отклучување
+Keys locked: hold Back to unlock	Тастерите се заклучени: задржете назад за отклучување
+VFO settings save automatically	Поставките на ве еф о се зачувуваат автоматски
+Stop hotspot to save	Запрете го хотспотот за да зачувате
+Nothing to save	Нема што да се зачува
+Pick a saved channel	Изберете зачуван канал
+Channel saving unavailable	Зачувувањето канал не е достапно
+Saved to channel	Зачувано во канал
+Save busy: try again	Зачувувањето е зафатено: обидете се повторно
+Home zone:	Домашна зона
+Zone:	Зона
+Only one zone	Само една зона
+Copied to VFO	Копирано во ве еф о
+Already in VFO	Веќе е во ве еф о
+VFO: no DMR in this build	Ве еф о: нема де ем ер во оваа верзија
+VFO: no FM in this build	Ве еф о: нема еф ем во оваа верзија
+VFO: frequency outside its bands	Ве еф о: фреквенцијата е надвор од опсезите
+VFO: not in this build	Ве еф о: не е во оваа верзија
+Back to channels	Назад кон каналите
+Scan: not in this build	Скенирање: не е во оваа верзија
+Scan stopped	Скенирањето е запрено
+Scanning the band	Се скенира опсегот
+Scanning this zone	Се скенира оваа зона
+Not scanning	Не се скенира
+Skipped until the scan stops	Прескокнато додека не запре скенирањето
+Nothing to skip yet	Се уште нема што да се прескокне
+Default:	Стандардно
+Speed dial	Брзо бирање
+is empty: set it in qdmr	е празно: поставете го во кју де ем ер
+Call stopped	Повикот е запрен
+Reply ended	Одговорот заврши
+Back to the channel's UR	Назад на у ер од каналот
+Changes undone	Промените се поништени
+Can't transmit there	Не може да се предава таму
+Color code: not in this build	Колор код: не е во оваа верзија
+DG-ID: not in this build	Де ге ај ди: не е во оваа верзија
+FM only: this is a DMR channel	Само еф ем: ова е де ем ер канал
+FM only: this is a P25 channel	Само еф ем: ова е пе дваесет и пет канал
+FM only: this is NXDN	Само еф ем: ова е ен икс де ен
+Not in this build	Не е во оваа верзија
+Privacy: not in this build	Приватност: не е во оваа верзија
+VFO: one mode in this build	Ве еф о: еден режим во оваа верзија
+VOX: not on this radio yet	Вокс: се уште го нема на ова радио
+Bandwidth 25 kHz	Ширина на опсег дваесет и пет килохерци
+Bandwidth 12.5 kHz	Ширина на опсег дванаесет запирка пет килохерци
+Up/Dn tone  # TX/RX	Горе или долу тон, тараба предавање или прием
+AM only in the air band	Само а ем во воздухопловниот опсег
+FM only in the broadcast band	Само еф ем во радиодифузниот опсег
+for now	привремено
+VOX off	Вокс исклучен
+VOX on: speak to transmit	Вокс вклучен: зборувајте за да предавате
+Timeslot 1	Временски слот еден
+Timeslot 2	Временски слот два
+Timeslot 1 for now	Временски слот еден привремено
+Timeslot 2 for now	Временски слот два привремено
+Privacy on for now	Приватност вклучена привремено
+Privacy off	Приватност исклучена
+No privacy key: set one in Settings > Privacy	Нема клуч за приватност: поставете го во Поставки, па Приватност
+Power	Моќност
+All digits typed: OK sets TX	Сите цифри се внесени: океј поставува предавање
+Tone for RX and TX	Тон за прием и предавање
+Tone for TX only	Тон само за предавање
+Tone for RX only	Тон само за прием
+No actions here	Тука нема дејства
+Emergency acknowledged	Итниот повик е потврден
+Hotspot stopped	Хотспотот е запрен
+Hotspot on: OK stops it	Хотспот вклучен: океј го запира
+No item with that number	Нема ставка со тој број
+Nothing to save here	Тука нема што да се зачува
+Nothing to open	Нема што да се отвори
+Find:	Барај
+No match: Back deletes a key	Нема совпаѓање: назад брише знак
+Receive only. Sensitivity not rated	Само прием. Осетливоста не е оценета
+Emergency: not in this build	Итен повик: не е во оваа верзија
+Emergency needs a DMR channel and ID	Итниот повик бара де ем ер канал и ај ди
+EMERGENCY sent: hold again to cancel	Итниот повик е испратен: задржете повторно за откажување
+Emergency canceled	Итниот повик е откажан
+Call back: DMR only	Повратен повик: само де ем ер
+PTT is off while locked: hold * to unlock	Пе те те е исклучен додека е заклучено: задржете ѕвездичка за отклучување
+PTT is off while locked: hold Back to unlock	Пе те те е исклучен додека е заклучено: задржете назад за отклучување
+Keys unlocked	Тастерите се отклучени
+Talk target: DMR channels only	Цел на разговор: само де ем ер канали
+Talkgroup name first	Прво името на говорната група
+Talkgroup number first	Прво бројот на говорната група
+Volume: use the knob	Јачина: користете го копчето
+Voice prompts: not in this build	Гласовни најави: не се во оваа верзија
+Not used here	Не се користи тука
+Switching off in 1 min	Се исклучува за една минута
+Any key keeps it on	Секој тастер го држи вклучено
+Battery	Батерија
+: charge soon	наполнете ја наскоро
+Back on	Повторно вклучено
+Poll: no short data	Барање: нема кратки податоци
+That zone was deleted	Таа зона е избришана
+APRS TX	А пе ер ес предавање
+Moved to	Преместено во
+1 min	Една минута
+2 min	Две минути
+5 min	Пет минути
+10 min	Десет минути
+15 min	Петнаесет минути
+30 min	Триесет минути
+PTT	Пе те те
+Auto	Автоматски
+None	Ништо
+Both	Двете
+Computer	Компјутер
+Fixed	Фиксно
+N America	Северна Америка
+Europe	Европа
+Australia	Австралија
+New Zealand	Нов Зеланд
+Japan	Јапонија
+China	Кина
+Custom	Прилагодено
+Set your callsign (the radio name) in qdmr.	Поставете го вашиот повикувачки знак, името на радиото, во кју де ем ер
+No APRS frequency: pick a region.	Нема а пе ер ес фреквенција: изберете регион
+Pick a frequency in a ham band this radio sends on.	Изберете фреквенција во аматерски опсег на кој ова радио предава
+No APRS tones on this radio; DMR positions work.	Нема а пе ер ес тонови на ова радио; де ем ер позициите работат
+APRS: not in this build	А пе ер ес: не е во оваа верзија
+No callsign	Нема повикувачки знак
+on	вклучено
+(sending)	се испраќа
+No position	Нема позиција
+Next in	Следно за
+Sent	Испратено
+Send position now	Испрати позиција сега
+Send mode	Режим на испраќање
+Frequency	Фреквенција
+Path	Патека
+Interval	Интервал
+Position after PTT	Позиција по пе те те
+SmartBeaconing	Смарт биконинг
+Send via	Испрати преку
+KISS on USB	Кис на у ес бе
+Stations heard	Слушнати станици
+Mute APRS audio	Исклучи звук на а пе ер ес
+NMEA on USB	Ен ем е а на у ес бе
+As channel	Како каналот
+Sending position	Се испраќа позиција
+Set your callsign first	Прво поставете повикувачки знак
+Can't send now	Не може да се испрати сега
+Beacons off	Биконите се исклучени
+This radio can't receive APRS	Ова радио не може да прима а пе ер ес
+0-9 pick  Back	Нула до девет избира, назад
+Heard	Слушнато
+# newest  Back	Тараба најнови, назад
+Nothing heard yet	Се уште ништо не е слушнато
+Message	Порака
+No longer in list	Повеќе не е во листата
+Distance	Растојание
+Direct	Директно
+Via digipeater	Преку дигипитер
+Position age	Старост на позицијата
+Speed	Брзина
+Course	Курс
+Symbol	Симбол
+Packets	Пакети
+OK choose  Back	Океј избира, назад
+Send to	Испрати до
+Call CQ	Повикај це ку
+Call last caller	Повикај го последниот повикувач
+Echo test	Ехо тест
+Link reflector	Поврзи рефлектор
+Unlink	Прекини врска
+Gateway info	Информации за порталот
+My call	Мој знак
+Suffix	Суфикс
+Reflector and module: REF030C	Рефлектор и модул: ер е еф нула три нула це
+Link: press PTT once	Поврзување: притиснете пе те те еднаш
+Saved	Зачувано
+D-STAR channels only	Само ди стар канали
+Calling CQ	Се повикува це ку
+No caller heard yet	Се уште нема слушнат повикувач
+Calling the last caller	Се повикува последниот повикувач
+Echo: talk, then listen	Ехо: зборувајте, потоа слушајте
+Unlink: press PTT once	Прекин на врска: притиснете пе те те еднаш
+Info: press PTT once	Информации: притиснете пе те те еднаш
+D-STAR: not in this build	Ди стар: не е во оваа верзија
+Not a D-STAR channel	Не е ди стар канал
+Air Band AM	Воздухопловен опсег а ем
+No tone	Без тон
+Can't watch that channel: pick another	Тој канал не може да се следи: изберете друг
+B is the channel you are on: pick another	Бе е каналот на кој сте: изберете друг
+Dual watch on	Двојно следење вклучено
+Dual watch off: on B	Двојно следење исклучено: на бе
+Dual watch off: on A	Двојно следење исклучено: на а
+Press Back again to stop dual watch	Притиснете назад повторно за да го запрете двојното следење
+Talking on B	Зборувате на бе
+Talking on A	Зборувате на а
+Talk back on B	Одговор на бе
+Talk back on A	Одговор на а
+That is A: pick another	Тоа е а: изберете друг
+That is B: pick another	Тоа е бе: изберете друг
+Only one channel in this zone	Само еден канал во оваа зона
+No other channel here: A has it	Тука нема друг канал: а го има
+No other channel here: B has it	Тука нема друг канал: бе го има
+Turn on dual watch first	Прво вклучете двојно следење
+B zone:	Зона бе
+A zone:	Зона а
+No other zone	Нема друга зона
+No other channel to watch	Нема друг канал за следење
+DMR call	Де ем ер повик
+P25 call	Пе дваесет и пет повик
+NXDN call	Ен икс де ен повик
+AM signal	А ем сигнал
+FM signal	Еф ем сигнал
+to you	до вас
+Dual watch off: on	Двојно следење исклучено: на
+Dual watch off: scanning	Двојно следење исклучено: скенирање
+B: VFO	Бе: ве еф о
+A: VFO	А: ве еф о
+Talk on B	Зборувај на бе
+Talk on A	Зборувај на а
+Change A	Промени а
+Change B	Промени бе
+Caller	Повикувач
+Stop, stay on B	Запри, остани на бе
+Stop, stay on A	Запри, остани на а
+Dual Watch	Двојно следење
+1-5 pick  Back	Еден до пет избира, назад
+Watch on	Следи на
+OK watch  0-9 find  Back	Океј следи, нула до девет бара, назад
+Zone for	Зона за
+OK pick  Back	Океј избира, назад
+Contacts	Контакти
+Messages	Пораки
+Recent	Неодамнешни
+Channels	Канали
+Tools	Алатки
+Settings	Поставки
+Roaming	Роаминг
+Ch	Канал
+Channel	Канал
+Contact	Контакт
+Talk to TG	Зборувај со говорна група
+Private call	Приватен повик
+Tune VFO to	Постави ве еф о на
+Create contact	Создај контакт
+Phone call	Телефонски повик
+Menu	Мени
+No actions for this result	Нема дејства за овој резултат
+PTT talk  OK open  # more	Пе те те зборува, океј отвора, тараба повеќе
+Status	Статус
+Sky	Небо
+Signal	Сигнал
+Grid	Локатор
+good	добар
+fair	среден
+poor	слаб
+3D Fix	Три де позиција
+2D Fix	Два де позиција
+Fix	Позиција
+Searching	Се бара
+No signal	Нема сигнал
+used,	користени
+seen	видени
+Sats	Сателити
+Lat	Географска ширина
+Lon	Географска должина
+Alt	Височина
+No positions yet	Се уште нема позиции
+No satellites yet	Се уште нема сателити
+of	од
+in the fix	во позицијата
+No fix yet	Се уште нема позиција
+No GPS, or it is off	Нема ге пе ес, или е исклучен
+Settings > Location	Поставки, па Локација
+Up Down page  Back	Горе долу страница, назад
+Last caller	Последен повикувач
+Zones	Зони
+new	нов
+Scanning	Скенирање
+Channels: not in this build	Канали: не се во оваа верзија
+1-7 open  Back	Еден до седум отвора, назад
+Talk to	Зборувај со
+Radio check	Проверка на радио
+Call alert	Повикувачки сигнал
+Position	Позиција
+In contacts	Во контактите
+Save as contact	Зачувај како контакт
+Speak status	Изговори статус
+Save to channel	Зачувај во канал
+Make channel default	Постави го каналот како стандарден
+Poll short data	Побарај кратки податоци
+Messages: not in this build	Пораки: не се во оваа верзија
+Checking	Се проверува
+Radio check: not in this build	Проверка на радио: не е во оваа верзија
+Call alert to	Повикувачки сигнал до
+Call alert: not in this build	Повикувачки сигнал: не е во оваа верзија
+Position requests: not in this build	Барања за позиција: не се во оваа верзија
+Already in your contacts	Веќе е во вашите контакти
+Add contacts in qdmr	Додајте контакти во кју де ем ер
+Polling	Се бара
+1-9 pick  PTT talk  Back	Еден до девет избира, пе те те зборува, назад
+OK	Океј
+On my way	На пат сум
+Call me	Повикај ме
+Can't talk now	Не можам да зборувам сега
+To callsign	До повикувачки знак
+Enter	Внеси
+Write...	Напиши
+Request acknowledgment	Побарај потврда
+Include position	Вклучи позиција
+Couldn't send: try again	Не може да се испрати: обидете се повторно
+Sending to	Се испраќа до
+Callsign	Повикувачки знак
+To	До
+OK send  Back	Океј испраќа, назад
+(no name)	без име
+New contact	Нов контакт
+0-9 find  OK talk  # more	Нула до девет бара, океј зборува, тараба повеќе
+No contact matches	Нема контакт што одговара
+No contacts: add them in qdmr	Нема контакти: додајте ги во кју де ем ер
+Back	Назад
+Contacts: not in this build	Контакти: не се во оваа верзија
+New APRS message	Нова а пе ер ес порака
+OK open  # reply  Back	Океј отвора, тараба одговара, назад
+No messages yet	Се уште нема пораки
+Full message	Цела порака
+Reply "OK"	Одговори океј
+Reply "On my way"	Одговори на пат сум
+Call	Повикај
+Delete	Избриши
+Message deleted	Пораката е избришана
+Couldn't delete: try again	Не може да се избрише: обидете се повторно
+From	Од
+OK choose  # more  Back	Океј избира, тараба повеќе, назад
+Private	Приватно
+PTT talk  # more  Back	Пе те те зборува, тараба повеќе, назад
+Create New Zone	Создај нова зона
+Here,	Тука,
+Here	Тука
+VFO: type a frequency	Ве еф о: внесете фреквенција
+The VFO has no channel list	Ве еф о нема листа на канали
+OK go  # channels  0-9 find	Океј оди, тараба канали, нула до девет бара
+No zones	Нема зони
+System not set up	Системот не е поставен
+Couldn't save now: try again	Не може да се зачува сега: обидете се повторно
+Add channel	Додај канал
+Zone options	Опции за зоната
+⤒ Share zone to...	Сподели зона со
+⤒ Share channel to...	Сподели канал со
+Zone sharing: not in this build	Споделување зони: не е во оваа верзија
+Saving the zone: try again	Зачувување на зоната: обидете се повторно
+Private ID	Приватен ај ди
+Go to a DMR channel to send	Одете на де ем ер канал за да испратите
+Can't send now: try again	Не може да се испрати сега: обидете се повторно
+via	преку
+Sending	Се испраќа
+Share To	Сподели со
+0-9 find or ID  OK send  Back	Нула до девет бара или ај ди, океј испраќа, назад
+No contacts: type an ID	Нема контакти: внесете ај ди
+Import	Увези
+Preview	Преглед
+Reject	Одбиј
+Busy saving: try again	Се зачувува: обидете се повторно
+Importing...	Се увезува
+No channel in this radio's bands	Нема канал во опсезите на ова радио
+Offer rejected	Понудата е одбиена
+, from	, од
+not in band	не е во опсег
+trunked channel unavailable: system not set up	транкинг каналот не е достапен: системот не е поставен
+trunked channels unavailable: system not set up	транкинг каналите не се достапни: системот не е поставен
+Channel Share Received ⤓	Примен споделен канал
+Zone Share Received ⤓	Примена споделена зона
+No share waiting	Нема споделување што чека
+Not in band	Не е во опсег
+OK or Back returns	Океј или назад враќа
+No zone offer waiting	Нема понуда за зона што чека
+Add to Zone	Додај во зона
+OK add  Back	Океј додава, назад
+OK go  # edit  0-9 find	Океј оди, тараба уредува, нула до девет бара
+OK go  # share  0-9 find	Океј оди, тараба споделува, нула до девет бара
+OK go  0-9 find  Back	Океј оди, нула до девет бара, назад
+Empty zone	Празна зона
+That's the most it can hold	Тоа е најмногу што може да собере
+Name	Име
+Satellite	Сателит
+1 ABC	Еден, А Бе Це
+2 ABC	Два, А Бе Це
+Back delete  # ABC/123/abc  OK keep	Назад брише, тараба А Бе Це, или броеви, или мали букви, океј задржува
+Back delete  # ABC/123/abc  OK send	Назад брише, тараба А Бе Це, или броеви, или мали букви, океј испраќа
+New from current	Нов од тековниот
+Not in any zone: add it to one to use it	Не е во ниедна зона: додајте го во зона за да го користите
+No free channel	Нема слободен канал
+OK details  # go  0-9 find	Океј детали, тараба оди, нула до девет бара
+No channels	Нема канали
+New Channel	Нов канал
+Radio's	На радиото
+Number	Број
+Mode	Режим
+Rate	Брзина
+RX only	Само прием
+Bandwidth	Ширина на опсег
+RX CTCSS/DCS	Прием це те це ес ес или де це ес
+TX CTCSS/DCS	Предавање це те це ес ес или де це ес
+Tone burst	Тонски импулс
+AES key	А е ес клуч
+Color code	Колор код
+Timeslot	Временски слот
+TX contact	Контакт за предавање
+RX group list	Листа на групи за прием
+Own ID	Сопствен ај ди
+Direct mode	Директен режим
+Talk permit beeps	Звучни сигнали за дозвола за зборување
+Talker alias TS1	Алијас на говорникот, временски слот еден
+Talker alias TS2	Алијас на говорникот, временски слот два
+TX time-out	Временско ограничување на предавањето
+Scan	Скенирање
+Battery saver	Штедење батерија
+Tune to this ch	Постави на овој канал
+Save	Зачувај
+Save as new channel	Зачувај како нов канал
+Talkaround	Директна врска
+Yes	Да
+No	Не
+Skipped	Прескокнат
+Scanned	Скениран
+Give it a name first	Прво дајте му име
+RX is outside the radio's bands	Приемот е надвор од опсезите на радиото
+TX can't transmit there: set RX only	Не може да се предава таму: поставете само прием
+Receive only band: set FM	Опсег само за прием: поставете еф ем
+Pick a TX contact first	Прво изберете контакт за предавање
+NXDN IDs go up to 65519	Ен икс де ен ај ди броевите одат до шеесет и пет илјади петсто деветнаесет
+No changes to save	Нема промени за зачувување
+Saved as channel	Зачувано како канал
+Saved channel	Каналот е зачуван
+IDs go up to 16776415	Ај ди броевите одат до шеснаесет милиони седумстотини седумдесет и шест илјади четиристотини и петнаесет
+DCS codes use digits 0-7	Де це ес кодовите користат цифри од нула до седум
+F7F is for repeaters	Еф седум еф е за репетитори
+Not changed: 0 to 495, steps of 15	Не е променето: од нула до четиристотини деведесет и пет, во чекори од петнаесет
+Not a DCS code	Не е де це ес код
+CTCSS goes 60.0 to 260.0	Це те це ес ес оди од шеесет до двесте и шеесет
+Save first: hold OK	Прво зачувајте: задржете океј
+Air band: receive only	Воздухопловен опсег: само прием
+Broadcast: receive only	Радиодифузија: само прием
+Tones: not in this build	Тонови: не се во оваа верзија
+Save as new channel to use another number	Зачувајте како нов канал за да користите друг број
+Zones: change them with qdmr for now	Зони: засега менувајте ги со кју де ем ер
+Empty channel	Празен канал
+OK change  hold OK save  Back	Океј менува, задржи океј зачувува, назад
+OK tunes to it  Back	Океј поставува на него, назад
+No, keep editing	Не, продолжи со уредување
+Yes, save	Да, зачувај
+Yes, discard	Да, отфрли
+settings will be removed	поставките ќе бидат отстранети
+Discard this new contact?	Да се отфрли овој нов контакт?
+Discard the changes to this channel?	Да се отфрлат промените на овој канал?
+Unsaved Changes	Незачувани промени
+Save as DMR?	Да се зачува како де ем ер?
+Save as FM?	Да се зачува како еф ем?
+OK choose  Back keep editing	Океј избира, назад продолжува со уредување
+Type	Тип
+Talkgroup	Говорна група
+Channel's	На каналот
+Type its ID first	Прво внесете го ај ди бројот
+Private IDs go up to 16776415	Приватните ај ди броеви одат до шеснаесет милиони седумстотини седумдесет и шест илјади четиристотини и петнаесет
+Talkgroups go up to 16777214	Говорните групи одат до шеснаесет милиони седумстотини седумдесет и седум илјади двесте и четиринаесет
+Already a contact:	Веќе е контакт:
+No room for more contacts	Нема место за повеќе контакти
+Saved contact	Контактот е зачуван
+IDs go up to 16777214	Ај ди броевите одат до шеснаесет милиони седумстотини седумдесет и седум илјади двесте и четиринаесет
+Move up	Помести нагоре
+Move down	Помести надолу
+Copy here	Копирај тука
+Edit channel	Уреди канал
+Remove from zone	Отстрани од зона
+Already first	Веќе е прв
+Already last	Веќе е последен
+Zone full	Зоната е полна
+Removed from	Отстранет од
+1-6 pick  Back	Еден до шест избира, назад
+Added to	Додаден во
+OK add  0-9 find  Back	Океј додава, нула до девет бара, назад
+Every channel is in it	Секој канал е во неа
+In	Во
+Rename	Преименувај
+Copy as new zone	Копирај како нова зона
+Delete zone	Избриши зона
+Renamed	Преименувано
+Added	Додадено
+No room for another zone	Нема место за уште една зона
+Copied as	Копирано како
+Empty zone: nothing to send	Празна зона: нема што да се испрати
+It holds every channel: it stays	Ги содржи сите канали: останува
+1-4 pick  Back	Еден до четири избира, назад
+1-3 pick  Back	Еден до три избира, назад
+No, keep it	Не, задржи ја
+Yes, delete	Да, избриши
+Deleted	Избришано
+? Channels stay.	? Каналите остануваат.
+OK choose  Back cancel	Океј избира, назад откажува
+OK pick  0-9 find  Back	Океј избира, нула до девет бара, назад
+None stored	Ништо не е зачувано
+Hotspot	Хотспот
+About	За радиото
+Codeplug	Кодплаг
+USB Network	У ес бе мрежа
+Single-Freq Repeater	Едноканален репетитор
+User	Корисник
+User (ERDM)	Корисник, е ер де ем
+Repeater	Репетитор
+Repeater (ERDM style)	Репетитор, е ер де ем стил
+No GPS, or it is off (Settings > Location)	Нема ге пе ес, или е исклучен, Поставки, па Локација
+No fix yet. Go outside, away from buildings.	Се уште нема позиција. Излезете надвор, подалеку од згради.
+Fix,	Позиција,
+satellites	сателити
+Altitude	Надморска височина
+Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself.	Вклучете Ем Ем Де Ве Ем Хост или Пај Стар на компјутер преку у ес бе: режимот хотспот се вклучува сам.
+Hotspot: not in this build	Хотспот: не е во оваа верзија
+None: built-in channels	Ништо: вградени канали
+Built-in channels	Вградени канали
+Written by the CPS	Запишано од це пе ес
+Other firmware's codeplug: ignored	Кодплаг од друг фирмвер: се игнорира
+Channels: up to	Канали: до
+USB is a network adapter: IP over DMR. qdmr and the hotspot are off until you switch back.	У ес бе е мрежен адаптер: ај пи преку де ем ер. Кју де ем ер и хотспотот се исклучени додека не се вратите.
+USB is a serial port: qdmr, hotspot. As a network adapter it carries IP over DMR.	У ес бе е сериска порта: кју де ем ер, хотспот. Како мрежен адаптер пренесува ај пи преку де ем ер.
+USB network: not in this build	У ес бе мрежа: не е во оваа верзија
+The VFO has no SFR role. Pick one below.	Ве еф о нема улога на едноканален репетитор. Изберете една подолу.
+Off here: the role needs DMR and one frequency (no split).	Исклучено тука: улогата бара де ем ер и една фреквенција, без поделба.
+This channel has no SFR role. Set Repeater or User in the Codeplug Editor, on a channel with one frequency.	Овој канал нема улога на едноканален репетитор. Поставете репетитор или корисник во уредувачот на кодплаг, на канал со една фреквенција.
+In TS	Влез на временски слот
+, out TS	, излез на временски слот
+Off: transmit not allowed now	Исклучено: предавањето сега не е дозволено
+Sending its CW ID	Се испраќа це ве ај ди
+Repeating a call	Се повторува повик
+Hang time	Време на задржување
+Listening	Се слуша
+User of an ERDM repeater	Корисник на е ер де ем репетитор
+User of a repeater	Корисник на репетитор
+Talk on TS	Зборувај на временски слот
+, hear TS	, слушај на временски слот
+and TS	и временски слот
+Single-freq repeater: not in this build	Едноканален репетитор: не е во оваа верзија
+Role	Улога
+Inbound slot	Влезен слот
+Switch USB to serial	Префрли у ес бе на сериска
+Switch USB to network	Префрли у ес бе на мрежа
+Stop hotspot	Запри хотспот
+Pick a role first	Прво изберете улога
+No USB network on this radio	Нема у ес бе мрежа на ова радио
+USB is a network adapter now	У ес бе сега е мрежен адаптер
+USB is a serial port again	У ес бе повторно е сериска порта
+DMR ID	Де ем ер ај ди
+Radio name	Име на радиото
+Boot 1	Подигнување еден
+Boot 2	Подигнување два
+Fusion callsign	Фјужн повикувачки знак
+Saved in the codeplug	Зачувано во кодплагот
+Radio:	Радио:
+IDs start at 1	Ај ди броевите почнуваат од еден
+DMR ID saved	Де ем ер ај ди е зачуван
+Typing: not in this build	Пишување: не е во оваа верзија
+My Radio	Мое радио
+0-9 type  OK edit/save  Back	Нула до девет пишува, океј уредува или зачувува, назад
+OK edit  Back	Океј уредува, назад
+ARS server	А ер ес сервер
+IP gateway	Ај пи портал
+Registering	Се регистрира
+Registered	Регистрирано
+Refused	Одбиено
+No answer	Нема одговор
+ARS:	А ер ес:
+Data Services	Податочни услуги
+Freq Trim	Фино подесување на фреквенцијата
+At	На
++ to increase frequency	Плус ја зголемува фреквенцијата
++ to increase freq	Плус ја зголемува фреквенцијата
+0-9 type  # +/-  OK set	Нула до девет пишува, тараба плус или минус, океј поставува
+Up Down  # +/-  OK done	Горе долу, тараба плус или минус, океј готово
+Up to 10.0 ppm	До десет пе пе ем
+Source:	Извор:
+Image:	Слика:
+Firmware:	Фирмвер:
+Release:	Издание:
+Build:	Изработка:
+Date:	Датум:
+License:	Лиценца:
+Maintainers:	Одржувачи:
+Maintainer:	Одржувач:
+Contributors:	Соработници:
+Spleen font: BSD-2-Clause	Фонт Сплин: Бе Ес Де два клаузула
+JetBrains Mono font: OFL-1.1	Фонт Џет Брејнс Моно: О еф ел еден запирка еден
+Noto Sans CJK SC font: OFL-1.1	Фонт Ното Санс це је ка ес це: О еф ел еден запирка еден
+AMBE+2 codec: DVSI (stock)	Кодек амбе плус два: Де Ве Ес Ај, оригинален
+Synced	Синхронизирано
+Per site	По локација
+Roaming works on channels, not the VFO.	Роамингот работи на канали, не на ве еф о.
+Off in this zone. On, the radio moves between the zone's repeaters.	Исклучено во оваа зона. Кога е вклучено, радиото се префрла меѓу репетиторите на зоната.
+This channel is not a repeater site.	Овој канал не е локација на репетитор.
+Needs two sites in the zone with the same talkgroup.	Потребни се две локации во зоната со иста говорна група.
+Searching sites...	Се бараат локации
+Site	Локација
+dBm, weak	де бе ем, слабо
+Locked to this site	Заклучено на оваа локација
+Beacons: surveying	Бикони: испитување
+Beacons: learning	Бикони: учење
+Roaming: not in this build	Роаминг: не е во оваа верзија
+Roam in this zone	Роаминг во оваа зона
+Roam now	Роаминг сега
+Lock to this site	Заклучи на оваа локација
+Site survey	Испитување на локации
+Beacon interval	Интервал на бикон
+Beacon length	Должина на бикон
+Wake probe	Проба за будење
+Must match the repeaters	Мора да се совпаѓа со репетиторите
+Wake probe on: transmits on silent sites	Проба за будење вклучена: предава на тивки локации
+Wake probe off: listening only	Проба за будење исклучена: само слушање
+Roaming works on channels	Роамингот работи на канали
+Roaming on for	Роаминг вклучен за
+Roaming off	Роаминг исклучен
+Turn roaming on first	Прво вклучете роаминг
+Can't roam on this channel	Не може роаминг на овој канал
+Already searching	Веќе се бара
+Locked to	Заклучено на
+Roaming again	Повторно роаминг
+1-7 pick  Back	Еден до седум избира, назад
+Ask	Прашај
+No crash recorded.	Нема забележан пад.
+Restarted after a crash. Send the report to	Рестартирано по пад. Испратете го извештајот до
+Report sent	Извештајот е испратен
+crashes in a row	пади по ред
+Ran for	Работеше
+, build	, изработка
+Send report	Испрати извештај
+After a crash	По пад
+Clear	Исчисти
+Not now	Не сега
+Pick Send to first	Прво изберете испрати до
+Sending crash report	Се испраќа извештај за пад
+Pick Send to as well	Изберете и испрати до
+Crash record cleared	Записот за пад е исчистен
+Crash Log	Дневник на пади
+Crash reports to	Извештаи за пад до
+this contact	овој контакт
+0-9 find  OK pick  Back	Нула до девет бара, океј избира, назад
+Crash report sent	Извештајот за пад е испратен
+Crash report not sent	Извештајот за пад не е испратен
+open  Back	отвора, назад
+Diagnostics	Дијагностика
+Zones/Chs Received	Примени зони или канали
+YSF Rooms	Ипсилон ес еф соби
+Network	Мрежа
+Serial	Сериска
+YSF Rooms: on a Fusion channel	Ипсилон ес еф соби: на фјужн канал
+10s/dim	Десет секунди, па затемни
+30s/dim	Триесет секунди, па затемни
+1m/dim	Една минута, па затемни
+2m/dim	Две минути, па затемни
+Never	Никогаш
+Dark	Темна
+Light	Светла
+High contrast	Висок контраст
+Night (red)	Ноќна, црвена
+Red	Црвена
+Orange	Портокалова
+Yellow	Жолта
+Teal	Тиркизна
+Light blue	Светлосина
+Purple	Виолетова
+Pink	Розова
+3 min	Три минути
+Degrees	Степени
+Deg min sec	Степени, минути, секунди
+Nothing	Ништо
+Monitor	Монитор
+Talk target	Цел на разговор
+Power level	Ниво на моќност
+Next zone	Следна зона
+Prev zone	Претходна зона
+Scan skip	Прескокни при скенирање
+Monitor toggle	Вклучи или исклучи монитор
+Key lock	Заклучување на тастерите
+Copy to VFO	Копирај во ве еф о
+VFO/Channel	Ве еф о или канал
+Call back	Повратен повик
+TG name / number	Име или број на говорна група
+Emergency	Итен повик
+Automatic	Автоматски
+ETSI short	Ет си кратко
+By DMR ID	По де ем ер ај ди
+First copy	Прва копија
+Dual-path RX	Двопатен прием
+Speaker	Звучник
+On air	Во етер
+Speaker + air	Звучник и етер
+Menus	Менија
+Verbose	Детално
+Volume	Јачина
+Key tones	Тонови на тастерите
+Tone volume	Јачина на тоновите
+Talk permit tone	Тон за дозвола за зборување
+Call end tone	Тон за крај на повик
+TOT warning tone	Тон за предупредување за временско ограничување
+Battery tone	Тон за батерија
+TX denied tone	Тон за одбиено предавање
+Scan stop tone	Тон за запирање на скенирањето
+Emergency tone	Тон за итен повик
+Voice prompts	Гласовни најави
+Phonetic spelling	Фонетско спелување
+Message tone	Тон за порака
+Vibrate	Вибрации
+DMR start tone	Де ем ер почетен тон
+DMR end tone	Де ем ер завршен тон
+DMR idle tone	Де ем ер тон во мирување
+FM start tone	Еф ем почетен тон
+FM end tone	Еф ем завршен тон
+FM idle tone	Еф ем тон во мирување
+Start steps	Почетни чекори
+End steps	Завршни чекори
+Idle steps	Чекори во мирување
+Brightness	Осветленост
+Backlight Dim/Off	Затемнување или гаснење на позадинското светло
+Theme	Тема
+Highlight color	Боја на истакнување
+Filled status bar	Пополнета статусна лента
+Large text	Голем текст
+Hint row	Ред со совети
+Language	Јазик
+Reply window	Прозорец за одговор
+TX timeout	Временско ограничување на предавањето
+Default squelch	Стандарден сквелч
+VFO step	Чекор на ве еф о
+FM broadcast step	Чекор за еф ем радиодифузија
+Mic gain	Засилување на микрофонот
+Mic AGC	Автоматско засилување на микрофонот
+Mic noise reduction	Намалување на шумот на микрофонот
+Monitor new channel	Монитор на нов канал
+Show talker alias	Прикажи алијас на говорникот
+Dual watch talk back	Одговор при двојно следење
+Dual watch delay	Доцнење при двојно следење
+SFR receive	Прием на едноканален репетитор
+SFR CW ID	Це ве ај ди на едноканален репетитор
+Digital monitor now	Дигитален монитор сега
+Key type	Тип на клуч
+Key	Клуч
+Auto lock	Автоматско заклучување
+PTT when locked	Пе те те кога е заклучено
+Knob when locked	Копче кога е заклучено
+Position format	Формат на позиција
+Send position	Испраќај позиција
+Answer GPS requests	Одговарај на ге пе ес барања
+Position source	Извор на позиција
+Fixed position	Фиксна позиција
+Send in DMR calls	Испраќај во де ем ер повици
+Save GPS position	Зачувај ге пе ес позиција
+Hotspot allowed	Дозволен хотспот
+Answer radio checks	Одговарај на проверки на радио
+Answer call alerts	Одговарај на повикувачки сигнали
+TFTP codeplug write	Те еф те пе запишување на кодплаг
+Message format	Формат на пораки
+Accept zone shares	Прифаќај споделени зони
+USB network at start	У ес бе мрежа при вклучување
+PC answers data	Компјутерот одговара на податоци
+USB address	У ес бе адреса
+Auto power off	Автоматско исклучување
+Low battery warning	Предупредување за слаба батерија
+hold	задржи
+Long press time	Време на долг притисок
+Key repeat	Повторување на тастер
+Up/Down on Home	Горе долу на почетниот екран
+DMR ID and name	Де ем ер ај ди и име
+Fusion radio ID	Фјужн ај ди на радиото
+Factory reset	Фабричко ресетирање
+RX past bands	Прием надвор од опсезите
+Sound	Звук
+Talk & listen	Зборување и слушање
+Privacy	Приватност
+Location	Локација
+Connections	Поврзувања
+Power saving	Штедење енергија
+Keys	Тастери
+Signaling tones	Сигнални тонови
+Advanced	Напредно
+0-9 open  Back	Нула до девет отвора, назад
+Step	Чекор
+Standard sound	Стандарден звук
+Length:	Должина:
+Start Tone	Почетен тон
+End Tone	Завршен тон
+Idle Tone	Тон во мирување
+Not changed:	Не е променето:
+, steps of	, во чекори од
+0-9 type  OK next  Back	Нула до девет пишува, океј следно, назад
+Standard	Стандардно
+steps	чекори
+Digital monitor: not in this build	Дигитален монитор: не е во оваа верзија
+Talk permit tone: not in this build	Тон за дозвола за зборување: не е во оваа верзија
+DMR: not in this build	Де ем ер: не е во оваа верзија
+This radio has no vibration motor	Ова радио нема мотор за вибрации
+Colors are for color screens	Боите се за екрани во боја
+Night theme: red only	Ноќна тема: само црвена
+Mic gain: not in this build	Засилување на микрофонот: не е во оваа верзија
+Mic AGC sets the level	Автоматското засилување го поставува нивото
+Noise reduction: not in this build	Намалување на шумот: не е во оваа верзија
+Not on this radio	Го нема на ова радио
+Mic AGC: not in this build	Автоматско засилување на микрофонот: не е во оваа верзија
+Talker alias: not in this build	Алијас на говорникот: не е во оваа верзија
+Pick a key type first	Прво изберете тип на клуч
+No GPS on this radio	Нема ге пе ес на ова радио
+DMR position: not in this build	Де ем ер позиција: не е во оваа верзија
+Diagnostics: not in this build	Дијагностика: не е во оваа верзија
+Monitor key holds it, * 5 latches it	Тастерот монитор го држи, ѕвездичка пет го заклучува
+GPS position saved	Ге пе ес позицијата е зачувана
+No current GPS fix	Нема тековна ге пе ес позиција
+Settings are saved as you change them	Поставките се зачувуваат додека ги менувате
+OK change  Back	Океј менува, назад
+No, keep settings	Не, задржи ги поставките
+Yes, reset	Да, ресетирај
+Factory settings restored	Фабричките поставки се вратени
+Reset: not in this build	Ресетирање: не е во оваа верзија
+Reset all settings to factory defaults? Channels stay. This can't be undone.	Да се ресетираат сите поставки на фабрички? Каналите остануваат. Ова не може да се врати.
+Set them with qdmr	Поставете ги со кју де ем ер
+Current	Тековно
+Reply	Одговори
+Listen	Слушај
+Type a number...	Внесете број
+Select contact...	Изберете контакт
+PTT once  OK use  Hold OK set	Пе те те еднаш, океј користи, задржи океј поставува
+Skip channel for now	Засега прескокни го каналот
+Stay here	Остани тука
+Always skip	Секогаш прескокнувај
+Scan stopped here	Скенирањето запре тука
+Edit scan lists in qdmr	Уредете ги листите за скенирање во кју де ем ер
+In use	Во употреба
+Cancel	Откажи
+Start new	Започни нов
+Use anyway	Сепак користи
+New codeplug started	Започнат е нов кодплаг
+Old codeplug kept: edit again	Стариот кодплаг е задржан: уредете повторно
+Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Кодплаг од друг фирмвер? Започни нов ги брише контактите, повикувачкиот знак и де ем ер ај ди. Прво направете резервна копија.
+Old codeplug	Стар кодплаг
+Latitude	Географска ширина
+Longitude	Географска должина
+Up to 90 N/S, 180 E/W	До деведесет север или југ, сто и осумдесет исток или запад
+Rooms: waiting for the node	Соби: се чека јазелот
+Rooms: on a Fusion channel	Соби: на фјужн канал
+Saved room	Зачувана соба
+Save room	Зачувај соба
+Room saved	Собата е зачувана
+Rooms: no saved room	Соби: нема зачувана соба
+Rooms: join a room first	Соби: прво приклучете се на соба
+Rooms: could not save	Соби: не може да се зачува
+Refresh	Освежи
+Node ID	Ај ди на јазелот
+Node	Јазел
+Node name	Име на јазелот
+Room ID	Ај ди на собата
+Room	Соба
+Connect	Поврзи
+Disconnect	Исклучи
+Room list	Листа на соби
+Search	Пребарај
+Waiting...	Се чека
+No room	Нема соба
+Type an ID	Внесете ај ди
+rooms	соби
+Type text	Внесете текст
+Talk to: pick a Fusion channel	Зборувај со: изберете фјужн канал
+Destination set	Одредиштето е поставено
+Type the room's ID first	Прво внесете го ај ди на собата
+No rooms: ask the node for its list	Нема соби: побарајте листа од јазелот
+TLE is 14+ days old; refresh from site	Те ел е е постар од четиринаесет дена; освежете од веб страницата
+TLE update failed	Ажурирањето на те ел е не успеа
+TLE update queued	Ажурирањето на те ел е е во редица
+Satellite unavailable	Сателитот не е достапен
+↑ in	изгрева за
+↓ in	заоѓа за
+Other satellite	Друг сателит
+Visible	Видлив
+Below horizon	Под хоризонтот
+Waiting for position/time	Се чека позиција или време
+Now	Сега
+Predicting passes	Се предвидуваат преминувања
+No TLEs: load from site	Нема те ел е: вчитајте од веб страницата
+TLE age	Старост на те ел е
+GPS/time unavailable	Ге пе ес или време не е достапно
+No passes in next 24h	Нема преминувања во следните дваесет и четири часа
+Next passes	Следни преминувања
+Up Down pick  Back	Горе долу избира, назад
+Catalog	Каталог
+Tracking	Следење
+Next pass	Следно преминување
+Visible now	Видлив сега
+Calculating	Се пресметува
+Beyond forecast	Надвор од прогнозата
+Up Down satellite  OK track  Hold OK arm  # TLE  Back	Горе долу сателит, океј следи, задржи океј вклучува, тараба те ел е, назад
+Up Down satellite  OK track  # TLE  Back	Горе долу сателит, океј следи, тараба те ел е, назад
+SO-50 arm requested	Побарано е вклучување на ес о педесет
+Tracking not stopped	Следењето не е запрено
+Tracking stopped	Следењето е запрено
+IDLE	Мирување
+NO TX	Без предавање
+DUAL	Двојно
+ROAM	Роаминг
+MON	Монитор
+Link	Врска
+next over	следно јавување
+D-STAR: radio can't	Ди стар: радиото не може
+No callsign set	Нема поставен повикувачки знак
+No RAM for voice	Нема меморија за глас
+No audio stream	Нема аудио тек
+Receiver refused	Приемникот одби
+TX not calibrated	Предавањето не е калибрирано
+VW: not played	Широк глас: не е пуштено
+Data: not played	Податоци: не е пуштено
+Other DG-ID: not played	Друг де ге ај ди: не е пуштено
+No codec: voice off	Нема кодек: гласот е исклучен
+ID	Ај ди
+Caller unknown	Непознат повикувач
+Fusion	Фјужн
+Fusion: not on this radio	Фјужн: го нема на ова радио
+Fusion TX not calibrated	Фјужн предавањето не е калибрирано
+Finding system	Се бара систем
+Blocked system	Блокиран систем
+Wait	Чекај
+Queued	Во редица
+Denied	Одбиено
+Reg. denied	Регистрацијата е одбиена
+Control channel	Контролен канал
+Following	Следење
+No TX frequency	Нема фреквенција за предавање
+Any DG-ID	Било кој де ге ај ди
+Broadcast FM	Радиодифузен еф ем
+Restart to apply	Рестартирајте за да се примени
+Set:	Поставено:
+Turn the radio off and on	Исклучете го и вклучете го радиото
+Settings>Advanced>Hardware	Поставки, па Напредно, па Хардвер
+This channel is RX only	Овој канал е само за прием
+TX time-out reached	Достигнато е временското ограничување на предавањето
+System stopped TX	Системот го запре предавањето
+No TX frequency set	Не е поставена фреквенција за предавање
+AES key or TX disabled	А е ес клуч или предавањето е оневозможено
+AES: saving, try again	А е ес: се зачувува, обидете се повторно
+Mode: not in this build	Режим: не е во оваа верзија
+DMR modem not running	Де ем ер модемот не работи
+Channel busy	Каналот е зафатен
+No repeater answered	Ниеден репетитор не одговори
+Modem refused to send	Модемот одби да испрати
+Hotspot mode: PTT off	Режим хотспот: пе те те е исклучен
+No DMR ID in codeplug	Нема де ем ер ај ди во кодплагот
+Repeater channel: PTT off	Репетиторски канал: пе те те е исклучен
+Radio refused to send	Радиото одби да испрати
+Air bench: PTT off	Тест во етер: пе те те е исклучен
+This mode: receive only	Овој режим: само прием
+No control channel	Нема контролен канал
+Not registered yet	Се уште не е регистрирано
+System denied the call	Системот го одби повикот
+No answer from system	Нема одговор од системот
+Voice channel unusable	Говорниот канал не може да се користи
+Blocked system: no TX	Блокиран систем: нема предавање
+Another system heard	Се слуша друг систем
+Incompatible system	Некомпатибилен систем
+Registration refused	Регистрацијата е одбиена
+Unknown channel	Непознат канал
+Not allowed here	Не е дозволено тука
+Tune into a band, then PTT	Поставете се во опсег, па пе те те
+Pick another channel	Изберете друг канал
+Release PTT to talk again	Пуштете го пе те те за да зборувате повторно
+Add codec with rfoundry	Додајте кодек со ер фаундри
+Wait for the call to end	Почекајте повикот да заврши
+Check CC and range	Проверете го колор кодот и дометот
+Release PTT, try again	Пуштете го пе те те, обидете се повторно
+OK stop hotspot	Океј го запира хотспотот
+Set your DMR ID in qdmr	Поставете го вашиот де ем ер ај ди во кју де ем ер
+Tune out of the band	Излезете од опсегот
+Pick a user channel to talk	Изберете кориснички канал за зборување
+End the bench on the PC	Завршете го тестот на компјутерот
+Check system settings	Проверете ги поставките на системот
+Ask to add your ID	Побарајте да го додадат вашиот ај ди
+Set it in the codeplug	Поставете го во кодплагот
+Set it: # then My call	Поставете го: тараба, па мој знак
+Phone line	Телефонска линија
+Private to you	Приватно до вас
+Private to	Приватно до
+Sending ID	Се испраќа ај ди
+Repeating	Се повторува
+SFR repeater	Едноканален репетитор
+DMR modem off	Де ем ер модемот е исклучен
+Incoming private call	Дојдовен приватен повик
+Press PTT to answer	Притиснете пе те те за да одговорите
+Fallback	Резервно
+Other system	Друг систем
+Reg. refused	Регистрацијата е одбиена
+In call	Во повик
+Calling	Се повикува
+Ready	Подготвено
+System	Систем
+Lock	Заклучено
+Roam?	Роаминг?
+DMon	Дигитален монитор
+Priv	Приватност
+Cannot join	Не може да се приклучи
+Tiny	Ситен
+Small	Мал
+Large	Голем
+Huge	Огромен
+, net	, мрежа
+, category A only	, само категорија а
+, category B only	, само категорија бе
+TALKING	Зборува
+WAKING RPT	Се буди репетиторот
+ADMITTED	Примено
+ENDING	Завршува
+Group	Група
+Finishing the call	Повикот завршува
+Release PTT to stop	Пуштете го пе те те за да запрете
+late	доцна
+Encrypted: not played	Шифрирано: не е пуштено
+Other TG: not played	Друга говорна група: не е пуштено
+MON: digital monitor	Монитор: дигитален монитор
+PTT replies  Back stop	Пе те те одговара, назад запира
+Receiving	Прием
+# D-STAR  PTT replies	Тараба ди стар, пе те те одговара
+Squelch open	Сквелчот е отворен
+left of	преостанато од
+No time limit	Без временско ограничување
+Can't transmit	Не може да се предава
+Transmit waits for it	Предавањето чека на тоа
+APRS:	А пе ер ес:
+Last activity	Последна активност
+No activity yet	Се уште нема активност
+OK tune  Back delete	Океј поставува, назад брише
+# skip  Back stop scan	Тараба прескокнува, назад го запира скенирањето
+# caller  Back end reply	Тараба повикувач, назад го завршува одговорот
+Digital monitor  Back off	Дигитален монитор, назад исклучува
+Back undo  Hold OK save	Назад поништува, задржи океј зачувува
+Back: VFO's talk target	Назад: целта на разговор од ве еф о
+Back: channel's talkgroup	Назад: говорната група од каналот
+0-9 freq  * Quick  Up/Dn	Нула до девет фреквенција, ѕвездичка брзи поставки, горе или долу
+Narrow	Тесно
+Busy	Зафатено
+SENDING on	ИСПРАЌА на
+TALKING on	ЗБОРУВА на
+Receiving on A and B	Прием на а и бе
+Receiving on	Прием на
+, muted	, без звук
+# 1 back to B  Back stop	Тараба еден назад на бе, назад запира
+# 1 back to A  Back stop	Тараба еден назад на а, назад запира
+# 1 talk on B  Back stop	Тараба еден зборува на бе, назад запира
+# 1 talk on A  Back stop	Тараба еден зборува на а, назад запира
+# options  Back stop	Тараба опции, назад запира
+# Open	Тараба отвора
+# Actions	Тараба дејства
+Back hide	Назад крие
+Up/Dn more  Back	Горе или долу повеќе, назад
+OK acknowledge  Back hide	Океј потврдува, назад крие
+Vol	Јачина
+DMR	Де ем ер
+APRS RX	А пе ер ес прием
+No fix: no range	Нема позиција: нема растојание
+Saved in Stations heard	Зачувано во слушнати станици
+In Stations heard	Во слушнати станици
+Muted	Без звук
+Up Down change  OK done	Горе долу менува, океј готово
+STARTING	СЕ ВКЛУЧУВА
+TX NET	Предавање мрежа
+RX RF	Прием радио
+No frequency yet	Се уште нема фреквенција
+Net	Мрежа
+No calls yet	Се уште нема повици
+Squelch	Сквелч
+Tone	Тон
+Width	Ширина
+Bright	Осветленост
+Color	Колор код
+Digital monitor	Дигитален монитор
+TX freq	Фреквенција за предавање
+DG-ID	Де ге ај ди
+Tone TX	Тон за предавање
+Tone RX	Тон за прием
+Copy	Копирај
+All	Сите
+Up/Dn: +/- offset  Type: TX freq	Горе или долу: плус или минус офсет. Внесете: фреквенција за предавање
+OK sets	Океј поставува
+Quick	Брзи поставки
+1-9 change  Hold OK save	Еден до девет менува, задржи океј зачувува
+0 All settings  Hold OK save	Нула сите поставки, задржи океј зачувува
+This firmware may be for another version of this radio	Овој фирмвер можеби е за друга верзија на ова радио
+* more  Back	Ѕвездичка повеќе, назад
+Couldn't write the codeplug: not saved	Кодплагот не може да се запише: не е зачувано
+Couldn't read the channel: not saved	Каналот не може да се прочита: не е зачувано
+Zone full: not saved	Зоната е полна: не е зачувано
+Already in this zone	Веќе е во оваа зона
+Already at the end	Веќе е на крајот
+That zone is gone	Таа зона ја нема
+That channel is gone	Тој канал го нема
+Couldn't read the channel: for now only	Каналот не може да се прочита: само привремено
+Not a stored contact: for now only	Не е зачуван контакт: само привремено
+Codeplug not written: for now only	Кодплагот не е запишан: само привремено
+Reset: the settings couldn't be saved	Ресетирање: поставките не можеа да се зачуваат
+Reset: native area couldn't be erased	Ресетирање: изворната област не можеше да се избрише
+Couldn't save the keys: for now only	Тастерите не можеа да се зачуваат: само привремено
+That zone is full	Таа зона е полна
+Not enough free channels	Нема доволно слободни канали
+Not enough free contacts	Нема доволно слободни контакти
+Not a zone this radio reads	Ова радио не ја чита таа зона
+The offer is gone	Понудата ја нема
+0	нула
+1	еден
+2	два
+3	три
+4	четири
+5	пет
+6	шест
+7	седум
+8	осум
+9	девет
+10	десет
+11	единаесет
+12	дванаесет
+13	тринаесет
+14	четиринаесет
+15	петнаесет
+16	шеснаесет
+17	седумнаесет
+18	осумнаесет
+19	деветнаесет
+20	дваесет
+30	триесет
+40	четириесет
+50	педесет
+60	шеесет
+70	седумдесет
+80	осумдесет
+90	деведесет
+hundred	стотини
+thousand	илјади
+point	запирка
+minus	минус
+plus	плус
+a	а
+b	бе
+c	це
+d	де
+e	е
+f	еф
+g	ге
+h	ха
+i	и
+j	јот
+k	ка
+l	ел
+m	ем
+n	ен
+o	о
+p	пе
+q	ку
+r	ер
+s	ес
+t	те
+u	у
+v	ве
+w	дупло ве
+x	икс
+y	ипсилон
+z	зет
+alfa	алфа
+bravo	браво
+charlie	чарли
+delta	делта
+echo	ехо
+foxtrot	фокстрот
+golf	голф
+hotel	хотел
+india	индија
+juliett	џулиет
+kilo	кило
+lima	лима
+mike	мајк
+november	новембер
+oscar	оскар
+papa	папа
+quebec	кебек
+romeo	ромео
+sierra	сиера
+tango	танго
+uniform	јуниформ
+victor	виктор
+whiskey	виски
+x-ray	екс реј
+yankee	јенки
+zulu	зулу
+megahertz	мегахерци
+kilohertz	килохерци
+hertz	херци
+watts	вати
+milliwatts	миливати
+volts	волти
+percent	проценти
+decibels	децибели
+seconds	секунди
+minutes	минути
+kilometers	километри
+miles	милји
+vfo	ве еф о
+fm	еф ем
+p25	пе дваесет и пет
+nxdn	ен икс де ен
+ysf	ипсилон ес еф
+c4fm	це четири еф ем
+d-star	ди стар
+simplex	симплекс
+offset	офсет
+receive	прием
+transmit	предавање
+low	ниско
+high	високо
+unavailable	недостапно
+home	почетен екран
+star	ѕвездичка
+hash	тараба
+slash	коса црта
+dash	цртичка
+dot	точка
+space	празно место
+comma	запирка
+apostrophe	апостроф
+ampersand	амперсанд
+open bracket	отворена заграда
+close bracket	затворена заграда
+underscore	долна црта
+exclamation mark	извичник
+question mark	прашалник
+capitals	големи букви
+lower case	мали букви
+numbers	броеви
+pinyin	пинјин
+empty	празно
+Voice	Глас
+Ready signal	Сигнал за подготвеност
+battery low	Слаба батерија
+battery critical	Критично слаба батерија
+21	дваесет и еден
+22	дваесет и два
+23	дваесет и три
+24	дваесет и четири
+25	дваесет и пет
+26	дваесет и шест
+27	дваесет и седум
+28	дваесет и осум
+29	дваесет и девет
+31	триесет и еден
+32	триесет и два
+33	триесет и три
+34	триесет и четири
+35	триесет и пет
+36	триесет и шест
+37	триесет и седум
+38	триесет и осум
+39	триесет и девет
+41	четириесет и еден
+42	четириесет и два
+43	четириесет и три
+44	четириесет и четири
+45	четириесет и пет
+46	четириесет и шест
+47	четириесет и седум
+48	четириесет и осум
+49	четириесет и девет
+51	педесет и еден
+52	педесет и два
+53	педесет и три
+54	педесет и четири
+55	педесет и пет
+56	педесет и шест
+57	педесет и седум
+58	педесет и осум
+59	педесет и девет
+61	шеесет и еден
+62	шеесет и два
+63	шеесет и три
+64	шеесет и четири
+65	шеесет и пет
+66	шеесет и шест
+67	шеесет и седум
+68	шеесет и осум
+69	шеесет и девет
+71	седумдесет и еден
+72	седумдесет и два
+73	седумдесет и три
+74	седумдесет и четири
+75	седумдесет и пет
+76	седумдесет и шест
+77	седумдесет и седум
+78	седумдесет и осум
+79	седумдесет и девет
+81	осумдесет и еден
+82	осумдесет и два
+83	осумдесет и три
+84	осумдесет и четири
+85	осумдесет и пет
+86	осумдесет и шест
+87	осумдесет и седум
+88	осумдесет и осум
+89	осумдесет и девет
+91	деведесет и еден
+92	деведесет и два
+93	деведесет и три
+94	деведесет и четири
+95	деведесет и пет
+96	деведесет и шест
+97	деведесет и седум
+98	деведесет и осум
+99	деведесет и девет
+100	сто
+200	двесте
+300	триста
+400	четиристотини
+500	петстотини
+600	шестотини
+700	седумстотини
+800	осумстотини
+900	деветстотини
+101	сто и еден
+102	сто и два
+103	сто и три
+104	сто и четири
+105	сто и пет
+106	сто и шест
+107	сто и седум
+108	сто и осум
+109	сто и девет
+110	сто и десет
+111	сто и единаесет
+112	сто и дванаесет
+113	сто и тринаесет
+114	сто и четиринаесет
+115	сто и петнаесет
+116	сто и шеснаесет
+117	сто и седумнаесет
+118	сто и осумнаесет
+119	сто и деветнаесет
+120	сто и дваесет
+130	сто и триесет
+140	сто и четириесет
+150	сто и педесет
+160	сто и шеесет
+170	сто и седумдесет
+180	сто и осумдесет
+190	сто и деведесет
+201	двесте и еден
+202	двесте и два
+203	двесте и три
+204	двесте и четири
+205	двесте и пет
+206	двесте и шест
+207	двесте и седум
+208	двесте и осум
+209	двесте и девет
+210	двесте и десет
+211	двесте и единаесет
+212	двесте и дванаесет
+213	двесте и тринаесет
+214	двесте и четиринаесет
+215	двесте и петнаесет
+216	двесте и шеснаесет
+217	двесте и седумнаесет
+218	двесте и осумнаесет
+219	двесте и деветнаесет
+220	двесте и дваесет
+230	двесте и триесет
+240	двесте и четириесет
+250	двесте и педесет
+260	двесте и шеесет
+270	двесте и седумдесет
+280	двесте и осумдесет
+290	двесте и деведесет
+301	триста и еден
+302	триста и два
+303	триста и три
+304	триста и четири
+305	триста и пет
+306	триста и шест
+307	триста и седум
+308	триста и осум
+309	триста и девет
+310	триста и десет
+311	триста и единаесет
+312	триста и дванаесет
+313	триста и тринаесет
+314	триста и четиринаесет
+315	триста и петнаесет
+316	триста и шеснаесет
+317	триста и седумнаесет
+318	триста и осумнаесет
+319	триста и деветнаесет
+320	триста и дваесет
+330	триста и триесет
+340	триста и четириесет
+350	триста и педесет
+360	триста и шеесет
+370	триста и седумдесет
+380	триста и осумдесет
+390	триста и деведесет
+401	четиристотини и еден
+402	четиристотини и два
+403	четиристотини и три
+404	четиристотини и четири
+405	четиристотини и пет
+406	четиристотини и шест
+407	четиристотини и седум
+408	четиристотини и осум
+409	четиристотини и девет
+410	четиристотини и десет
+411	четиристотини и единаесет
+412	четиристотини и дванаесет
+413	четиристотини и тринаесет
+414	четиристотини и четиринаесет
+415	четиристотини и петнаесет
+416	четиристотини и шеснаесет
+417	четиристотини и седумнаесет
+418	четиристотини и осумнаесет
+419	четиристотини и деветнаесет
+420	четиристотини и дваесет
+430	четиристотини и триесет
+440	четиристотини и четириесет
+450	четиристотини и педесет
+460	четиристотини и шеесет
+470	четиристотини и седумдесет
+480	четиристотини и осумдесет
+490	четиристотини и деведесет
+501	петстотини и еден
+502	петстотини и два
+503	петстотини и три
+504	петстотини и четири
+505	петстотини и пет
+506	петстотини и шест
+507	петстотини и седум
+508	петстотини и осум
+509	петстотини и девет
+510	петстотини и десет
+511	петстотини и единаесет
+512	петстотини и дванаесет
+513	петстотини и тринаесет
+514	петстотини и четиринаесет
+515	петстотини и петнаесет
+516	петстотини и шеснаесет
+517	петстотини и седумнаесет
+518	петстотини и осумнаесет
+519	петстотини и деветнаесет
+520	петстотини и дваесет
+530	петстотини и триесет
+540	петстотини и четириесет
+550	петстотини и педесет
+560	петстотини и шеесет
+570	петстотини и седумдесет
+580	петстотини и осумдесет
+590	петстотини и деведесет
+601	шестотини и еден
+602	шестотини и два
+603	шестотини и три
+604	шестотини и четири
+605	шестотини и пет
+606	шестотини и шест
+607	шестотини и седум
+608	шестотини и осум
+609	шестотини и девет
+610	шестотини и десет
+611	шестотини и единаесет
+612	шестотини и дванаесет
+613	шестотини и тринаесет
+614	шестотини и четиринаесет
+615	шестотини и петнаесет
+616	шестотини и шеснаесет
+617	шестотини и седумнаесет
+618	шестотини и осумнаесет
+619	шестотини и деветнаесет
+620	шестотини и дваесет
+630	шестотини и триесет
+640	шестотини и четириесет
+650	шестотини и педесет
+660	шестотини и шеесет
+670	шестотини и седумдесет
+680	шестотини и осумдесет
+690	шестотини и деведесет
+701	седумстотини и еден
+702	седумстотини и два
+703	седумстотини и три
+704	седумстотини и четири
+705	седумстотини и пет
+706	седумстотини и шест
+707	седумстотини и седум
+708	седумстотини и осум
+709	седумстотини и девет
+710	седумстотини и десет
+711	седумстотини и единаесет
+712	седумстотини и дванаесет
+713	седумстотини и тринаесет
+714	седумстотини и четиринаесет
+715	седумстотини и петнаесет
+716	седумстотини и шеснаесет
+717	седумстотини и седумнаесет
+718	седумстотини и осумнаесет
+719	седумстотини и деветнаесет
+720	седумстотини и дваесет
+730	седумстотини и триесет
+740	седумстотини и четириесет
+750	седумстотини и педесет
+760	седумстотини и шеесет
+770	седумстотини и седумдесет
+780	седумстотини и осумдесет
+790	седумстотини и деведесет
+801	осумстотини и еден
+802	осумстотини и два
+803	осумстотини и три
+804	осумстотини и четири
+805	осумстотини и пет
+806	осумстотини и шест
+807	осумстотини и седум
+808	осумстотини и осум
+809	осумстотини и девет
+810	осумстотини и десет
+811	осумстотини и единаесет
+812	осумстотини и дванаесет
+813	осумстотини и тринаесет
+814	осумстотини и четиринаесет
+815	осумстотини и петнаесет
+816	осумстотини и шеснаесет
+817	осумстотини и седумнаесет
+818	осумстотини и осумнаесет
+819	осумстотини и деветнаесет
+820	осумстотини и дваесет
+830	осумстотини и триесет
+840	осумстотини и четириесет
+850	осумстотини и педесет
+860	осумстотини и шеесет
+870	осумстотини и седумдесет
+880	осумстотини и осумдесет
+890	осумстотини и деведесет
+901	деветстотини и еден
+902	деветстотини и два
+903	деветстотини и три
+904	деветстотини и четири
+905	деветстотини и пет
+906	деветстотини и шест
+907	деветстотини и седум
+908	деветстотини и осум
+909	деветстотини и девет
+910	деветстотини и десет
+911	деветстотини и единаесет
+912	деветстотини и дванаесет
+913	деветстотини и тринаесет
+914	деветстотини и четиринаесет
+915	деветстотини и петнаесет
+916	деветстотини и шеснаесет
+917	деветстотини и седумнаесет
+918	деветстотини и осумнаесет
+919	деветстотини и деветнаесет
+920	деветстотини и дваесет
+930	деветстотини и триесет
+940	деветстотини и четириесет
+950	деветстотини и педесет
+960	деветстотини и шеесет
+970	деветстотини и седумдесет
+980	деветстотини и осумдесет
+990	деветстотини и деведесет
+# Added for mainline RadioFoundry's texts (machine-drafted, not Zvonimir's): a native speaker should check them
+FM only: this is YSF	Само еф ем: ова е ипсилон ес еф
+GPS in YSF calls on	Ге пе ес во ипсилон ес еф повици вклучено
+GPS in YSF calls off	Ге пе ес во ипсилон ес еф повици исклучено
+0-9 type  OK set  Back	Нула до девет пишува, океј поставува, назад
+Automatic beacons	Автоматски бикони
+Beacons on	Биконите се вклучени
+YSF call	Ипсилон ес еф повик
+YSF callsign	Ипсилон ес еф повикувачки знак
+YSF RID	Ај ди на радиото за ипсилон ес еф
+Letters, digits, - and / only	Само букви, цифри, цртичка и коса црта
+Read only	Само за читање
+Rooms	Соби
+Talkaround/Rev	Директна врска или обратно
+8-bit (1-255)	Осум бита, од еден до двесте педесет и пет
+16-bit (0-65535)	Шеснаесет бита, од нула до шеесет и пет илјади петстотини триесет и пет
+Hand mic speaker	Звучник на рачниот микрофон
+Default power	Стандардна моќност
+Monitor by default	Стандардно следење
+Send in YSF calls	Испраќај во ипсилон ес еф повици
+This radio has one power level	Ова радио има едно ниво на моќност
+No Bluetooth module found	Не е пронајден блутут модул
+Rooms: on a YSF channel	Соби: на ипсилон ес еф канал
+Type a room ID first	Прво внесете ај ди на собата
+0-9 room  OK send  Back	Нула до девет соба, океј испраќа, назад
+Next page	Следна страница
+Waiting for the node...	Се чека јазелот
+Nothing found	Ништо не е пронајдено
+No list yet	Се уште нема листа
+OK connect  Back	Океј поврзува, назад
+RPT	Репетитор
+DIR	Директно
+RVS	Обратно
+Phase 2 call skipped	Повикот од фаза два е прескокнат
+DMR modem is restarting	Де ем ер модемот повторно се вклучува
+Unsupported baseband version	Неподдржана верзија на основниот опсег
+Encrypted channels can't send text	Шифрираните канали не можат да испраќаат текст
+RX-only system: no TX	Систем само за прием: нема предавање
+Set callsign in My radio	Поставете повикувачки знак во Мое радио
+Report the baseband version	Пријавете ја верзијата на основниот опсег
+Not DN voice: not played	Не е де ен глас: не е пуштено
+Send GPS	Испрати ге пе ес
+Open	Отвори
+dmr	де ем ер
+fusion	фјужн

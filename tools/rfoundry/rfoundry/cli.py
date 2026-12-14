@@ -6,11 +6,14 @@ import json
 import os
 import random
 import re
+import struct
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
 import uuid
+import zlib
 
 from . import __version__, boards, bootkey, codecsave, debuglink, manifest as mf, plan as planmod, state, stockfw
 from . import dfu as dfumod
@@ -1377,6 +1380,112 @@ def cmd_probe(args):
     return 0
 
 
+def _write_row(b, what, image, check, port, dry_run):
+    """Burn image into the board's [flash.stub] row what (voice), or with check read the row back and compare, writing
+    nothing, through stub/stubtool.py: the radio running RadioFoundry enters the stub, which writes only the sectors that
+    differ and verifies them by CRC."""
+    # stub/stubtool.py is not on the import path of an installed rfoundry: serialflash.tool() finds it in a checkout
+    # or, in the single-file executable, in the copy bundled there
+    stubtool = serialflash.tool("stubtool")
+    lo, hi = b.stub[what]
+    # The radio runs RadioFoundry, not the stub: --rfoundry-enter loads the stub over the debug link first (without it
+    # stubtool waits for a stub that never answers, "the stub's USB port did not come back"), and --boot reset starts
+    # RadioFoundry again afterwards, so the radio reads the new row without a power cycle
+    argv = ["--board", b.id, "--rfoundry-enter", "--q128-range", "0x%X:0x%X" % (lo, hi)]
+    back = None
+    if check:
+        back = os.path.join(tempfile.mkdtemp(), "row.bin")
+        argv += ["--q128", back]
+    else:
+        argv += ["--write-q128", image]
+    argv += ["--boot", "reset"]
+    # stubtool's port is its one positional argument, and without it it stops with "give PORT". The port is looked for
+    # here the way every other command finds a running radio: a radio in network mode has no COM port at all
+    if not port and not dry_run:
+        found = debuglink.probe(log=None)
+        if found is None:
+            raise UsageError("no radio running RadioFoundry answered, and the %s row is written through it: switch "
+                             "the radio on (not in its bootloader), connect the cable, and try again" % what)
+        port = found["port"]
+    if port:
+        argv.insert(0, port)
+    if dry_run:
+        say("dry run  would run: stubtool.py %s" % " ".join(argv))
+        return 0
+    rc = stubtool.main(argv)
+    if rc or back is None:
+        return rc
+    with open(image, "rb") as f:
+        want = f.read()
+    with open(back, "rb") as f:
+        have = f.read()
+    if have[:len(want)] == want:
+        say("%-8s the radio has this file: 0x%06X-0x%06X identical" % (what, lo, lo + len(want)))
+        return 0
+    say("%-8s DIFFERS from this file: write it" % what)
+    return 1
+
+
+VOICE_MAGIC = b"RFVP"
+VOICE_VERSION = 1
+
+
+def voice_pack_problems(data, room):
+    """Why data can't be a voice pack for a row of room bytes (docs/spec/voice-prompts.md 3.2): its header, its CRC,
+    its index against its length, and the room. Empty when it is one."""
+    if len(data) < 24 or data[:4] != VOICE_MAGIC:
+        return ["not a voice pack (tools/voicepack.py build writes one)"]
+    version, keys = struct.unpack_from("<HH", data, 4)
+    if version != VOICE_VERSION:
+        return ["format version %d; this rfoundry and the firmware read version %d: rebuild it with this tree's "
+                "tools/voicepack.py" % (version, VOICE_VERSION)]
+    out = []
+    if zlib.crc32(data[24:]) != struct.unpack_from("<I", data, 20)[0]:
+        out.append("its CRC doesn't match: the file is damaged or cut short")
+    if len(data) < 24 + 8 * keys:
+        out.append("its index runs past its end")
+    else:
+        frames = (len(data) - 24 - 8 * keys) // 11
+        for i in range(keys):
+            w = struct.unpack_from("<I", data, 24 + 8 * i + 4)[0]
+            if (w & 0xFFFFF) + (w >> 20) > frames:
+                out.append("entry %d points past the frames" % i)
+                break
+    if len(data) > room:
+        out.append("%d bytes, and the voice row holds %d" % (len(data), room))
+    return out
+
+
+def cmd_voice(args):
+    """Burn a voice pack into the board's voice row, or check whether the radio has it.
+
+    The pack is what tools/voicepack.py build wrote. The firmware reads it at the flash map's voice area, so the row is
+    the board's (board.toml [flash.stub] voice). The file is padded to the whole row with erased bytes: a shorter pack
+    after a longer one leaves none of the old one behind, and a check compares the whole row."""
+    b = pick_board(args.board, "voice")
+    region = b.stub.get("voice") if b.stub else None
+    if region is None:
+        raise UsageError("%s has no voice row (board.toml [flash.stub] voice): voice prompts aren't built for it" % b.name)
+    lo, hi = region
+    try:
+        with open(args.pack, "rb") as f:
+            data = f.read()
+    except OSError as e:
+        raise UsageError(str(e))
+    bad = voice_pack_problems(data, hi - lo)
+    if bad:
+        raise UsageError("%s: %s" % (args.pack, "; ".join(bad)))
+    lang = data[8:16].rstrip(b"\0").decode("ascii", "replace")
+    keys = struct.unpack_from("<H", data, 6)[0]
+    say("voice    %s: %s, %s pack, %d keys, %d bytes into 0x%06X-0x%06X" % (b.name, args.pack, lang, keys, len(data),
+                                                                          lo, hi))
+    with tempfile.TemporaryDirectory() as d:
+        image = os.path.join(d, "voice-row.bin")
+        with open(image, "wb") as f:
+            f.write(data + b"\xff" * (hi - lo - len(data)))
+        return _write_row(b, "voice", image, args.check, args.port, args.dry_run)
+
+
 def cmd_detect(args):
     if args.board and boards.get(args.board).family == "anytone-update":
         board = boards.get(args.board)
@@ -1558,6 +1667,22 @@ def build_parser():
     d = sub.add_parser("detect", help="look for the radio: running RadioFoundry and/or in its bootloader")
     common(d)
     d.set_defaults(fn=cmd_detect)
+
+    vo = sub.add_parser("voice", help="voice prompts: write a voice pack into the radio's data flash",
+                        formatter_class=argparse.RawDescriptionHelpFormatter,
+                        epilog="The pack is what tools/voicepack.py build writes (docs/spec/voice-prompts.md 7). The "
+                               "radio must run a RadioFoundry build with voice prompts (CONFIG_VOICE).")
+    vsub = vo.add_subparsers(dest="voice_cmd", metavar="write")
+    vsub.required = True
+    vw = vsub.add_parser("write", help="write the pack, only the sectors that differ, each verified by CRC")
+    vw.add_argument("pack", help="the voice pack tools/voicepack.py build wrote (voice-en.rfvp)")
+    vw.add_argument("--board", help="the radio (its board.toml names the voice row)")
+    vw.add_argument("--port", help="serial port of the radio running RadioFoundry")
+    vw.add_argument("--check", action="store_true",
+                    help="read the row back and compare it with the pack, writing nothing: says whether the radio has "
+                         "this pack")
+    vw.add_argument("--dry-run", action="store_true", help="check the pack, print what would be written and stop")
+    vw.set_defaults(fn=cmd_voice)
 
     k = sub.add_parser("key", help="get the bootloader key from a radio running RadioFoundry, or from a stock firmware file")
     k.add_argument("--stock", help="derive it from this stock file instead of reading it from the radio")

@@ -6148,9 +6148,24 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_get(UI_SET_LONG_PRESS_MS) == 777 && ui_svc_setting_get(UI_SET_REPEAT_MS) == 111);
 	CHECK(ui_svc_setting_get(UI_SET_POS_FORMAT) == 0 && ui_svc_setting_get(UI_SET_UPDOWN_HOME) == 0);
 	CHECK(ui_svc_setting_get(UI_SET_PRIVACY_TYPE) == DMR_PRIVACY_OFF);
-	// Settings nobody stores: the RAM table
-	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, 1) && ram[UI_SET_VOICE_PROMPTS] == 1 &&
-	      ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == 1);
+	// The voice prompt level, phonetic spelling and the ready signal: settings_t.voice_flags, not the RAM table, and the
+	// sound flags untouched (docs/spec/voice-prompts.md 8)
+	ram[UI_SET_VOICE_PROMPTS] = 0;
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_VERBOSE) && ram[UI_SET_VOICE_PROMPTS] == 0 &&
+	      ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_VERBOSE);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_get(UI_SET_VOICE_PHONETIC) == 1);
+	settings_read(&sv);
+	CHECK(settings_voice_level(&sv) == SETTINGS_VOICE_VERBOSE && (sv.voice_flags & SETTINGS_VOICE_PHONETIC) &&
+	      ui_svc_setting_get(UI_SET_KNOB_WHEN_LOCKED) == 1);
+	CHECK(!ui_svc_setting_set(UI_SET_VOICE_PROMPTS, 4) && ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == 3);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_READY) == SETTINGS_VREADY_TONE);	// 0 in an older record: the tone
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_VOICE) &&
+	      ui_svc_setting_get(UI_SET_VOICE_READY) == SETTINGS_VREADY_VOICE && !ui_svc_setting_set(UI_SET_VOICE_READY, 3));
+	settings_read(&sv);	// the ready signal beside the level, neither touching the other
+	CHECK(settings_voice_ready(&sv) == SETTINGS_VREADY_VOICE && settings_voice_level(&sv) == SETTINGS_VOICE_VERBOSE);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE));
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) &&
+	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0));
 
 	// The data service's answers and message format
 	CHECK(ui_svc_setting_set(UI_SET_CHECK_REPLY, 0) && ui_svc_setting_get(UI_SET_CHECK_REPLY) == 0);
@@ -7082,12 +7097,21 @@ static void test_factory_reset(void)
 	CHECK(sim_flash.write(reset_map.native_addr, magic, 4));
 	settings_begin()->squelch = 2;
 	settings_end(now);
+	// The voice prompts survive a reset (docs/spec/voice-prompts.md 8.1), the knob lock beside them doesn't
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS) &&
+	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0) &&
+	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_OFF));
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
 	storage_job_poll();
 	settings_read(&sv);
 	CHECK(n_ev == 0 && sv.squelch == SETTINGS_UNSET8 && sim_flash_data[reset_map.native_addr] == 0xFF);
+	CHECK(settings_voice_level(&sv) == SETTINGS_VOICE_MENUS && (sv.voice_flags & SETTINGS_VOICE_PHONETIC) &&
+	      !(sv.sound_flags & SETTINGS_KNOB_LOCK));
+	CHECK(settings_voice_ready(&sv) == SETTINGS_VREADY_OFF);
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) && ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0) &&
+	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE));
 	CHECK(sim_flash_data[0x20000u] == 0x42 && sim_flash_data[0x10000u] == 0x24);
 	settings_init();				// what the next boot finds
 	settings_read(&sv);

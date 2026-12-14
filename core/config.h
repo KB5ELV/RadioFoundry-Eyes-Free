@@ -245,6 +245,12 @@
 #ifndef CONFIG_LANG_DEFAULT_ZH
 #define CONFIG_LANG_DEFAULT_ZH		0
 #endif
+#ifndef CONFIG_VOICE
+#define CONFIG_VOICE			0
+#endif
+#ifndef CONFIG_DISPLAY_MONO
+#define CONFIG_DISPLAY_MONO		0
+#endif
 #ifndef CONFIG_UI_COLOR
 #define CONFIG_UI_COLOR			1
 #endif
@@ -414,7 +420,7 @@
 #define CONFIG_AIR_RX_ADAPT		0
 #endif
 #ifndef CONFIG_IMBE
-#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF)
+#define CONFIG_IMBE			(CONFIG_P25 || CONFIG_YSF || CONFIG_VOICE)
 #endif
 // The 2400 bit/s MBE voice codec (core/mbe/mbe2400.h), compatible with D-STAR's voice frames; MBE is on with it too
 #ifndef CONFIG_MBE2400
@@ -538,6 +544,9 @@
 #endif
 #if CONFIG_DMR_TRUNK_GW && !CONFIG_DMR_TRUNK_TX
 #error "CONFIG_DMR_TRUNK_GW needs CONFIG_DMR_TRUNK_TX"
+#endif
+#if CONFIG_VOICE && !CONFIG_BEEP
+#error "CONFIG_VOICE needs CONFIG_BEEP (voice prompts play through the beep's stream)"
 #endif
 #if CONFIG_VOICE_CAPTURE && !CONFIG_DMR
 #error "CONFIG_VOICE_CAPTURE needs CONFIG_DMR"

@@ -17,9 +17,11 @@
 #include "ui_app.h"
 #include "ui_screens.h"
 #include "ui_svc.h"
+#include "ui_voice.h"
 #include "input/input.h"
 #include "radio/radio.h"
 #include "radio/battery.h"
+#include "radio/voice.h"
 #include "config.h"
 #include "radio/host_tx.h"
 #if CONFIG_WATCHDOG
@@ -45,6 +47,7 @@
 #define SPLASH_POLL_MS		20
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
 #define HOST_TX_FRAME_MS	1000	// while a host transmits
+#define VOICE_PASS_MS		40	// the longest wait while a prompt plays: its read-ahead holds 480 ms
 // Keys still waiting put a redraw off, so a burst of keys costs one: a changed list repaints most of a large panel
 // (a full frame of a 240x320 panel on an 8-bit bus costs tens of ms). Not longer than this, so the screen keeps up
 // with a held key
@@ -185,6 +188,13 @@ static void ui_task(void *arg)
 	vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
 	while (board.boot_busy != NULL && board.boot_busy())
 		vTaskDelay(pdMS_TO_TICKS(SPLASH_POLL_MS));
+#if CONFIG_VOICE
+	// The voice key held at power-on steps through the levels (docs/spec/voice-prompts.md 8.1)
+	while (ui_voice_boot_step(hal_millis(), input_raw_keys())) {
+		voice_poll();
+		vTaskDelay(pdMS_TO_TICKS(VOICE_PASS_MS / 4u));
+	}
+#endif
 	while (input_next(&ev, 0))
 		;	// keys pressed during the splash are dropped
 	radio_get_view(&view);
@@ -198,6 +208,10 @@ static void ui_task(void *arg)
 	for (;;) {
 		uint32_t now = hal_millis();
 		uint32_t wait = gfx_pass_wait_ms(dirty, gfx_held(now), now - last_draw, FRAME_MIN_MS, 100);
+#if CONFIG_VOICE
+		if ((voice_busy() || voice_pack_pending()) && wait > VOICE_PASS_MS)
+			wait = VOICE_PASS_MS;	// a prompt plays, or the pack is checked: this task reads it from flash
+#endif
 		ui_rest();
 		// Nothing queued and a wait: input_next blocks until a key or the time-out, and the idle task gets in
 		bool rests = wait != 0 && !input_pending();
@@ -221,8 +235,18 @@ static void ui_task(void *arg)
 			was_off = was_off && ui_app_backlight_hold() < 0;	// a key wakes the light, but not in the tests
 #endif
 			set_backlight(backlight_wake());
-			if (!was_off || ui_app_key_while_dark(&ev))
+#if CONFIG_VOICE
+			// A key stops what is being said, so speech never lags the operator (not an edge: releasing the key
+			// that asked for a readout mustn't cut it, and PTT silences prompts in the radio core)
+			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)
+				voice_stop();
+#endif
+			if (!was_off || ui_app_key_while_dark(&ev) || ui_voice_keys_live())
 				ui_app_key(&ev);
+#if CONFIG_VOICE
+			if (ev.gesture == GESTURE_PRESS || ev.gesture == GESTURE_LONG || ev.gesture == GESTURE_REPEAT)
+				ui_voice_key_done();	// say what the key changed (docs/spec/voice-prompts.md 5.1)
+#endif
 			dirty = true;
 		}
 		now = hal_millis();
@@ -238,6 +262,10 @@ static void ui_task(void *arg)
 		// costs the codec 30 ms
 		if (ui_app_tick(&view, now) && (!radio_host_tx() || now - last_draw >= HOST_TX_FRAME_MS))
 			dirty = true;
+#if CONFIG_VOICE
+		ui_voice_tick();	// a new channel, from a key or the channel knob
+		voice_poll();	// the pack, and what was just queued read ahead before the next block wants it
+#endif
 		if (ui_app_take_wake())
 			radio_active_ms = now;
 		set_backlight(backlight_target(now));

@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+"""A voice pack tools/voicepack.py writes is one `rfoundry voice write` takes, and a damaged one is refused before
+anything is written (docs/spec/voice-prompts.md 3.2)."""
+import os
+import struct
+import sys
+import tempfile
+import unittest
+import zlib
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "rfoundry"))
+import voicepack
+from rfoundry import cli
+
+ROOM = 0x200000
+
+
+def pack(entries):
+    """A pack from [(hashes, frame bytes)], as voicepack.py build writes it."""
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "p.rfvp")
+        voicepack.write_pack(path, "en", entries, phonetic=False)
+        with open(path, "rb") as f:
+            return f.read()
+
+
+class VoicePackTest(unittest.TestCase):
+    def setUp(self):
+        self.good = pack([([voicepack.fnv1a("settings")], bytes(11 * 3)),
+                  ([voicepack.fnv1a("a zone"), voicepack.fnv1a("zone")], bytes(range(11)) * 2)])
+
+    def test_a_written_pack_is_taken(self):
+        self.assertEqual(cli.voice_pack_problems(self.good, ROOM), [])
+        self.assertEqual(self.good[:4], b"RFVP")
+        self.assertEqual(struct.unpack_from("<HH", self.good, 4), (1, 3))	# version 1, three keys
+
+    def test_the_index_is_sorted_and_shares_frames(self):
+        words = [struct.unpack_from("<II", self.good, 24 + 8 * i) for i in range(3)]
+        self.assertEqual([h for h, _ in words], sorted(h for h, _ in words))
+        zone = {h: w for h, w in words}
+        self.assertEqual(zone[voicepack.fnv1a("a zone")], zone[voicepack.fnv1a("zone")])	# one recording, two keys
+
+    def test_not_a_pack(self):
+        self.assertIn("not a voice pack", cli.voice_pack_problems(b"hello world" * 4, ROOM)[0])
+
+    def test_another_version(self):
+        bad = self.good[:4] + struct.pack("<H", 2) + self.good[6:]
+        self.assertIn("format version 2", cli.voice_pack_problems(bad, ROOM)[0])
+
+    def test_damaged(self):
+        bad = bytearray(self.good)
+        bad[-1] ^= 0xFF
+        self.assertTrue(any("CRC" in p for p in cli.voice_pack_problems(bytes(bad), ROOM)))
+
+    def test_cut_short(self):
+        self.assertTrue(cli.voice_pack_problems(self.good[:-11], ROOM))
+
+    def test_an_entry_past_the_frames(self):
+        body = bytearray(self.good[24:])
+        struct.pack_into("<I", body, 4, (1 << 20) | 99)	# the first entry: 1 frame at frame 99
+        bad = self.good[:20] + struct.pack("<I", zlib.crc32(bytes(body))) + bytes(body)
+        self.assertTrue(any("past the frames" in p for p in cli.voice_pack_problems(bad, ROOM)))
+
+    def test_too_big_for_the_row(self):
+        self.assertTrue(any("holds" in p for p in cli.voice_pack_problems(self.good, len(self.good) - 1)))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class EngineTest(unittest.TestCase):
+    """The RHVoice engine runs RHVoice-test with the voice and the output, the text on stdin (a stand-in here)"""
+
+    def test_rhvoice(self):
+        import types
+        with tempfile.TemporaryDirectory() as d:
+            exe = os.path.join(d, "RHVoice-test")
+            log = os.path.join(d, "log")
+            with open(exe, "w") as f:
+                f.write("#!%s\nimport sys, wave\na = sys.argv\nopen(%r, 'w').write(a[a.index('-p') + 1] + ':' + "
+                        "sys.stdin.read())\nw = wave.open(a[a.index('-o') + 1], 'wb')\nw.setnchannels(1)\n"
+                        "w.setsampwidth(2)\nw.setframerate(16000)\nw.writeframes(b'\\x00\\x10' * 1600)\nw.close()\n"
+                        % (sys.executable, log))
+            os.chmod(exe, 0o755)
+            path = os.environ["PATH"]
+            os.environ["PATH"] = d + os.pathsep + path
+            try:
+                args = types.SimpleNamespace(engine="rhvoice", tts=None, speed=1.0)
+                x, rate = voicepack.Engine(args, "en").say("Power high", "alan")
+            finally:
+                os.environ["PATH"] = path
+            with open(log) as f:
+                self.assertEqual(f.read(), "alan:Power high")
+            self.assertEqual((len(x), rate), (1600, 16000))
+
+
+class TrimTest(unittest.TestCase):
+    """--lead and --tail: the quiet kept before and after an entry's speech"""
+
+    def test_pads(self):
+        import numpy as np
+        rate = voicepack.RATE
+        x = np.zeros(rate)  # 1 s: quiet, 200 ms of tone, quiet
+        t = np.arange(rate // 5)
+        x[rate // 2:rate // 2 + rate // 5] = 0.5 * np.sin(2 * np.pi * 440 * t / rate)
+        old = voicepack.PAD_LEAD, voicepack.PAD_TAIL
+        try:
+            for lead, tail in ((0.080, 0.150), (0.030, 0.060)):
+                voicepack.PAD_LEAD, voicepack.PAD_TAIL = lead, tail
+                y = voicepack.trim_and_level(x)
+                self.assertAlmostEqual(len(y) / rate, 0.2 + lead + tail, delta=0.011)
+        finally:
+            voicepack.PAD_LEAD, voicepack.PAD_TAIL = old
+
+
+class WordsTest(unittest.TestCase):
+    """--words: its entries win over a menu string's with the same key (a translation for a language the screen
+    doesn't have)"""
+
+    def test_words_win(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = os.path.join(d, "words.txt")
+            with open(w, "w", encoding="utf-8") as f:
+                f.write("# Macedonian\nSettings | Поставки\n100 | сто\nSkopje\n")
+            entries = voicepack.collect("en", w)
+            spoken = {k: s for keys, s, _ in entries for k in keys}
+            self.assertEqual(spoken["settings"], "Поставки")
+            self.assertEqual(spoken["100"], "сто")
+            self.assertEqual(spoken["skopje"], "Skopje")
+            self.assertEqual(sum(1 for keys, _, _ in entries if "settings" in keys), 1)
+
+
+class TranslateTest(unittest.TestCase):
+    """--translate: the screen's keys, each spoken from the mapping; a line the screen has no entry for is an entry of
+    its own; a screen text with no line is reported; comment lines are skipped but a radio text starting "#" is kept"""
+
+    def mapping(self, text):
+        d = tempfile.mkdtemp()
+        path = os.path.join(d, "m.tsv")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        return voicepack.read_mapping(path)
+
+    def test_mapping(self):
+        tr = self.mapping("# SPDX-License-Identifier: MIT\n# a comment\n\nSettings\tПоставки\n"
+                          "# newest  Back\tТараба најнови, назад\n100\tсто\n")
+        self.assertEqual(tr, {"Settings": "Поставки", "# newest  Back": "Тараба најнови, назад", "100": "сто"})
+
+    def test_translate(self):
+        screen = [(["settings"], "Settings", "Settings"), (["zone", "a zone"], "Zone", "Zone"),
+                  (["power"], "Power", "Power")]
+        out, missing = voicepack.translate(screen, {"Settings": "Поставки", "Zone": "Зона", "100": "сто"})
+        self.assertEqual(missing, ["Power"])
+        spoken = {k: s for keys, s, _ in out for k in keys}
+        self.assertEqual(spoken, {"settings": "Поставки", "zone": "Зона", "a zone": "Зона", "100": "сто"})
+
+    def test_the_shipped_mappings_cover_the_screen(self):
+        d = os.path.join(ROOT, "tools", "voice", "translate")
+        for name in sorted(os.listdir(d)):
+            if name.endswith(".tsv"):
+                with self.subTest(name):
+                    _, missing = voicepack.translate(voicepack.collect("en"),
+                                                     voicepack.read_mapping(os.path.join(d, name)))
+                    self.assertEqual(missing, [], "add a line for each to " + name)
+
+    def test_letter_a_is_english_only(self):
+        import types
+        seen = []
+        e = voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "hr")
+        orig = voicepack.strip_markup
+        voicepack.strip_markup = lambda t: seen.append(t) or t
+        try:
+            e.say("A: VFO", None)
+            voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "en").say("A: VFO", None)
+        finally:
+            voicepack.strip_markup = orig
+        self.assertEqual(seen, ["A: VFO", "eh: VFO"])

@@ -1,0 +1,497 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The RadioFoundry Authors
+// The menu readout (core/ui/ui_voice.c, docs/spec/voice-prompts.md 5.1) on the simulated UI: after each key, what the
+// player was asked to say. The player is a fake that keeps the texts; radio/voice.c has its own test
+#include <stdio.h>
+#include <string.h>
+#include "sim/ui_sim.h"
+#include "ui/ui_app.h"
+#include "ui/ui_voice.h"
+#include "ui/ui_nav.h"
+#include "radio/voice.h"
+#include "config.h"
+#include "board.h"
+#include "hal_input.h"
+#include "settings/settings.h"
+#include "radio/scan.h"
+#include "ui/ui_svc.h"
+
+static int checks, failures;
+#define CHECK(cond)                                                                                                \
+	do {                                                                                                       \
+		checks++;                                                                                          \
+		if (!(cond)) {                                                                                     \
+			failures++;                                                                                \
+			printf("FAIL %s:%d: %s (said: \"%s\")\n", __FILE__, __LINE__, #cond, said);                \
+		}                                                                                                  \
+	} while (0)
+
+// --- the fake player: what was queued since the last key, "|" between texts ---
+static char said[1024];
+static bool ready = true, busy;
+
+static bool phonetic;
+static voice_pack_state_t pack_state = VOICE_PACK_OK;
+static int beeps;	// ui_svc_beep calls (the stub's hook)
+
+static bool pending;	// the pack still being checked
+static uint8_t last_beep = 0xFF;
+
+bool voice_ready(void) { return ready; }
+bool voice_pack_pending(void) { return pending; }
+void voice_set_phonetic(bool on) { phonetic = on; }
+void voice_get_stats(voice_stats_t *out)
+{
+	memset(out, 0, sizeof *out);
+	out->pack = (uint8_t)pack_state;
+}
+bool voice_queued(void) { return busy; }
+bool voice_busy(void) { return false; }	// the audio side: the brief readout's window counts at once
+void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
+bool voice_say(const char *text)
+{
+	if (!ready)
+		return false;
+	size_t n = strlen(said);
+	snprintf(said + n, sizeof said - n, "%s%s", n != 0 ? "|" : "", text);
+	return true;
+}
+
+// As ui.c: a key stops the speech, the UI handles it, then the readout says what changed
+static void after_key(void)
+{
+	said[0] = 0;
+	ui_voice_key_done();
+	ui_voice_tick();	// the pass after it: a channel the key changed
+}
+
+static void run(const char *script)
+{
+	char err[160];
+	said[0] = 0;
+	if (!sim_run(script, err, sizeof err)) {
+		failures++;
+		printf("FAIL script \"%s\": %s\n", script, err);
+	}
+}
+
+static const char *screen(void)
+{
+	ui_app_status_t s;
+	ui_app_status(&s);
+	return s.screen;
+}
+
+static void beep_hook(uint8_t beep, uint32_t now_ms)
+{
+	(void)now_ms;
+	last_beep = beep;
+	beeps++;
+}
+
+// The voice key at power-on (8.1): '#' is bit 3 and PTT bit 0 of a made-up keymap
+static const keymap_entry_t test_keys[] = {
+	{ 0, ACT_PTT, ACT_PTT, true, false, 0 },
+	{ 3, ACT_CONTEXT, ACT_CONTEXT, false, false, '#' },
+};
+#define HASH	(1u << 3)
+#define PTT	(1u << 0)
+
+// The simulator defines board writable (sim/ui_sim.c); board.h declares it const for the firmware
+static void test_boot_key(void)
+{
+	((board_t *)&board)->keymap = test_keys;
+	((board_t *)&board)->keymap_len = 2;
+	uint32_t t = 10000;
+
+	// Held 5 s: menus, verbose, status, then released: status stored, "saved"
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	said[0] = 0;
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	for (uint32_t ms = 0; ms < 3000; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(strcmp(said, "verbose") == 0);	// each level flushes the one before
+	for (uint32_t ms = 3000; ms < 5000; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(strcmp(said, "status") == 0);
+	CHECK(!ui_voice_boot_step(t + 5010, 0));
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_STATUS);
+	CHECK(strcmp(said, "saved") == 0);
+	CHECK(!ui_voice_boot_step(t + 6000, HASH));	// once per start
+
+	// Not held, or held with PTT (the bootloader's combination): nothing, nothing stored
+	ui_voice_boot_reset();
+	CHECK(!ui_voice_boot_step(t, 0));
+	ui_voice_boot_reset();
+	CHECK(!ui_voice_boot_step(t, HASH | PTT));
+	ui_voice_boot_reset();
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(!ui_voice_boot_step(t + 100, HASH | PTT));	// PTT after: cancelled
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_STATUS);
+
+	// The pack still being checked: the first level waits for it, at most UI_VOICE_BOOT_WAIT_MS
+	ui_voice_boot_reset();
+	pack_state = VOICE_PACK_CHECKING;
+	said[0] = 0;
+	CHECK(ui_voice_boot_step(t, HASH));
+	CHECK(said[0] == 0);
+	pack_state = VOICE_PACK_OK;
+	CHECK(ui_voice_boot_step(t + 50, HASH));
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	CHECK(!ui_voice_boot_step(t + 100, PTT | HASH));
+
+	// No pack: a count of beeps (Verbose two), and a beep for "saved"
+	ui_voice_boot_reset();
+	ready = false;
+	beeps = 0;
+	uint32_t ms;
+	for (ms = 0; ms < 2600; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(beeps == 1 + 2);
+	CHECK(!ui_voice_boot_step(t + ms, 0));
+	CHECK(beeps == 4);
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_PROMPTS) == SETTINGS_VOICE_VERBOSE);
+	ready = true;
+
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	((board_t *)&board)->keymap = NULL;
+	((board_t *)&board)->keymap_len = 0;
+}
+
+int main(void)
+{
+	sim_set_key_hook(after_key);
+	sim_set_beep_hook(beep_hook);
+	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	run("wait:100");
+	ui_voice_key_done();	// the first look: Home
+	said[0] = 0;
+
+	// Into a list: the title, then the focused row
+	run("ok");
+	CHECK(strcmp(screen(), "home") != 0);
+	CHECK(said[0] != 0);
+	char opened[sizeof said];
+	strcpy(opened, said);
+
+	// The focus moves: the row only, no title
+	run("down");
+	CHECK(said[0] != 0);
+	CHECK(strncmp(said, opened, strlen(said)) != 0 || strlen(said) < strlen(opened));
+	char row[sizeof said];
+	strcpy(row, said);
+
+	// Back up and down again: the same row says the same
+	run("up down");
+	CHECK(strcmp(said, row) == 0);
+
+	// Back to Home: "home" and the channel
+	run("back");
+	CHECK(strncmp(said, "home|", 5) == 0);
+
+	// On Home a new channel is said; the same channel again is not
+	run("down");
+	CHECK(said[0] != 0 && strncmp(said, "home", 4) != 0);
+	run("long:mon");	// a key that changes nothing on screen
+	CHECK(said[0] == 0);
+
+	// The channel knob (another task asks the radio for a zone position, no key): said on any screen
+	run("dlpos:3 wait:100");
+	ui_voice_tick();
+	CHECK(said[0] != 0);
+	char knob[sizeof said];
+	strcpy(knob, said);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);	// once
+	run("ok");
+	run("dlpos:1 wait:100");
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] != 0 && strcmp(said, knob) != 0);
+	run("back");
+
+	// The channel's place in the zone, then its name; a new zone first says the zone
+	run("back back back dlpos:2 wait:100");
+	ui_voice_tick();
+	said[0] = 0;
+	run("dlpos:4 wait:100");
+	ui_voice_tick();
+	CHECK(strncmp(said, "5|", 2) == 0 || strncmp(said, "4|", 2) == 0);
+	said[0] = 0;
+	run("zone+ wait:200");
+	CHECK(strncmp(said, "zone|", 5) == 0);
+
+	// Dual watch is a scan in the view, but the channel it keeps is still said when it changes
+	run("dualkey wait:200");
+	CHECK(sim_view()->scan == SCAN_DUAL);
+	uint16_t before = sim_view()->channel_number;
+	run("down wait:200");
+	CHECK(sim_view()->channel_number != before);
+	CHECK(said[0] == 0);	// not yet: a new channel holds UI_VOICE_DUAL_PASSES passes first
+	for (unsigned i = 0; i < UI_VOICE_DUAL_PASSES; i++) {
+		ui_voice_tick();
+	}
+	CHECK(said[0] != 0);
+	said[0] = 0;
+	for (unsigned i = 0; i < 10; i++) {
+		ui_voice_tick();
+	}
+	CHECK(said[0] == 0);	// once
+	run("dualkey wait:200");
+
+	// Quick settings: drawn as tiles, read as a list of them with each tile's key
+	run("back back back quick");
+	CHECK(strncmp(said, "Quick|", 6) == 0 && strstr(said, ", ") != NULL);
+	run("down");
+	CHECK(said[0] >= '1' && said[0] <= '9' && said[1] == ',');
+	run("up");
+	CHECK(strncmp(said, "1, ", 3) == 0);
+	run("down ok");	// Squelch: OK edits it, Up changes it, and only the new value is said
+	run("up");
+	CHECK(said[0] != 0 && strchr(said, ',') == NULL);
+	run("back back");
+
+	// The text editor: the mode and the text on opening, then each character, a deletion and a new mode
+	run("back back back ok 5 ok ok");	// Channels, the channel, its Name row
+	CHECK(strcmp(screen(), "text") == 0);
+	CHECK(strncmp(said, "capitals|", 9) == 0 && strlen(said) > 9);
+	run("2");	// a key's first letter
+	CHECK(strcmp(said, "A") == 0);
+	run("2");	// within the multi-tap time: the next letter in its place
+	CHECK(strcmp(said, "B") == 0);
+	run("wait:1500 0");
+	CHECK(strcmp(said, "space") == 0);
+	run("back");
+	CHECK(strcmp(said, "deleted|space") == 0);
+	run("ctx");
+	CHECK(strcmp(said, "numbers") == 0);
+	run("7");
+	CHECK(strcmp(said, "7") == 0);
+	run("ctx");
+	CHECK(strcmp(said, "lower case") == 0);
+	run("back back back back back back back back back back back back back back back back back back back back back");
+	run("back back back");
+
+	// A frequency typed in the VFO: each digit, and "deleted" for Back
+	run("back back back vfokey");
+	run("1");
+	CHECK(strcmp(said, "1") == 0);
+	run("4");
+	CHECK(strcmp(said, "4") == 0);
+	run("back");
+	CHECK(strcmp(said, "deleted") == 0);
+	run("back back vfokey");
+
+	// A toast is said, the same one again too, after what the key said
+	said[0] = 0;
+	ui_toast("Saved to channel");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Saved to channel") == 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ui_toast("Saved to channel");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Saved to channel") == 0);
+	run("long:ok");		// Home's hold: save the temporary changes, with its own toast
+	CHECK(said[0] != 0);
+
+	// A value that changes a pass after the key (the radio core's, on the radio): said when it lands, once
+	run("back back back back ok up ok down ok");	// Settings > Display, on Brightness
+	CHECK(strstr(said, "Brightness") != NULL);
+	run("down up");				// a key, nothing changed by it
+	said[0] = 0;
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 40);	// the change landing after the key
+	ui_voice_tick();
+	CHECK(strstr(said, "40") != NULL && strstr(said, "Brightness") == NULL);
+	said[0] = 0;
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);	// once only: a meter would chatter
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	run("back back back");
+
+	// The ready signal, once per start when the pack check is done: two rising notes (the stored default, Tone), an
+	// error tone without a pack, nothing at Off. (Voice, "ready", is stored past the stub's table)
+	ui_voice_boot_reset();
+	pending = true;
+	beeps = 0;
+	ui_voice_tick();
+	CHECK(beeps == 0);
+	pending = false;
+	ui_voice_tick();
+	CHECK(beeps == 1 && last_beep == UI_BEEP_READY);
+	ui_voice_tick();
+	CHECK(beeps == 1);
+	ui_voice_boot_reset();
+	ready = false;
+	ui_voice_tick();
+	CHECK(beeps == 2 && last_beep == UI_BEEP_ERROR);
+	ready = true;
+	ui_voice_boot_reset();
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	ui_voice_tick();
+	CHECK(beeps == 2);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	// The status key: brief first (mode, channel, power), the key again soon after for the full readout, then brief
+	// again once the window has passed
+	run("back back back");
+	said[0] = 0;
+	CHECK(ui_voice_status(false));
+	CHECK(strstr(said, "power|") != NULL && strstr(said, "channel ") == NULL && strstr(said, "zone") == NULL);
+	char brief[sizeof said];
+	strcpy(brief, said);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(ui_voice_status(false));
+	CHECK(strlen(said) > strlen(brief) && strstr(said, "channel ") != NULL);	// the full one
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// and round to brief
+	for (unsigned i = 0; i <= UI_VOICE_MORE_PASSES; i++) {
+		ui_voice_tick();
+	}
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// too late for more: brief again
+	said[0] = 0;
+	CHECK(ui_voice_status(true) && strstr(said, "channel ") != NULL);	// Actions > Speak status: the full one
+
+	// Events. The simulator's view is the UI's (sim/ui_sim.c), written here as the radio core would
+	radio_view_t *ev = (radio_view_t *)sim_view();
+	run("back back back");
+	ui_voice_tick();
+
+	// The battery going low, then critical: said once each, with the percent
+	said[0] = 0;
+	ev->battery = RADIO_BATT_LOW;
+	ev->battery_pct = 15;
+	ui_voice_tick();
+	CHECK(strcmp(said, "battery low|15 percent") == 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->battery = RADIO_BATT_CRITICAL;
+	ev->battery_pct = 4;
+	ui_voice_tick();
+	CHECK(strcmp(said, "battery critical|4 percent") == 0);
+	said[0] = 0;
+	ev->battery = RADIO_BATT_OK;	// charged: nothing, and low again is said again
+	ev->battery_pct = 84;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+
+	// A scan stopping on a signal says where; moving on doesn't; ending by itself says where it ended
+	ev->scan = SCAN_ZONE;
+	ev->scan_phase = SCAN_PH_LISTEN;
+	ui_voice_tick();
+	said[0] = 0;
+	ev->scan_phase = SCAN_PH_HOLD;
+	ui_voice_tick();
+	CHECK(said[0] != 0 && strstr(said, "|") != NULL);	// "3|Valley"
+	said[0] = 0;
+	ev->scan_phase = SCAN_PH_RESUME;
+	ui_voice_tick();
+	ev->scan_phase = SCAN_PH_LISTEN;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->scan = SCAN_OFF;
+	ui_voice_tick();
+	CHECK(said[0] != 0);
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ev->scan_phase = SCAN_PH_LISTEN;
+
+	// A scan moving through the channels is not said channel by channel
+	run("scankey");
+	const radio_view_t *rv = sim_view();
+	CHECK(rv != NULL && rv->scan != 0);
+	uint32_t ch = rv->channel_number;
+	said[0] = 0;
+	run("dlpos:2 wait:100");	// the scan's own step: the simulator doesn't step a scan by itself
+	ui_voice_tick();
+	CHECK(sim_view()->scan != 0 && sim_view()->channel_number != ch);
+	CHECK(said[0] == 0);
+	run("scankey back back");
+
+	// A key that queued speech of its own (the status readout) isn't talked over
+	busy = true;
+	run("ok");
+	CHECK(said[0] == 0);
+	busy = false;
+	run("back");
+
+	// Settings: every row of the first group is said when focused
+	run("ok");
+	for (int i = 0; i < 6; i++) {
+		run("down");
+		CHECK(said[0] != 0);
+	}
+	run("back");
+
+	// No pack: nothing is said, and the next key with one says the screen it is on
+	ready = false;
+	run("ok");
+	CHECK(said[0] == 0);
+	ready = true;
+	run("down");
+	CHECK(said[0] != 0);
+
+	// Keys act on a dark screen with voice on (ui.c): at Status and above, with a pack
+	CHECK(ui_voice_keys_live());
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	CHECK(!ui_voice_keys_live());
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	CHECK(ui_voice_keys_live());
+	ready = false;
+	CHECK(!ui_voice_keys_live());
+	ready = true;
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	// The levels: Off says nothing on a key and the status key refuses; Verbose adds the row's place
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	run("ok");
+	CHECK(said[0] == 0);
+	CHECK(!ui_voice_status(true));
+	run("back");
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	run("ok");
+	CHECK(said[0] == 0);	// Status: the status key only
+	said[0] = 0;
+	CHECK(ui_voice_status(true) && said[0] != 0);
+	run("back");
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_VERBOSE);
+	run("back back back ok");
+	CHECK(strcmp(screen(), "hub") == 0);
+	run("down");
+	CHECK(strstr(said, "|2 of ") != NULL);
+	run("back");
+	// (Phonetic spelling is stored by ui_svc_storage.c, past the stub's table: radioCoreTest checks it)
+	CHECK(!phonetic);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	// The Mode tile (the VFO's: on a channel tile 4 copies it to the VFO): only its toast, which names the new mode.
+	// The tile's value isn't said as well: on the radio it may still show the old mode when the key is done
+	run("back back back p25 nxdn ysf quick");
+	run("4");		// Copy to VFO
+	CHECK(sim_view()->vfo);
+	run("quick 4 4 4");	// FM, DMR, P25, NXDN
+	run("4");
+	ui_voice_tick();
+	CHECK(strcmp(said, "VFO: YSF") == 0);
+	run("down");	// Up / Down still say the tile, its value as it is now
+	CHECK(strncmp(said, "5, ", 3) == 0);
+	run("up");
+	CHECK(strstr(said, "YSF") != NULL);
+	run("back");
+
+	test_boot_key();
+
+	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);
+	return failures != 0;
+}

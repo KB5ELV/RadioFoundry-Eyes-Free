@@ -26,6 +26,7 @@ tooling and link the specs for behavior; they don't repeat them. Users read [doc
 | | [The web flasher](web-flasher.md) | The browser installer: modules, backends, backups, restore, version links |
 | | [The Codeplug Editor](codeplug-editor.md) | The browser codeplug editor |
 | | [Translating](translating.md) | Adding a language to the radio and the site: catalogs, build switches, checks |
+| | [Voice packs in other languages](voice-languages.md) | A voice pack that speaks another language: the two routes, the radio's own words, numbers, voices |
 
 ## Reference
 

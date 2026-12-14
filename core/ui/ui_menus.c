@@ -41,6 +41,9 @@
 #if CONFIG_SFR
 #include "dmr/sfr.h"
 #endif
+#if CONFIG_VOICE
+#include "ui_voice.h"
+#endif
 
 // Settings > Connections > Data services: the ARS server and the IP gateway
 #define DATA_IDS	(CONFIG_DMR && (CONFIG_DMR_ARS || CONFIG_DMR_IP_GATEWAY))
@@ -257,7 +260,8 @@ static void act_item(uint16_t i, ui_item_t *it)
 		break;
 	case A_SPEAK:
 		sb_str(&b, TR(ACT_ROW_SPEAK_STATUS, "Speak status"));
-		it->flags |= UI_ITEM_DIM;
+		if (!CONFIG_VOICE)
+			it->flags |= UI_ITEM_DIM;
 		break;
 	case A_SAVE_CHANNEL:
 		sb_str(&b, TR(ACT_ROW_SAVE_TO_CHANNEL, "Save to channel"));
@@ -367,7 +371,12 @@ static void act_select(uint16_t i, bool hold)
 			TR(ACT_TOAST_ADD_CONTACTS_IN_QDMR, "Add contacts in qdmr"));
 		break;
 	case A_SPEAK:
+#if CONFIG_VOICE
+		if (!ui_voice_status(true))
+			ui_svc_beep(UI_BEEP_ERROR);	// no voice pack: rfoundry voice write
+#else
 		ui_toast(TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build"));
+#endif
 		break;
 	case A_SAVE_CHANNEL:
 		if (ui_try_save_channel())
@@ -2289,6 +2298,21 @@ static void text_append(char c)
 	text_buf[text_len++] = c;
 	text_buf[text_len] = 0;
 }
+
+#if CONFIG_VOICE
+static void text_draw(void);
+
+bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode)
+{
+	const ui_scr_def_t *d = ui_frame()->scr < SCR_COUNT ? ui_scr[ui_frame()->scr] : NULL;
+	if (d == NULL || d->draw != text_draw || text_buf == NULL)
+		return false;
+	*text = text_buf;
+	*len = text_len;
+	*mode = text_mode;
+	return true;
+}
+#endif
 
 static void text_draw(void)
 {
@@ -7043,6 +7067,18 @@ static const tr_id_t n_sigout_local[] = { TRN(VALUE_DEFAULT, "Default"), TRN(VAL
 #define LIST(nm, syn_, sid, v, nms) { nm, syn_, ST_LIST, sid, sizeof v / sizeof v[0], { .values = v, .names = nms } }
 #define ACTION(nm, syn_, a) { nm, syn_, ST_ACTION, a, 0, { { 0, 0, 0, NULL } } }
 
+// Voice prompts (docs/spec/voice-prompts.md 8): SETTINGS_VOICE_OFF..VERBOSE
+static const int16_t v_voice[] = { 0, 1, 2, 3 };
+static const tr_id_t n_voice[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_VALUE_STATUS, "Status"),
+				   TRN(VOICE_VALUE_MENUS, "Menus"), TRN(VOICE_VALUE_VERBOSE, "Verbose") };
+
+#if CONFIG_VOICE
+// The ready signal (docs/spec/voice-prompts.md 8): SETTINGS_VREADY_*, Off listed first
+static const int16_t v_vready[] = { 1, 0, 2 };
+static const tr_id_t n_vready[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_READY_TONE, "Tone"),
+				    TRN(VOICE_READY_VOICE, "Voice") };
+#endif
+
 static const set_item_t s_sound[] = {
 	NUMBER(TRN(TITLE_VOLUME, "Volume"), "speaker loudness", UI_SET_VOLUME, 0, RADIO_VOLUME_MAX, 1, NULL),
 	TOGGLE(TRN(SET_LABEL_KEY_TONES, "Key tones"), "beep", UI_SET_KEY_TONES),
@@ -7054,7 +7090,11 @@ static const set_item_t s_sound[] = {
 	TOGGLE(TRN(SET_LABEL_TX_DENIED_TONE, "TX denied tone"), "refused", UI_SET_TX_DENY_TONE),
 	TOGGLE(TRN(SET_LABEL_SCAN_STOP_TONE, "Scan stop tone"), NULL, UI_SET_SCAN_TONE),
 	TOGGLE(TRN(SET_LABEL_EMERGENCY_TONE, "Emergency tone"), "alarm", UI_SET_EMERGENCY_TONE),
-	TOGGLE(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS),
+	LIST(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS, v_voice, n_voice),
+#if CONFIG_VOICE
+	TOGGLE(TRN(SET_LABEL_PHONETIC_SPELLING, "Phonetic spelling"), "alpha bravo", UI_SET_VOICE_PHONETIC),
+	LIST(TRN(SET_LABEL_READY_SIGNAL, "Ready signal"), "ready start", UI_SET_VOICE_READY, v_vready, n_vready),
+#endif
 	TOGGLE(TRN(SET_LABEL_MESSAGE_TONE, "Message tone"), NULL, UI_SET_MESSAGE_TONE),
 #if CONFIG_VIBRATE
 	TOGGLE(TRN(SET_LABEL_VIBRATE, "Vibrate"), "vibration motor silent", UI_SET_VIBRATE),
@@ -7768,7 +7808,7 @@ static const char *set_why_not(const set_item_t *s)
 			TR(WHY_TONES_NOT_IN_BUILD, "Tones: not in this build") : NULL;
 	switch (s->id) {
 	case UI_SET_VOICE_PROMPTS:
-		return TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
+		return CONFIG_VOICE ? NULL : TR(WHY_VOICE_PROMPTS_NOT_IN_BUILD, "Voice prompts: not in this build");
 	case UI_SET_TALK_PERMIT:
 		return CONFIG_DMR && CONFIG_BEEP ? NULL :
 			TR(WHY_PERMIT_TONE_NOT_IN_BUILD, "Talk permit tone: not in this build");

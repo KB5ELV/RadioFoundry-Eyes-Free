@@ -68,7 +68,32 @@ def tool(name):
             raise SerialError("the serial route needs %s/%s.py from a RadioFoundry checkout (run rfoundry from the "
                               "checkout, or use the rfoundry executable, which carries it)" % (_PLACES[name], name))
     _loaded[name] = mod
+    _load_neighbors(name)
     return mod
+
+
+# The modules a tool imports by their plain names from its own directory, as a script run there would (stubtool
+# imports f4stub for an STM32 radio). Loaded from the checkout with the tool, so `import f4stub` finds them without the
+# directory on the path; the rfoundry executable carries them itself
+_NEIGHBORS = {"stubtool": ("f4stub",)}
+
+
+def _load_neighbors(name):
+    for n in _NEIGHBORS.get(name, ()):
+        path = os.path.join(_ROOT, _PLACES[name], n + ".py")
+        if n in sys.modules or not os.path.isfile(path):
+            continue
+        spec = importlib.util.spec_from_file_location(n, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[n] = mod
+        path_was = list(sys.path)
+        try:
+            spec.loader.exec_module(mod)	# its own `import stubtool` finds the one already loaded
+        except BaseException:
+            del sys.modules[n]
+            raise
+        finally:
+            sys.path[:] = path_was	# f4stub puts its directory on the path for that import: not ours to keep
 
 
 def slot_offset(board):

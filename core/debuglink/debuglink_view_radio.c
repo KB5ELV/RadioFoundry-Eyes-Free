@@ -14,6 +14,7 @@
 #include "radio/speaker_out.h"
 #include "radio/beep.h"
 #include "radio/spk_aux.h"
+#include "radio/voice.h"
 #include "radio/vibe.h"
 #include "radio/mic_gain.h"
 #include "radio/ref_trim.h"
@@ -69,6 +70,15 @@ void debuglink_view_audio(dl_text_t *t)
 	radio_settings_t rs;	// the features section is full: the Sound tones' switches go here
 	radio_get_settings(&rs);
 	dl_text(t, "beep.tones_off=%u\n", rs.tones_off);
+#endif
+#if CONFIG_VOICE
+	// Voice prompts (docs/spec/voice-prompts.md 5): the pack (voice_pack_state_t: 3 ok, 4 bad) and what was said
+	voice_stats_t v;
+	voice_get_stats(&v);
+	dl_text(t, "voice.pack=%u\nvoice.keys=%u\nvoice.said=%u\nvoice.entries=%u\nvoice.missing=%u\n", v.pack, v.keys,
+		(unsigned)v.said, (unsigned)v.entries, (unsigned)v.missing);
+	dl_text(t, "voice.frames=%u\nvoice.underruns=%u\nvoice.stops=%u\nvoice.last=%08x\nvoice.busy=%u\n",
+		(unsigned)v.frames, (unsigned)v.underruns, (unsigned)v.stops, (unsigned)v.last_hash, voice_busy() ? 1u : 0u);
 #endif
 	const hal_audio_t *a = board.audio;
 	if (a != NULL && a->stream_stats != NULL) {
