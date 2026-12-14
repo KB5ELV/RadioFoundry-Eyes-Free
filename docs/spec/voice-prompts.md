@@ -403,6 +403,11 @@ GPS. Each board's measured figures and choices go on its hardware page.
 GPS goes in this profile because its room is better spent on speech for the people it is built for. An operator who
 wants it builds the profile with `CONFIG_GPS=y CONFIG_GPS_SKY=y`; it costs flash, not RAM.
 
+As written: GPS stays (satellite passes and positions are useful without the screen); the profile takes the room
+from what a voice operator can't use: the screen in another language than the pack's (`CONFIG_LANG_*=n`), the GPS sky
+view (`CONFIG_GPS_SKY=n`), and the USB network adapter (`CONFIG_USB_NETWORK=n`). Each board's hardware page has its
+switches and measured savings.
+
 The screen stays readable for a sighted helper: gfx already draws at 1 bpp (the monochrome radios run that way,
 [feature-matrix.md](../feature-matrix.md)), and the UI's monochrome look is the one those radios show. A color panel's
 driver needs one addition: a row writer that turns 1-bit rows into two RGB565 colors (`st7735_write_rows_mono`, beside

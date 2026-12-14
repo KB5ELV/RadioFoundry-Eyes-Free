@@ -421,6 +421,8 @@ turned down, and comes back after. The speaker is muted while the programming
 cable's plug is in the side jack, so take it out to listen. Switch the radio off before taking the plug out or
 putting it back: done with the radio on, the computer may not find the radio again until the cable's USB end is
 unplugged and plugged back in too.
+The voice firmware has a two-tone screen, and leaves out the Spanish menus (voice packs follow the English screen), the
+GPS sky view and the USB network adapter (and TFTP and APRS-IS, which use it), to make room for speech.
 
 ### MD-UV380 power levels
 

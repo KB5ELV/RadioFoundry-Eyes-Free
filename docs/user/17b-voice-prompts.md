@@ -24,6 +24,10 @@ speech synthesizer. Nothing is synthesized on the radio. The design is in
 3. Voice prompts start **Off**. Hold **#** while switching the radio on. After about a second the radio says "Voice
    prompts, menus". Let go: it says "saved" and starts talking.
 
+A firmware built with voice prompts makes room for them on a radio that is nearly full: the screen is two-tone, and a
+few things an operator listening rather than looking doesn't use are left out. Which ones, by radio:
+[the radio's page](23-radios.md).
+
 ## Levels
 
 | Level | What is said |
