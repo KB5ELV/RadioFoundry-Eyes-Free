@@ -1504,7 +1504,7 @@ const char *ui_deny_text(const radio_view_t *v, uint8_t why, char *buf, size_t l
 	return buf;
 }
 
-static const char *deny_action(const radio_view_t *v)
+const char *ui_deny_fix(const radio_view_t *v)
 {
 	switch (v->tx_deny) {
 	case TXDENY_BAND: return v->vfo ? TR(DENY_FIX_TUNE_INTO_BAND, "Tune into a band, then PTT") :
@@ -2549,7 +2549,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 static const char *home_hint(const radio_view_t *v, const ui_state_t *s)
 {
 	if (v->state == RS_TX_DENIED)
-		return deny_action(v);
+		return ui_deny_fix(v);
 	if (s->entry)
 		return TR(FREQ_HINT_ENTRY, "OK tune  Back delete");
 	if (s->locked)
@@ -3161,7 +3161,7 @@ static const char *dual_hint(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_dual_t *d = &s->dual;
 	if (v->state == RS_TX_DENIED)
-		return deny_action(v);
+		return ui_deny_fix(v);
 	if (s->entry)
 		return TR(FREQ_HINT_ENTRY, "OK tune  Back delete");
 	if (s->locked)

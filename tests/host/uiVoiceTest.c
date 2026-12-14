@@ -490,6 +490,24 @@ int main(void)
 	CHECK(strstr(said, "YSF") != NULL);
 	run("back");
 
+	// A refused PTT: Home shows NO TX and why while PTT is held, when the radio core keeps prompts quiet; the reason
+	// and what to do are said once PTT is let go
+	for (int i = 0; i < 64 && !sim_view()->ch.rx_only; i++)
+		radio_req_channel_step(1);	// the simulator's receive-only channel (NOAA weather)
+	CHECK(sim_view()->ch.rx_only);
+	ui_voice_tick();
+	said[0] = 0;
+	run("pttdown");
+	ui_voice_tick();
+	CHECK(sim_view()->state == RS_TX_DENIED && strstr(said, "Can't transmit") == NULL);
+	run("pttup");
+	ui_voice_tick();
+	CHECK(strncmp(said, "Can't transmit|", 15) == 0 && said[15] != 0);	// and the reason
+	run("pttup");	// said once, not again on the next pass
+	said[0] = 0;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+
 	test_boot_key();
 
 	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);

@@ -14,7 +14,7 @@ radio; "Speak on power-up" isn't.
 |---|---|
 | Menus | On entering a screen: its title, then the focused row. On moving the focus: the row's label and value. On changing a value: the new value |
 | Status on demand | One key (long USER_3, and Actions > Speak status) reads the current operating parameters (section 6). A board without a USER_3 key gives the readout another key's long press in a voice build; its hardware page names the key |
-| Events | Optional: channel, zone and talk target changes, scan stopping on a signal, low battery, a call's caller after the call ends |
+| Events | Optional: channel, zone and talk target changes, scan stopping on a signal, low battery, a refused transmit, a call's caller after the call ends |
 | Radios without a display | A radio with no display becomes usable without a programming cable for everything the keys can reach |
 
 Non-goals: text-to-speech on the radio, and speaking free text typed by other people (messages). Messages can be
@@ -384,7 +384,9 @@ loaded. That is a separate decision, not part of this.
    settings, the text editor and the digit entry: written 2026-12-10 and 11. Channel changes, a scan's stop on a
    signal (its channel), a scan that ends by itself (where it ended; a key's start and stop have their toasts), and the
    battery going low or critical ("battery low, 15 percent"): written 2026-12-11, at Status and above (`events` in
-   `ui_voice_tick`). A call's caller and the TOT warning still to come.
+   `ui_voice_tick`). A refused transmit: Home shows NO TX and why while PTT is held, when the radio core keeps prompts
+   quiet, so the reason and its fix are taken then and said once PTT is let go ("Can't transmit, No repeater
+   answered, Check CC and range"): written 2026-12-14. A call's caller and the TOT warning still to come.
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 
 ## 12. Making room on a full radio: the voice profile

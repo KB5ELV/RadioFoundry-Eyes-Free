@@ -368,6 +368,8 @@ void ui_voice_tick(void)
 static struct {
 	bool valid;
 	uint8_t scan, phase, battery;
+	bool denied;		// PTT was refused: the reason is said when PTT is let go
+	char why[48], fix[48];	// taken as it was refused (the radio core silences prompts while PTT is held)
 } ev;
 
 // A scan stopping on a signal or ending by itself, and the battery going low or critical: said at Status and above,
@@ -382,6 +384,16 @@ static void events(const radio_view_t *v)
 	bool ended = was && scan == SCAN_OFF && (ev.scan == SCAN_ZONE || ev.scan == SCAN_VFO) &&
 		     ui_st.toast_seq == toast_seen;	// no toast: not a key's stop
 	bool batt = was && battery > ev.battery;
+	bool refused = false;
+	if (v->state == RS_TX_DENIED && !ev.denied) {
+		ev.denied = true;
+		(void)ui_deny_text(v, v->tx_deny, ev.why, sizeof ev.why);
+		const char *fix = ui_deny_fix(v);
+		str_copy(ev.fix, sizeof ev.fix, fix != NULL ? fix : "");
+	} else if (v->state != RS_TX_DENIED && ev.denied) {
+		ev.denied = false;
+		refused = true;
+	}
 	ev.valid = true;
 	ev.scan = scan;
 	ev.phase = phase;
@@ -394,6 +406,13 @@ static void events(const radio_view_t *v)
 		say_home(v, false);	// where the scan stopped
 		chan.id = home_id(v);	// said: not again as a channel change
 		chan.zone = v->zone_index;
+	}
+	if (refused) {
+		// The screen showed NO TX and why while PTT was held; the operator hears it once PTT is let go
+		voice_stop();
+		say_shown(TR(ACTIVITY_STATE_CANT_TRANSMIT, "Can't transmit"));
+		say_shown(ev.why);
+		say_shown(ev.fix);
 	}
 	if (batt) {
 		voice_stop();
