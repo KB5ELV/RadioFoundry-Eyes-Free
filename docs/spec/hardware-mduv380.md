@@ -412,8 +412,24 @@ This repo: [hardware-dm1701.md](hardware-dm1701.md) (sections cited) and [codec-
 ## Voice prompts
 
 The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio is `CONFIG_VOICE=y CONFIG_DISPLAY_MONO=y
-CONFIG_UI_COLOR=n` (board.toml's `voice` extra). The standard build's RAM is nearly full, and the largest thing in it is
-the 4 bpp frame buffer (10,240 B); at 1 bpp it is 2,560 B, shown white on black, which makes room for the player.
+CONFIG_UI_COLOR=n CONFIG_LANG_ES=n CONFIG_GPS_SKY=n CONFIG_USB_NETWORK=n` (board.toml's `voice` extra). The standard
+build's RAM is nearly full, and the largest thing in it is the 4 bpp frame buffer (10,240 B); at 1 bpp it is 2,560 B,
+shown white on black, which makes room for the player. Flash is nearly full too: with the colors gone, the voice build
+had 772 B of the 737,280 B application region left. Measured savings in the voice build:
+
+| Off | Saves | Notes |
+|---|---|---|
+| `CONFIG_USB_NETWORK` | 61,112 B | TFTP and APRS-IS over it go with it |
+| `CONFIG_LANG_ES` | 28,648 B | voice packs are keyed by the English screen |
+| `CONFIG_GPS_SKY` | 5,748 B | the GPS page keeps the fix and position |
+| `CONFIG_SATELLITE_TLE` | 28,428 B | kept in the profile |
+| `CONFIG_NXDN` | 10,276 B | kept |
+| `CONFIG_TFTP` | 8,344 B | off with the USB network |
+| `CONFIG_P25_PHASE2` | 6,456 B | kept |
+| `CONFIG_DIAG` | 4,536 B | kept |
+
+A voice build with Chinese (`CONFIG_LANG_ZH=y` and the `chinese` extra's switches) overflowed by 8,452 B with Spanish
+still on.
 
 The voice pack's area (`voice_addr`, `voice_size` in boards/uv380_family/flash_uvf.c, board.toml `[flash.stub]
 voice`) is 0xC00000-0xDFFFFF in a voice build: the open-firmware area's top 2 MB, so `openfw_end` is 0xC00000 there
