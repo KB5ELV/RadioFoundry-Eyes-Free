@@ -14,7 +14,8 @@ speech synthesizer. Nothing is synthesized on the radio. The design is in
 ## Getting started
 
 1. Install a firmware built with voice prompts.
-2. Make a voice pack on a computer ([Making a pack](#making-a-pack)) and write it to the radio:
+2. On Windows, use the [Voice Pack Builder](#windows-voice-pack-builder) to make and install a pack.
+   You can also [make a pack on the command line](#making-a-pack) and write it with this command.
 
    ```
    rfoundry voice write voice-en.rfvp --board <your radio>
@@ -81,6 +82,48 @@ A prompt plays over a call: the received audio is turned down 12 dB while it spe
 radios FM is muted instead while a prompt speaks, as their FM audio doesn't pass through the radio's own mixing; the
 radio reference says which. PTT silences a prompt at once.
 
+## Windows Voice Pack Builder
+
+Run the standalone `RadioFoundryVoiceBuilder.exe` directly. If you use the ZIP, extract the entire archive and
+keep the `_internal` folder beside the program. Both versions include the encoder and the tools for writing the pack.
+To run from source or build either version, see
+[Building the Windows app](../dev/voice-languages.md#building-the-windows-app).
+
+### Make and listen to a pack
+
+1. Leave the radio's menus in English. On the **Build** page, choose the language you want to hear and a voice
+   that speaks it. The included Polish and Croatian texts are drafts. Have a native speaker review them before use.
+2. Choose an installed Windows SAPI 5 voice. If you've just installed a voice, select **Refresh voices**. RHVoice
+   voices installed for Windows appear here. A voice installed only as an NVDA add-on may be missing.
+3. Press **Ctrl+F** and search by English menu text or pronunciation. Press **Enter** to move to the results.
+   Use the arrow keys to select a prompt, then **Tab** to edit **Spoken text**. **Add phrase** lets you enter a
+   name exactly as the radio displays it, then choose how the radio should say it.
+4. Press **F5** to hear the prompt through the radio codec or **F6** to hear it before encoding. Adjust **Speech
+   rate** and the pauses before and after each recording. To use your own recording, put a PCM WAV file in the
+   **WAV folder** with the exact **Recording filename** shown for the selected prompt. It takes priority over speech
+   synthesis. Clear the folder field to use the voice for every prompt.
+5. Press **Ctrl+S** to save your edits as a TSV file. Use **Ctrl+T** to open a saved translation. Keep this file if
+   you want to edit the words later. The pack contains audio and lookup keys.
+6. Press **Ctrl+B** and choose where to save the `.rfvp` file. The builder includes every prompt, even when the
+   search shows only a few. Press **F8** to read the progress report. **Escape** cancels a build after the current
+   prompt and keeps the previous file.
+
+Use **Tab** and **Shift+Tab** to move between controls, **Ctrl+Tab** to switch pages, **Escape** to stop a preview
+and **F1** for help. Check the voice's license before sharing a pack.
+
+### Check and install a pack
+
+1. The **Radio** page opens after a build. You can also press **Ctrl+O** to open an existing pack without a
+   synthesizer. To hear a recording, enter a single label such as `Settings` in **Screen text** and press **F5**.
+2. Select your radio model and choose **Check file offline**. This checks the file and available space without
+   connecting to a radio. The list includes models with space reserved for a voice pack.
+3. Connect only the selected radio and start it normally with RadioFoundry running. Leave **Serial port** blank
+   for automatic detection or enter the port, such as `COM3`.
+4. Choose **Write to radio**. Check the model, port and file in the confirmation dialog before you agree to replace
+   the installed pack. Keep the cable connected until the operation finishes and the radio restarts.
+5. To check an installed pack, choose **Compare with radio**. This reads the voice area and restarts the radio.
+   If prompts are off, [choose a level](#levels) at power-on.
+
 ## Making a pack
 
 `tools/voicepack.py` makes the pack from the radio's own texts and a word list, with a speech synthesizer on the
@@ -91,6 +134,7 @@ before spells a new word out letter by letter.
 | Synthesizer | How | Sound |
 |---|---|---|
 | Kokoro (the default) | `python3 tools/voicepack.py build --voice bf_emma`; Python with `kokoro` installed | Natural |
+| Windows SAPI 5 | Run `python tools/voicepack.py sapi-voices` and use `--engine sapi --voice "name"` with the name or ID from the list. Adjust the rate with `--sapi-rate` from −10 to 10 | Depends on the installed voice |
 | RHVoice | `--engine rhvoice --voice slt` (or `alan`); RHVoice's `RHVoice-test` on the computer ([below](#rhvoice-in-a-linux-container)) | Plainer and crisp, made for screen readers |
 | eSpeak NG | `--engine espeak`; `espeak-ng` on the computer | Robotic, small |
 

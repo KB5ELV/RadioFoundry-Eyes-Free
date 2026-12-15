@@ -8,6 +8,7 @@ stock/
 *.dfu
 *.ambe
 *.wav
+*.rfvp
 *.raw
 # Build output and images (images can contain a merged codec)
 build/

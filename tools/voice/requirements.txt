@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# Windows desktop builder. The voice write command uses the checkout's rfoundry and pyserial.
+numpy>=1.23
+wxPython>=4.2
+pywin32>=306
+pyserial>=3.5

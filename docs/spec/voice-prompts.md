@@ -54,8 +54,9 @@ firmware image, so one firmware serves every language and voice.
 
 A `tr_id_t` is an index in a translated build and the English text itself in an English-only build
 (i18n.h). Its number also changes whenever the catalog changes. So a pack is keyed by a 32-bit FNV-1a hash of the
-**normalized text it speaks**: lower case, spaces collapsed, trailing `:` `…` `>` and `.` removed, font alternates
-removed.
+**normalized screen text**. The radio lowercases ASCII letters, collapses spaces, tabs and line breaks to a single
+space and removes trailing `:`, `…`, `>` and `.`. It preserves non-ASCII letters as written. Text alternates have
+separate keys (3.2).
 
 What that gets us:
 
@@ -254,7 +255,9 @@ the full one at once (`ui_voice_status(full)`).
    lone capital A is read as the letter; and Kokoro's markup, `[word](/phonemes/)`, fixes a word no spelling can
    ("denied"), read as the plain word by other engines.
 3. Renders each one with a TTS engine on the host (7.1). A directory of human recordings named by text or key
-   (`--recorded DIR`) overrides the TTS one by one, so a volunteer can replace the voice gradually.
+   (`--recorded DIR`) overrides the TTS one by one, so a volunteer can replace the voice gradually. If several
+   keys give the same filename, the plain key keeps the name and the others get `~` and the eight-digit key hash
+   before `.wav`. The Windows editor shows the exact name for each entry.
 4. Resamples to 8 kHz, band-limits to 300-3,400 Hz, keeps 80 ms before the speech and 150 ms after it (its 10 ms
    windows within 50 dB of the loudest), fades the outer 15 ms, and sets the speech's RMS to -20 dBFS, so menus don't
    jump in loudness. A tighter cut let the vocoder smear a word's ending into an extra sound ("herdn" for "heard").
@@ -285,6 +288,7 @@ and the recordings they were trained on, must allow that.
 
 | Engine | Engine license | Voices | For CI's pack |
 |---|---|---|---|
+| Windows SAPI 5 (`--engine sapi`) | Windows speech interface | Installed voices, including system installations of RHVoice | Check the selected voice's terms before distributing a pack |
 | Kokoro (82M, StyleTTS 2) | Apache 2.0 (the `kokoro` Python package) | Apache 2.0 weights, trained on permissive and public domain audio (its model card); natural sounding; English US and UK and 7 other languages | **Default** |
 | Piper | GPL-3.0 since its move to OHF-Voice/piper1-gpl; the old MIT rhasspy/piper is archived | each voice has its own license, and many (lessac and the voices fine-tuned from it) are non-commercial only | Only a voice whose MODEL_CARD is CC0 or CC BY and not fine-tuned from a non-commercial checkpoint |
 | RHVoice (`--engine rhvoice`) | LGPL 2.1+ (GPL 3+ with MAGE); run as a program, none of it in the pack | per voice, and not all permissive: Arch Linux packages alan as CC BY-SA 4.0 (a pack made with it is shared under the same terms), Debian ships the English voices in non-free, and the RHVoice Lab voices are CC BY-NC-ND 4.0. Parametric (HTS): plainer than Kokoro, made for screen readers | A personal pack. Shared only after the chosen voice's own license is read; never a Lab voice |
@@ -299,6 +303,24 @@ listening to `audition` output: the higher voices kept their consonants best thr
 The engines are only run by `voicepack.py` on the host, as a compiler is; none of their code is in the tree or the
 firmware, so the GPL of Piper (or of espeak-ng, which some engines use for words their dictionary lacks) doesn't reach
 RadioFoundry's code. Any command that reads text and writes a WAV can be plugged in with `--tts`.
+
+### 7.2 Windows Voice Pack Builder
+
+`tools/voice_builder.py` is a wxPython front end to `voicepack.py`. The editor uses the English screen catalog
+and vocabulary for every language. A TSV file supplies spoken translations and extra phrases. Saving preserves
+translator notes and the order of existing rows. The builder renders a snapshot of the entire list and replaces
+the destination only after validating the finished pack. A missing or overlong recording stops the build.
+
+`sapi-voices` lists the SAPI 5 name, language and token ID. Each worker opens the selected token in its own COM
+apartment and synthesizes plain Unicode text to a fresh 22,050 Hz, 16-bit mono PCM stream for each prompt.
+`--sapi-rate` sets the rate from −10 to 10. Previews and builds share recording overrides, filtering, padding
+and gain. The radio preview also encodes and decodes the prompt with the same IMBE tool as the command line.
+
+The Radio page lists boards with a `voice` region in `[flash.stub]`. It calls `rfoundry voice write` with
+`--dry-run` for an offline check or `--check` for a readback. The writer checks the header, CRC, a nonempty
+index of increasing unique hashes, nonempty frame ranges, the file end and the selected board's capacity.
+Comparison and writing require confirmation and use the reviewed pack bytes. Both operations restart the radio.
+The editor disables cancellation during transfer. See [Windows build and test instructions](../dev/voice-languages.md#building-the-windows-app).
 
 ## 8. Settings
 

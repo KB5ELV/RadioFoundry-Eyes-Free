@@ -1394,7 +1394,8 @@ def _write_row(b, what, image, check, port, dry_run):
     argv = ["--board", b.id, "--rfoundry-enter", "--q128-range", "0x%X:0x%X" % (lo, hi)]
     back = None
     if check:
-        back = os.path.join(tempfile.mkdtemp(), "row.bin")
+        # cmd_voice already owns a temporary directory. Remove the readback with the padded image.
+        back = os.path.join(os.path.dirname(image), "row.bin")
         argv += ["--q128", back]
     else:
         argv += ["--write-q128", image]
@@ -1440,17 +1441,34 @@ def voice_pack_problems(data, room):
         return ["format version %d; this rfoundry and the firmware read version %d: rebuild it with this tree's "
                 "tools/voicepack.py" % (version, VOICE_VERSION)]
     out = []
+    if not re.fullmatch(rb"[a-zA-Z0-9][a-zA-Z0-9_-]*\x00*", data[8:16]):
+        out.append("the language tag is invalid")
     if zlib.crc32(data[24:]) != struct.unpack_from("<I", data, 20)[0]:
         out.append("its CRC doesn't match: the file is damaged or cut short")
-    if len(data) < 24 + 8 * keys:
+    if not keys:
+        out.append("the pack has no keys")
+    elif len(data) < 24 + 8 * keys:
         out.append("its index runs past its end")
     else:
-        frames = (len(data) - 24 - 8 * keys) // 11
+        frames, extra = divmod(len(data) - 24 - 8 * keys, 11)
+        last, end = -1, 0
         for i in range(keys):
-            w = struct.unpack_from("<I", data, 24 + 8 * i + 4)[0]
-            if (w & 0xFFFFF) + (w >> 20) > frames:
+            key, w = struct.unpack_from("<II", data, 24 + 8 * i)
+            if key <= last:
+                out.append("the keys must be unique and in ascending order")
+                break
+            last = key
+            if not w >> 20:
+                out.append("entry %d has no frames" % i)
+                break
+            end = max(end, (w & 0xFFFFF) + (w >> 20))
+            if end > frames:
                 out.append("entry %d points past the frames" % i)
                 break
+        else:
+            # The radio checks the CRC only up to the last indexed frame.
+            if extra or end != frames:
+                out.append("the file extends past the last frame")
     if len(data) > room:
         out.append("%d bytes, and the voice row holds %d" % (len(data), room))
     return out

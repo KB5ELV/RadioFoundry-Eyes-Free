@@ -100,6 +100,7 @@ The engines `voicepack.py` drives, and their languages:
 
 | Engine | Languages |
 |---|---|
+| Windows SAPI 5 (`--engine sapi`) | Run `python tools/voicepack.py sapi-voices` to list the installed voices, language codes and token IDs |
 | Kokoro (`--engine kokoro`) | English, Spanish, French, Italian, Portuguese, Hindi, Japanese, Chinese |
 | RHVoice (`--engine rhvoice`) | Its packages: Brazilian Portuguese, Czech, English, Esperanto, Kyrgyz, Macedonian, Polish, Russian, Slovak, Tatar, Ukrainian, Uzbek and more |
 | eSpeak NG (`--engine espeak`) | About a hundred, robotic |
@@ -108,8 +109,58 @@ The engines `voicepack.py` drives, and their languages:
 A voice's license travels with the pack ([voice-prompts.md](../spec/voice-prompts.md) 7.1): fine for yourself, to
 be read before sharing.
 
+## Building the Windows app
+
+The [Windows Voice Pack Builder](../user/17b-voice-prompts.md#windows-voice-pack-builder) uses route B for
+spoken translations. It also makes English packs. The desktop app uses wxPython and SAPI 5. Install RHVoice
+as a Windows voice to make it available to SAPI. The voice must be visible to the architecture of the Python
+interpreter you use to run or package the app.
+
+For a source installation, use a Windows Python with wheels for the packages in `tools/voice/requirements.txt`
+(tested with 64-bit Python 3.13). Install Clang or GCC to build the IMBE tool on first use. The build looks on
+`PATH` and checks Visual Studio's LLVM tools. You can also set `CC` to the compiler executable. Run these commands
+in PowerShell from the repository root.
+
+```powershell
+py -3.13 -m venv build/voice-windows-env
+$python = '.\build\voice-windows-env\Scripts\python.exe'
+& $python -m pip install -r tools/voice/requirements.txt
+& $python tools/voicepack.py sapi-voices
+& $python tools/voice_builder.py
+```
+
+To make a pack from the command line, choose a name or token ID from the list. Use the ID when two names are
+identical. The rate ranges from −10 to 10, with 0 for normal speed.
+
+```powershell
+& $python tools/voicepack.py build --engine sapi --voice 'Microsoft Paulina Desktop - Polish' --sapi-rate 0 --lang pl --translate tools/voice/translate/pl.tsv --out build/voice-pl.rfvp
+```
+
+To run the host tests and build the standalone EXE and portable ZIP, use the same PowerShell session.
+
+```powershell
+& $python -X utf8 -m unittest discover -s tools/rfoundry/tests -p 'test_voice*.py'
+& $python -m pip install 'pyinstaller>=6.11,<7'
+& $python tools/voice/package_windows.py
+```
+
+The build creates `RadioFoundryVoiceBuilder.exe` and `RadioFoundryVoiceBuilder.zip` in `build/voice-windows/`.
+Both include the host IMBE executable, catalog, translations, serial writer and license notices. Leave voices
+and generated packs out of both. Copy the standalone EXE to a new folder and extract the ZIP there. From that
+folder, test each version with an installed SAPI 5 voice.
+
+```powershell
+Start-Process .\RadioFoundryVoiceBuilder.exe -ArgumentList '--self-test','standalone.txt' -Wait -WindowStyle Hidden
+Start-Process .\RadioFoundryVoiceBuilder\RadioFoundryVoiceBuilder.exe -ArgumentList '--self-test','portable.txt' -Wait -WindowStyle Hidden
+Get-Content standalone.txt,portable.txt
+```
+
+The test loads the editor and its catalogs, builds a short pack, decodes a preview and calls
+`rfoundry voice write --dry-run`. It writes `PASS` on success. It neither plays audio nor connects to hardware.
+
 ## Checking a pack
 
-- `python3 tools/voicepack.py check voice-mk.rfvp --say "Battery 100 percent"` plays a phrase as the radio would.
-- `check voice-mk.rfvp --all` writes every entry out, 100 to a file, with a `list.txt` of what each says.
+- `python3 tools/voicepack.py check voice-mk.rfvp --say Settings` decodes one recording to a WAV file.
+- `check voice-mk.rfvp --all` writes every recording, 100 per file, with its start time and screen text in
+  `list.txt`. For a personal mapping, pass the same `--translate` and `--screen` options as in the build.
 - On the radio, at voice level Verbose, walk the menus: a word spelled out letter by letter is one the pack lacks.
