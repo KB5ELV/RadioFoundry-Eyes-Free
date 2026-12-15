@@ -8,6 +8,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zlib
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
@@ -51,6 +52,11 @@ class VoicePackTest(unittest.TestCase):
         bad = self.good[:4] + struct.pack("<H", 2) + self.good[6:]
         self.assertIn("format version 2", cli.voice_pack_problems(bad, ROOM)[0])
 
+    def test_language_tag_is_ascii_and_zero_padded(self):
+        for tag in (b"", b"\xff", b"en\0GB", b"../foo"):
+            bad = self.good[:8] + tag.ljust(8, b"\0") + self.good[16:]
+            self.assertIn("language tag", cli.voice_pack_problems(bad, ROOM)[0])
+
     def test_damaged(self):
         bad = bytearray(self.good)
         bad[-1] ^= 0xFF
@@ -68,9 +74,20 @@ class VoicePackTest(unittest.TestCase):
     def test_too_big_for_the_row(self):
         self.assertTrue(any("holds" in p for p in cli.voice_pack_problems(self.good, len(self.good) - 1)))
 
+    def test_empty_unsorted_or_ambiguous_index(self):
+        for entries, reason in (([], "no keys"), ([([1], b"")], "no frames"),
+                                ([([1, 1], bytes(11))], "unique")):
+            with self.subTest(reason=reason):
+                self.assertIn(reason, cli.voice_pack_problems(pack(entries), ROOM)[0])
+        body = self.good[32:40] + self.good[24:32] + self.good[40:]
+        swapped = self.good[:20] + struct.pack("<I", zlib.crc32(body)) + body
+        self.assertIn("ascending", cli.voice_pack_problems(swapped, ROOM)[0])
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_the_radio_stops_its_crc_at_the_last_indexed_frame(self):
+        for extra in (b"x", bytes(11)):
+            body = self.good[24:] + extra
+            over = self.good[:20] + struct.pack("<I", zlib.crc32(body)) + body
+            self.assertIn("last frame", cli.voice_pack_problems(over, ROOM)[0])
 
 
 class EngineTest(unittest.TestCase):
@@ -87,13 +104,13 @@ class EngineTest(unittest.TestCase):
                         "w.setsampwidth(2)\nw.setframerate(16000)\nw.writeframes(b'\\x00\\x10' * 1600)\nw.close()\n"
                         % (sys.executable, log))
             os.chmod(exe, 0o755)
-            path = os.environ["PATH"]
-            os.environ["PATH"] = d + os.pathsep + path
-            try:
+            # Windows has no executable shebang scripts. Run the stand-in with this Python on every host.
+            run = voicepack.subprocess.run
+            with patch.object(voicepack.shutil, "which", return_value=exe), \
+                    patch.object(voicepack.subprocess, "run", side_effect=lambda cmd, **kw: run(
+                        [sys.executable] + cmd, **kw)):
                 args = types.SimpleNamespace(engine="rhvoice", tts=None, speed=1.0)
                 x, rate = voicepack.Engine(args, "en").say("Power high", "alan")
-            finally:
-                os.environ["PATH"] = path
             with open(log) as f:
                 self.assertEqual(f.read(), "alan:Power high")
             self.assertEqual((len(x), rate), (1600, 16000))
@@ -140,11 +157,11 @@ class TranslateTest(unittest.TestCase):
     its own; a screen text with no line is reported; comment lines are skipped but a radio text starting "#" is kept"""
 
     def mapping(self, text):
-        d = tempfile.mkdtemp()
-        path = os.path.join(d, "m.tsv")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-        return voicepack.read_mapping(path)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "m.tsv")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            return voicepack.read_mapping(path)
 
     def test_mapping(self):
         tr = self.mapping("# SPDX-License-Identifier: MIT\n# a comment\n\nSettings\tПоставки\n"
@@ -170,16 +187,11 @@ class TranslateTest(unittest.TestCase):
 
     def test_letter_a_is_english_only(self):
         import types
-        seen = []
-        e = voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "hr")
-        orig = voicepack.strip_markup
-        voicepack.strip_markup = lambda t: seen.append(t) or t
-        try:
-            e.say("A: VFO", None)
-            voicepack.Engine(types.SimpleNamespace(engine="cmd", tts="false", speed=1.0), "en").say("A: VFO", None)
-        finally:
-            voicepack.strip_markup = orig
-        self.assertEqual(seen, ["A: VFO", "eh: VFO"])
+        with patch.object(voicepack, "strip_markup", side_effect=StopIteration) as strip:
+            for lang in ("hr", "en"):
+                with self.assertRaises(StopIteration):
+                    voicepack.Engine(types.SimpleNamespace(engine="cmd"), lang).say("A: VFO", None)
+        self.assertEqual([c.args[0] for c in strip.call_args_list], ["A: VFO", "eh: VFO"])
 
 
 class AuditionLettersTest(unittest.TestCase):
@@ -189,3 +201,7 @@ class AuditionLettersTest(unittest.TestCase):
         got = voicepack.audition_letters("en")
         self.assertEqual(len(got), 26)
         self.assertEqual((got[0], got[7], got[25]), ("A", "aitch", "zed"))
+
+
+if __name__ == "__main__":
+    unittest.main()
