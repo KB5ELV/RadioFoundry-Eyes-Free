@@ -180,3 +180,12 @@ class TranslateTest(unittest.TestCase):
         finally:
             voicepack.strip_markup = orig
         self.assertEqual(seen, ["A: VFO", "eh: VFO"])
+
+
+class AuditionLettersTest(unittest.TestCase):
+    """audition --letters: the 26 letters as the English pack says them, in order, H as "aitch" and Z as "zed"""
+
+    def test_letters(self):
+        got = voicepack.audition_letters("en")
+        self.assertEqual(len(got), 26)
+        self.assertEqual((got[0], got[7], got[25]), ("A", "aitch", "zed"))
