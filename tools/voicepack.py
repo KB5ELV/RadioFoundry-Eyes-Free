@@ -7,6 +7,7 @@
                                                     radio's own vocoder, one WAV per voice in voice-audition/; each
                                                     file starts with the voice saying its own name
     tools/voicepack.py audition --voices am_michael,bf_emma --phrases my_phrases.txt
+    tools/voicepack.py audition --letters           the letters A to Z instead, as the pack says them, each alone
     tools/voicepack.py audition --clean             also write each voice before the vocoder, to hear what it costs
     tools/voicepack.py build                        every menu string and the vocabulary, as voice-en.rfvp: the file
                                                     `rfoundry voice write` puts on the radio
@@ -492,6 +493,16 @@ def clip(engine, spoken, voice):
 # ---- commands -------------------------------------------------------------------------------------------------------
 
 
+def audition_letters(lang):
+	"""The letters A to Z as a pack in lang says them, from its word list (vocab.<lang>.txt): the clips a voice gets
+	wrong most often, short and said alone"""
+	path = VOICE_DIR / f"vocab.{lang.split('-')[0]}.txt"
+	if not path.exists():
+		sys.exit(f"{path.name}: no word list for {lang}, so no letters to say")
+	said = {k: v for k, v in read_vocab(path) if len(k) == 1 and k.isalpha()}
+	return [said[c] for c in "abcdefghijklmnopqrstuvwxyz" if c in said]
+
+
 def cmd_audition(args):
 	lang = args.lang
 	rules = read_say(lang.split("-")[0])
@@ -506,6 +517,8 @@ def cmd_audition(args):
 	phrases = AUDITION_PHRASES_EN
 	if args.phrases:
 		phrases = [l.strip() for l in Path(args.phrases).read_text(encoding="utf-8").splitlines() if l.strip()]
+	elif args.letters:
+		phrases = audition_letters(lang)
 	out = Path(args.out)
 	out.mkdir(parents=True, exist_ok=True)
 	engine = Engine(args, lang)
@@ -692,6 +705,8 @@ def main():
 	a = sub.choices["audition"]
 	a.add_argument("--voices", help="comma-separated voices to compare")
 	a.add_argument("--phrases", help="a text file, one phrase a line, instead of the built-in samples")
+	a.add_argument("--letters", action="store_true", help="the letters A to Z as the pack says them, instead of the "
+		       "samples: where voices differ most")
 	a.add_argument("--clean", action="store_true", help="also write each voice before the vocoder")
 	a.add_argument("--out", default="voice-audition")
 	b = sub.choices["build"]
