@@ -116,24 +116,24 @@ def assigns(tree):
 
 
 def scan(errors, names, dl_cmds):
-    owners = {os.path.join(ROOT, DL_MODULE), os.path.join(ROOT, MMDVM_MODULE)}
     files = 0
     for top in SCAN:
         for d, subdirs, fs in os.walk(os.path.join(ROOT, top)):
             subdirs[:] = [s for s in subdirs if s not in SKIP_DIRS]
             for f in fs:
                 path = os.path.join(d, f)
-                if not f.endswith(".py") or path in owners:
+                if not f.endswith(".py"):
+                    continue
+                # All the repository-relative names above use forward slashes, including on Windows.
+                rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+                if rel in (DL_MODULE, MMDVM_MODULE) or rel in SKIP_FILES:
                     continue
                 try:
                     tree = ast.parse(open(path, encoding="utf-8").read())
                 except SyntaxError:
                     continue
-                rel = os.path.relpath(path, ROOT)
-                if rel in SKIP_FILES:
-                    continue
                 files += 1
-                in_package = rel.startswith(PACKAGE + os.sep)
+                in_package = rel.startswith(PACKAGE + "/")
                 for node in ast.walk(tree):
                     if isinstance(node, ast.Call) and node.args and literal_int(node.args[0]):
                         fn = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
