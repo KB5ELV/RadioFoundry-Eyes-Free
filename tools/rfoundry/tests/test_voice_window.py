@@ -120,7 +120,7 @@ class WindowTest(unittest.TestCase):
         with patch.object(sapi, "voices", return_value=[]):
             f.refresh_voices()
         self.assertIn("Install", f.status.Value)
-        with self.assertRaisesRegex(ValueError, "SAPI"):
+        with self.assertRaisesRegex(ValueError, "Choose a voice"):
             f.settings()
         with patch.object(sapi, "voices", side_effect=RuntimeError("COM failure")):
             f.refresh_voices()
