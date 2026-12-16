@@ -105,8 +105,8 @@ class Settings:
 	lang: str
 	voice: str
 	rate: int = 0
-	lead: int = 80
-	tail: int = 150
+	lead: int = 40
+	tail: int = 40
 	recordings: Path = None
 	engine_name: str = desktop.ENGINE	# sapi on Windows, say on macOS
 
