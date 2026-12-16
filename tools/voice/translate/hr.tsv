@@ -1432,3 +1432,7 @@ Send GPS	Pošalji ge pe es
 Open	Otvori
 dmr	de em er
 fusion	fjužn
+# Added for mainline's texts of 2026-12-15 (machine-drafted): a native speaker should check them
+Power level not calibrated	Razina snage nije kalibrirana
+Can't tune this frequency	Ova frekvencija se ne može podesiti
+Pick another power level	Odaberite drugu razinu snage

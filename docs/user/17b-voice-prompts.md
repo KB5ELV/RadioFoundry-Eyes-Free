@@ -89,9 +89,13 @@ prompt, and writes the pack to the radio. It works with NVDA, JAWS and VoiceOver
 
 **On Windows**, run the standalone `RadioFoundryVoiceBuilder.exe`. If you use the ZIP, extract the entire archive
 and keep the `_internal` folder beside the program. Both versions include the encoder and the tools for writing the
-pack. Windows may warn that the program is from an unknown publisher, because it isn't signed yet. Select **More
-info**, then **Run anyway**. You don't need to turn off Windows security. To run from source or build either version,
-see [Building the app](../dev/voice-languages.md#building-the-app).
+pack. The program isn't signed yet, so Windows may warn about it:
+
+- **"Windows protected your PC"** (SmartScreen): select **More info**, then **Run anyway**.
+- **"Part of this app has been blocked"** (Smart App Control, on Windows 11): it blocks unsigned programs with no
+  way to allow just this one. Run the builder from source instead, as on a Mac, until a signed version exists.
+
+To run from source or build either version, see [Building the app](../dev/voice-languages.md#building-the-app).
 
 **On a Mac**, run it from a copy of RadioFoundry. Install the Xcode command line tools once (`xcode-select
 --install`), then run these commands in Terminal from the RadioFoundry folder:

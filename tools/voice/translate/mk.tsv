@@ -1675,3 +1675,7 @@ Send GPS	Испрати ге пе ес
 Open	Отвори
 dmr	де ем ер
 fusion	фјужн
+# Added for mainline's texts of 2026-12-15 (machine-drafted): a native speaker should check them
+Power level not calibrated	Нивото на моќност не е калибрирано
+Can't tune this frequency	Оваа фреквенција не може да се постави
+Pick another power level	Изберете друго ниво на моќност

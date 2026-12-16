@@ -1432,3 +1432,7 @@ Send GPS	Wyślij gie pe es
 Open	Otwórz
 dmr	de em er
 fusion	fjużyn
+# Added for mainline's texts of 2026-12-15 (machine-drafted): a native speaker should check them
+Power level not calibrated	Poziom mocy nieskalibrowany
+Can't tune this frequency	Nie można dostroić tej częstotliwości
+Pick another power level	Wybierz inny poziom mocy
