@@ -28,6 +28,7 @@ tooling and link the specs for behavior; they don't repeat them. Users read [doc
 | | [Translating](translating.md) | Adding a language to the radio and the site: catalogs, build switches, checks |
 | | [Voice packs in other languages](voice-languages.md) | A voice pack that speaks another language: the two routes, the radio's own words, numbers, voices |
 | | [A voice pack app](voice-pack-app.md) | Design note: one accessible desktop app over `voicepack.py`, for Windows, macOS and Linux |
+| | [A voice pack builder in the browser](voice-pack-web.md) | Design note: RHVoice in WebAssembly and `voicepack.py` under Pyodide, nothing installed |
 
 ## Reference
 
