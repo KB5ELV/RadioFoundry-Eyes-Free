@@ -89,6 +89,14 @@ static const char *const power_names[] = { "250mW", "500mW", "1W", "2.5W", "5W" 
 #define SK3_LONG	ACT_USER_3
 #endif
 
+// The status readout (docs/spec/voice-prompts.md 6) is long USER_3, which SK3's hold gives to emergency: in a voice
+// build it takes SK2's hold. Dual watch on or off (SK2's hold otherwise) stays in the quick settings and Settings > Keys
+#if CONFIG_VOICE
+#define SK2_LONG	ACT_USER_3
+#else
+#define SK2_LONG	ACT_USER_2
+#endif
+
 // docs/ux/information-architecture.md 7.1
 static const keymap_entry_t keymap[] = {
 	{ KEY_GREEN, ACT_SELECT, ACT_SELECT, false, false, 0 },
@@ -108,7 +116,7 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
 	{ KEY_SK1, ACT_MONITOR, ACT_MONITOR, true, false, 0 },
-	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
+	{ KEY_SK2, ACT_AB, SK2_LONG, false, false, 0 },
 	{ KEY_SK3, ACT_USER_3, SK3_LONG, false, false, 0 },
 	{ KEY_FN_LEFT, ACT_USER_1, ACT_USER_1, false, false, 0 },
 	{ KEY_FN_RIGHT, ACT_USER_4, ACT_USER_4, false, false, 0 },

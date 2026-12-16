@@ -1239,3 +1239,19 @@ UHF, against the SDR bench:
 
 Not checked: P25 and NXDN transmit (the provider reports both as untested), sensitivity on the FM copy, VHF (the
 receive I/Q swap there inverts the copy's spectrum), and trunking.
+
+## Voice prompts
+
+The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio is the board.toml `voice` extra:
+`CONFIG_VOICE=y CONFIG_DISPLAY_MONO=y CONFIG_UI_COLOR=n CONFIG_LANG_ES=n CONFIG_GPS_SKY=n CONFIG_USB_NETWORK=n`.
+The panel is already 1 bpp, so `CONFIG_DISPLAY_MONO` changes nothing here. Measured with GCC 13.3 (2026-12-16):
+
+| Build | Flash (of 737,280 B) | RAM (of 131,068 B) |
+|---|---|---|
+| `CONFIG_VOICE=y` alone | overflows by 3,040 B | |
+| The voice profile | 658,932 B (89.4%) | 103,064 B |
+
+The pack's area is 0xC00000-0xDFFFFF in a voice build (store_md9600.c, board.toml `[flash.stub] voice`), the
+open-firmware area's top 2 MB, as in the layout this map shares. The status readout is the orange key's hold (USER_3).
+The level key at power-on is the hand microphone's `#`, whose keypad levels are not measured, so `rfoundry voice
+level` is the sure way to set it. Untested on a radio.

@@ -44,6 +44,10 @@ release = "stable"
 extra = [
 	{ name = "no-tx", make = ["CONFIG_MD9600_TX=n", "CONFIG_MD9600_DMR_TX=n"] },
 	{ name = "v5-only", make = ["CONFIG_MD9600_V1V3=n", "CONFIG_MD9600_V4=n"] },
+	# Voice prompts (docs/spec/voice-prompts.md 12): voice alone overflowed flash by 3,040 B, so this build drops the colors, the Spanish
+	# screen (the packs are keyed by the English one), the GPS sky view and the USB network, as the other voice builds do
+	{ name = "voice", make = ["CONFIG_VOICE=y", "CONFIG_DISPLAY_MONO=y", "CONFIG_UI_COLOR=n", "CONFIG_LANG_ES=n",
+				  "CONFIG_GPS_SKY=n", "CONFIG_USB_NETWORK=n"] },
 ]
 
 [flash]
@@ -69,6 +73,11 @@ id = 3
 tested = true
 spi = { bus = 2, mode = 3, hz = 4500000 }
 idle_cs = ["PIN_LCD_CS"]
+
+# The voice pack (CONFIG_VOICE, docs/spec/voice-prompts.md 3): the flash map's voice area, the open-firmware area's
+# top 2 MB in a voice build (store_md9600.c). tools/voicepack.py build writes the pack and `rfoundry voice write` burns it here
+voice = 0xC00000
+voice_size = 0x200000
 
 # The TYT bootloader takes the same DFU protocol and sector order as the other usb-dfu radios, with its own key
 # (docs/spec/hardware-md9600.md 14.2)

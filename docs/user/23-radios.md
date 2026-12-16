@@ -189,7 +189,7 @@ Follow [Installing](02-installing.md) with these values:
 | Arrow keys | Keypad | **Up**, **Down** |
 | P1, P2 | The two front function keys | **Previous zone**, **Next zone** |
 | SK1 | The top side key, above **PTT** | **Monitor**. Held with **PTT** at power-on, it starts the bootloader |
-| SK2 | The side key below **PTT** | **A/B**: press to switch A / B in dual watch, hold for dual watch on or off. The talk target picker is on hold **#** |
+| SK2 | The side key below **PTT** | **A/B**: press to switch A / B in dual watch, hold for dual watch on or off. In a build with voice prompts, holding it speaks the status instead, and dual watch stays in the quick settings. The talk target picker is on hold **#** |
 | SK3 | The lowest side key | **Power level**. Press: the next power level. Hold 1.5 s: emergency. A build without emergency says "Voice prompts: not in this build" on a hold |
 | **PTT** | | **PTT** |
 | Channel knob | | Channel knob |
@@ -1017,7 +1017,7 @@ codec in an emulator on a computer.
 | P2 | **Context** |
 | P3 | **Monitor** |
 | P4 | **Talk target** |
-| Orange key | User key 3 |
+| Orange key | User key 3: press for the next power level. In a build with voice prompts, holding it speaks the status |
 | Channel knob | Channel knob |
 | **PTT** | **PTT** (on the hand microphone) |
 

@@ -2185,3 +2185,18 @@ at the DMR rate while the copy runs) and its sensitivity.
 ## Receive past the rated bands
 
 134-136, 200-260 and 480-520 MHz: the AT1846S data sheet. Receive only, FM, off by default ([radio-features.md](radio-features.md) 6.2). Not measured on the radio.
+
+## Voice prompts
+
+The voice profile ([voice-prompts.md](voice-prompts.md) 12) on this radio is the board.toml `voice` extra:
+`CONFIG_VOICE=y CONFIG_DISPLAY_MONO=y CONFIG_UI_COLOR=n CONFIG_LANG_ES=n CONFIG_GPS_SKY=n CONFIG_USB_NETWORK=n`.
+Measured with GCC 13.3 (2026-12-16):
+
+| Build | Flash (of 737,280 B) | RAM (of 131,068 B) |
+|---|---|---|
+| `CONFIG_VOICE=y` alone | 731,348 B (99.2%) | 120,264 B |
+| The voice profile | 634,208 B (86.0%) | 97,512 B |
+
+The pack's area is 0xC00000-0xDFFFFF in a voice build (boards/uv380_family/flash_uvf.c, board.toml `[flash.stub]
+voice`), the open-firmware area's top 2 MB. The status readout is SK2's hold in a voice build, because SK3's hold is
+emergency; dual watch on or off stays in the quick settings. The level key at power-on is `#`. Untested on a radio.
