@@ -65,6 +65,35 @@ def field(row, parent, label, kind=wx.TextCtrl, stretch=1, **kwargs):
 	return control
 
 
+class NumberChoice(wx.Choice):
+	"""A number picked from a list, for macOS: there VoiceOver reads it with its label and the arrow keys step it,
+	where a spin control has no label of its own and sends VoiceOver's focus back to its text field after each step.
+	Value reads and sets the number, as a spin control's does"""
+	def __init__(self, parent, name, min, max, initial, step=1, unit="", normal=None):
+		self.values = list(range(min, max + 1, step))
+		def text(v):
+			t = f"{v} {unit}".strip()
+			return f"{t} (normal)" if v == normal else t
+		super().__init__(parent, name=name, choices=[text(v) for v in self.values])
+		self.Value = initial
+
+	@property
+	def Value(self):
+		return self.values[self.GetSelection()]
+
+	@Value.setter
+	def Value(self, value):
+		self.SetSelection(min(range(len(self.values)), key=lambda i: abs(self.values[i] - value)))
+
+
+def number(row, parent, label, min, max, initial, step, unit="", normal=None):
+	"""A labeled number: a spin control, or on macOS a list of steps (NumberChoice)"""
+	if desktop.MAC:
+		return field(row, parent, label, NumberChoice, min=min, max=max, initial=initial, step=step, unit=unit,
+			     normal=normal)
+	return field(row, parent, f"{label} ({unit})" if unit else label, wx.SpinCtrl, min=min, max=max, initial=initial)
+
+
 def row(container):
 	line = wx.BoxSizer(wx.HORIZONTAL)
 	container.Add(line, 0, wx.EXPAND | wx.ALL, 5)
@@ -130,9 +159,9 @@ class Window(wx.Frame):
 		self.voice = field(line, page, "&Voice", wx.Choice)
 		self.button(line, page, "Refresh voices", self.refresh_voices)
 		line = row(layout)
-		self.rate = field(line, page, "Speech &rate", wx.SpinCtrl, min=-10, max=10, initial=0)
-		self.lead = field(line, page, "Pause before (ms)", wx.SpinCtrl, min=0, max=500, initial=80)
-		self.tail = field(line, page, "Pause after (ms)", wx.SpinCtrl, min=0, max=500, initial=150)
+		self.rate = number(line, page, "Speech &rate", -10, 10, 0, 1, normal=0)
+		self.lead = number(line, page, "Pause before", 0, 500, 80, 10, "ms")
+		self.tail = number(line, page, "Pause after", 0, 500, 150, 10, "ms")
 		line = row(layout)
 		self.recordings = field(line, page, "&WAV folder (optional)")
 		self.button(line, page, "Browse…", self.browse_recordings)

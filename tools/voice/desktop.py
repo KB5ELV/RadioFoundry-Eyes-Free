@@ -52,7 +52,9 @@ def say_voices(listing):
 
 @contextmanager
 def speech_thread():
-	"""A worker thread that speaks: SAPI's COM objects need the thread set up for them"""
+	"""A worker thread that speaks: SAPI's COM objects need the thread set up for them. On macOS, App Nap is held
+	off while it works: a build behind other windows would otherwise be slowed to a crawl (each prompt starts say
+	and the encoder), as a Terminal build is not"""
 	if WINDOWS:
 		import pythoncom
 		pythoncom.CoInitialize()
@@ -60,8 +62,21 @@ def speech_thread():
 			yield
 		finally:
 			pythoncom.CoUninitialize()
-	else:
+		return
+	token = None
+	if MAC:
+		try:
+			import Foundation
+			info = Foundation.NSProcessInfo.processInfo()
+			token = info.beginActivityWithOptions_reason_(
+				getattr(Foundation, "NSActivityUserInitiated", 0x00FFFFFF), "Building a voice pack")
+		except ImportError:
+			pass
+	try:
 		yield
+	finally:
+		if token is not None:
+			info.endActivity_(token)
 
 
 def port_ok(port):
