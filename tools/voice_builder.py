@@ -68,9 +68,10 @@ def field(row, parent, label, kind=wx.TextCtrl, stretch=1, **kwargs):
 class NumberChoice(wx.Choice):
 	"""A number picked from a list, for macOS: there VoiceOver reads it with its label and the arrow keys step it,
 	where a spin control has no label of its own and sends VoiceOver's focus back to its text field after each step.
-	Value reads and sets the number, as a spin control's does"""
+	Value reads and sets the number, as a spin control's does. The largest is at the top, so the up arrow gives more,
+	as a spin control's up arrow does"""
 	def __init__(self, parent, name, min, max, initial, step=1, unit="", normal=None):
-		self.values = list(range(min, max + 1, step))
+		self.values = list(range(min, max + 1, step))[::-1]
 		def text(v):
 			t = f"{v} {unit}".strip()
 			return f"{t} (normal)" if v == normal else t
