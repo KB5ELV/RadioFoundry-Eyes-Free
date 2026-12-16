@@ -367,6 +367,11 @@ msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "Zona: "
 
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_POWER"
+msgid "Power "
+msgstr "Potencia "
+
 #: core/ui/ui_app.c core/ui/ui_dual.c
 msgctxt "ZONE_TOAST_ONLY_ONE"
 msgid "Only one zone"
@@ -606,11 +611,6 @@ msgstr "Privacidad off"
 msgctxt "QUICK_WHY_NO_PRIVACY_KEY"
 msgid "No privacy key: set one in Settings > Privacy"
 msgstr "Sin clave: defínela en Ajustes > Privacidad"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_POWER"
-msgid "Power "
-msgstr "Potencia "
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_ALL_DIGITS_TYPED"
@@ -5652,7 +5652,7 @@ msgctxt "ACTIVITY_BODY_NO_TIME_LIMIT"
 msgid "No time limit"
 msgstr "Sin tiempo límite"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "ACTIVITY_STATE_CANT_TRANSMIT"
 msgid "Can't transmit"
 msgstr "No se puede transmitir"

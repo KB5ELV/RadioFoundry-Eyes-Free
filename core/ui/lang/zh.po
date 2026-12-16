@@ -369,6 +369,11 @@ msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "区域： "
 
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_POWER"
+msgid "Power "
+msgstr "功率 "
+
 #: core/ui/ui_app.c core/ui/ui_dual.c
 msgctxt "ZONE_TOAST_ONLY_ONE"
 msgid "Only one zone"
@@ -608,11 +613,6 @@ msgstr "加密关"
 msgctxt "QUICK_WHY_NO_PRIVACY_KEY"
 msgid "No privacy key: set one in Settings > Privacy"
 msgstr "无密钥：在设置 > 加密 中设置"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_POWER"
-msgid "Power "
-msgstr "功率 "
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_ALL_DIGITS_TYPED"
@@ -5654,7 +5654,7 @@ msgctxt "ACTIVITY_BODY_NO_TIME_LIMIT"
 msgid "No time limit"
 msgstr "无时间限制"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "ACTIVITY_STATE_CANT_TRANSMIT"
 msgid "Can't transmit"
 msgstr "不能发射"
