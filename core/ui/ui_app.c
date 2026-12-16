@@ -1091,6 +1091,27 @@ static void zone_go(uint16_t zi, bool home)
 	ui_toast(msg);
 }
 
+// "Power High": the level a power change sets, said as the Quick tile's change is. The step itself is the radio
+// task's, after this toast, so the level is worked out here the same way (one up, wrapping)
+static void power_toast(uint8_t level)
+{
+	static char msg[16];
+	sbuf_t b;
+	sb_init(&b, msg, sizeof msg);
+	sb_str(&b, TR(QUICK_TOAST_POWER, "Power "));
+	sb_str(&b, ui_power_name(level, view->ch.tx_hz));
+	ui_toast(msg);
+}
+
+// A key set to power (a side key, or the top key's press): the next level up, wrapping
+static void power_key(void)
+{
+	if (board.power_count == 0)
+		return;
+	radio_req_power(1);
+	power_toast((uint8_t)((view->power + 1u) % board.power_count));
+}
+
 static void zone_step(int dir)
 {
 #if CONFIG_DUAL_WATCH
@@ -1353,7 +1374,7 @@ bool ui_home_key(const input_event_t *ev)
 		zone_step(ev->action == ACT_NAV_RIGHT ? 1 : -1);	// the arrow keys left of the menus: Home steps the zone
 		return true;
 	case ACT_USER_3:
-		radio_req_power(1);	// power cycle (information-architecture.md 7.1)
+		power_key();	// power cycle (information-architecture.md 7.1)
 		return true;
 	default:
 		return false;
@@ -1710,12 +1731,7 @@ static void quick_activate(int tile)
 		uint8_t next = view->power < mid ? mid : view->power < hi ? hi : 0;
 		for (int n = next - view->power; n != 0; n += n > 0 ? -1 : 1)
 			radio_req_power(n > 0 ? 1 : -1);
-		static char msg[16];
-		sbuf_t b;
-		sb_init(&b, msg, sizeof msg);
-		sb_str(&b, TR(QUICK_TOAST_POWER, "Power "));
-		sb_str(&b, ui_power_name(next, view->ch.tx_hz));
-		ui_toast(msg);
+		power_toast(next);
 		break;
 	}
 	default:	// value tiles: squelch, brightness
@@ -2437,7 +2453,7 @@ void ui_app_key(const input_event_t *ev)
 	if (ev->gesture == GESTURE_PRESS || ev->gesture == GESTURE_LONG) {
 		switch (ev->action) {
 		case ACT_POWER:
-			radio_req_power(1);
+			power_key();
 			return;
 		case ACT_ZONE_UP:
 		case ACT_ZONE_DOWN:

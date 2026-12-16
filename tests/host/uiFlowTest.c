@@ -1559,7 +1559,7 @@ static const flow_t flows_k[] = {
 #endif
 	{ "E emergency: hold the top key", "", "long:emerg", "toast=EMERGENCY_sent", 1, false },
 	{ "E emergency: hold again cancels", "long:emerg", "long:emerg", "toast=Emergency_canceled", 1, false },
-	{ "E top key short: power", "", "user3", "power=5", 1, false },
+	{ "E top key short: power", "", "user3", "power=5 toast=Power_3W", 1, false },
 	// Side keys (Settings > Keys rows 4-9, core/input/keyassign.h; set42 = side key 1 ... set47 = top key hold)
 	{ "K key rows retain their press and hold labels", "", "ok 7 8",
 	  "screen=group shows=SK1 shows=SK1_hold shows=SK2", 3, false },
@@ -1592,7 +1592,7 @@ static const flow_t flows_k[] = {
 #endif
 	{ "K top key hold: TG name / number after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
 	  "set47=19 shows=TG_name", 1, false },
-	{ "K a key set to power", "", "powerkey", "power=5", 1, false },
+	{ "K a key set to power", "", "powerkey", "power=5 toast=Power_3W", 1, false },
 	{ "K a key set to power, long", "", "long:powerkey", "power=5", 1, false },
 	// The dot marks a temporary power only (RADIO_TEMP_POWER), not a level that is the channel's or the radio's own
 	{ "K a saved power has no dot", "power:3", "", "power=3 hides=\x81", 0, false },

@@ -227,6 +227,12 @@ int main(void)
 	run("zone+ wait:200");
 	CHECK(strncmp(said, "zone|", 5) == 0);
 
+	// A key set to power says the new level, as the Quick tile does (it was silent: no toast)
+	uint8_t level = sim_view()->power;
+	run("powerkey wait:200");
+	CHECK(sim_view()->power != level);
+	CHECK(strncmp(said, "Power ", 6) == 0);	// the toast, "Power 3W"
+
 	// Dual watch is a scan in the view, but the channel it keeps is still said when it changes
 	run("dualkey wait:200");
 	CHECK(sim_view()->scan == SCAN_DUAL);
