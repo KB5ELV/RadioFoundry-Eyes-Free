@@ -45,8 +45,12 @@ still works: the user builds a pack for their own radio and doesn't share it.
 |---|---|---|
 | The page and `core/mbe` | MIT | Ours |
 | Pyodide | MPL 2.0 | Loaded from the site as is |
-| RHVoice and its WebAssembly build | To be confirmed; the bundle's repository shows no license yet | Loaded as is, never copied into our tree. Until it has a license we don't ship it |
+| RHVoice and its WebAssembly build | LGPL 2.1, as the bundle's author told us (2026-12-16); not yet written in the bundle's repository | Loaded as is, never copied into our tree. We ship it once the license is in that repository |
 | The voices | Each voice's own | Shown to the user |
+
+LGPL 2.1 lets an MIT page load the bundle as a separate library. When the site serves it, the site also serves the
+license text and a link to the exact source of the build it serves, and keeps the bundle a separate file the user
+could replace with their own build. A build we change is published with its changes under LGPL 2.1.
 
 [CLEANROOM.md](../CLEANROOM.md) holds: we use the speech component through its documented interface and don't read
 its source or RHVoice's. If making it work seems to need that, the work stops for a decision.
@@ -61,7 +65,7 @@ Tested with NVDA, JAWS, VoiceOver and Orca before it ships.
 
 1. The two seams in `voicepack.py`, with tests.
 2. `core/mbe` built for WebAssembly, its frames checked against `imbe_tool`'s for the same input.
-3. A license for the RHVoice bundle, or our own build of it from RHVoice.
+3. The LGPL 2.1 license in the RHVoice bundle's repository, or our own build of it from RHVoice.
 4. The page: one language, one voice, a pack the radio plays.
 5. The other languages and voices, then writing to the radio from the page.
 
