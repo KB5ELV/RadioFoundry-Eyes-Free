@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
-# Windows desktop builder. The voice write command uses the checkout's rfoundry and pyserial.
+# The voice pack builder (tools/voice_builder.py), on Windows and macOS. The voice write command uses the checkout's
+# rfoundry and pyserial.
 numpy>=1.23
 wxPython>=4.2
-pywin32>=306
+pywin32>=306; sys_platform == "win32"
+# VoiceOver announcements of progress and errors; without it, F8 reads the status
+pyobjc-framework-Cocoa>=10; sys_platform == "darwin"
 pyserial>=3.5

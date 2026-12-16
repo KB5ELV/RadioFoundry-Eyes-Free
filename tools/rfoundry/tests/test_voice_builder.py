@@ -286,5 +286,45 @@ class RadioTest(FileTest):
             self.assertEqual(fake.resets, 3)
 
 
+class DesktopTest(unittest.TestCase):
+    """What differs by system (tools/voice/desktop.py), checked on any host"""
+
+    def test_mac_voices_with_spaces_and_parentheses(self):
+        from voice import desktop
+        listing = ("Alex                en_US    # Most people recognize me by my voice.\n"
+                   "Eddy (English (US)) en_US    # Hello! My name is Eddy.\n"
+                   "Zoe (Enhanced)      en_US    # Hello! My name is Zoe.\n"
+                   "Zosia               pl_PL    # Witaj, mam na imie Zosia.\n"
+                   "no locale here\n")
+        got = desktop.say_voices(listing)
+        self.assertEqual([v.name for v in got], ["Alex", "Eddy (English (US))", "Zoe (Enhanced)", "Zosia"])
+        self.assertEqual((got[1].id, got[3].language), ("Eddy (English (US))", "pl-PL"))
+
+    def test_ports(self):
+        from voice import desktop
+        for port in ("COM3", "com12", "/dev/cu.usbmodem101", "/dev/ttyACM0"):
+            self.assertTrue(desktop.port_ok(port), port)
+        for port in ("COM0", "COM", "usbmodem101", "/dev/../etc/passwd", "/dev/cu usb"):
+            self.assertFalse(desktop.port_ok(port), port)
+
+    def test_the_log_keeps_the_traceback(self):
+        from voice import desktop
+        with tempfile.TemporaryDirectory() as d, patch.object(desktop, "log_path",
+                                                              return_value=Path(d) / "sub" / "log.txt"):
+            try:
+                raise RuntimeError("the radio said no")
+            except RuntimeError as e:
+                desktop.log("Writing the pack", e)
+            text = (Path(d) / "sub" / "log.txt").read_text(encoding="utf-8")
+        self.assertIn("Writing the pack", text)
+        self.assertIn("RuntimeError: the radio said no", text)
+
+    def test_the_mac_engine_gets_the_rate(self):
+        settings = builder.Settings("en", "Zoe (Enhanced)", rate=2, engine_name="say")
+        engine = settings.engine()
+        self.assertEqual(engine.args.engine, "say")
+        self.assertAlmostEqual(engine.args.speed, 1.21)
+
+
 if __name__ == "__main__":
     unittest.main()

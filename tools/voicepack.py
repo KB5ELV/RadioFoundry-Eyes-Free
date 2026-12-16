@@ -527,6 +527,9 @@ class Engine:
 					sys.exit("say is macOS's: not on this computer")
 				cmd = [exe, "-o", str(out), "--file-format=WAVE", "--data-format=LEI16@22050"]
 				cmd += ["-v", voice] if voice else []
+				speed = getattr(self.args, "speed", 1.0)
+				if speed != 1.0:	# say's usual rate is about 175 words a minute
+					cmd += ["-r", str(round(175 * speed))]
 				r = subprocess.run(cmd + [text], capture_output=True)
 			else:
 				if not self.args.tts:
@@ -832,7 +835,7 @@ def main():
 			       help="Windows speech rate, -10 to 10 (default 0)")
 		p.add_argument("--tts", help="for --engine cmd: a command that writes the WAV {out}; the text is on stdin")
 		p.add_argument("--voice", help="the engine's voice name")
-		p.add_argument("--speed", type=float, default=1.0, help="Kokoro's speaking rate, 1.0 normal")
+		p.add_argument("--speed", type=float, default=1.0, help="Kokoro's and say's speaking rate, 1.0 normal")
 		p.add_argument("--lead", type=int, default=int(PAD_LEAD * 1000),
 			       help="ms of quiet kept before each entry's speech (default %(default)s)")
 		p.add_argument("--tail", type=int, default=int(PAD_TAIL * 1000),

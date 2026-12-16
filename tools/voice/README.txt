@@ -31,3 +31,6 @@ between Build and Radio. F8 moves to the status report.
    radio. Both actions require confirmation.
 6. If prompts are off, hold # while switching the radio on and release it when
    you hear the level you want.
+
+If something goes wrong, the builder writes the details to
+%LOCALAPPDATA%\RadioFoundry\voice-builder.log. Attach that file to a bug report.

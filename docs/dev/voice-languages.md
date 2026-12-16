@@ -109,11 +109,28 @@ The engines `voicepack.py` drives, and their languages:
 A voice's license travels with the pack ([voice-prompts.md](../spec/voice-prompts.md) 7.1): fine for yourself, to
 be read before sharing.
 
-## Building the Windows app
+## Building the app
 
-The [Windows Voice Pack Builder](../user/17b-voice-prompts.md#windows-voice-pack-builder) uses route B for
-spoken translations. It also makes English packs. The desktop app uses wxPython and SAPI 5. Install RHVoice
-as a Windows voice to make it available to SAPI. The voice must be visible to the architecture of the Python
+The [Voice Pack Builder](../user/17b-voice-prompts.md#voice-pack-builder) uses route B for spoken translations. It
+also makes English packs. The desktop app uses wxPython, with the system's voices: SAPI 5 on Windows, `say` on macOS.
+What differs by system is in `tools/voice/desktop.py`; the rest is shared ([voice-pack-app.md](voice-pack-app.md)).
+
+### macOS
+
+Install the Xcode command line tools (`xcode-select --install`) for the C compiler the IMBE tool needs, then run from
+the repository root:
+
+```
+python3 -m pip install -r tools/voice/requirements.txt
+python3 tools/voice_builder.py
+python3 tools/voice_builder.py --self-test report.txt   # builds a short pack and writes PASS, or the traceback
+```
+
+PyObjC (in the requirements) lets VoiceOver announce progress and errors; without it, F8 reads the status.
+
+### Windows
+
+Install RHVoice as a Windows voice to make it available to SAPI. The voice must be visible to the architecture of the Python
 interpreter you use to run or package the app.
 
 For a source installation, use a Windows Python with wheels for the packages in `tools/voice/requirements.txt`

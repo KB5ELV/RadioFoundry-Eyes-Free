@@ -320,7 +320,7 @@ The Radio page lists boards with a `voice` region in `[flash.stub]`. It calls `r
 `--dry-run` for an offline check or `--check` for a readback. The writer checks the header, CRC, a nonempty
 index of increasing unique hashes, nonempty frame ranges, the file end and the selected board's capacity.
 Comparison and writing require confirmation and use the reviewed pack bytes. Both operations restart the radio.
-The editor disables cancellation during transfer. See [Windows build and test instructions](../dev/voice-languages.md#building-the-windows-app).
+The editor disables cancellation during transfer. See [Windows build and test instructions](../dev/voice-languages.md#building-the-app).
 
 ## 8. Settings
 
