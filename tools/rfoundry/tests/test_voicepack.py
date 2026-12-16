@@ -195,12 +195,12 @@ class TranslateTest(unittest.TestCase):
 
 
 class AuditionLettersTest(unittest.TestCase):
-    """audition --letters: the 26 letters as the English pack says them, in order, H as "aitch" and Z as "zed"""
+    """audition --letters: the 26 letters as the English pack says them, in order, each its capital but Z, which is "zed"""
 
     def test_letters(self):
         got = voicepack.audition_letters("en")
         self.assertEqual(len(got), 26)
-        self.assertEqual((got[0], got[7], got[25]), ("A", "aitch", "zed"))
+        self.assertEqual((got[0], got[7], got[25]), ("A", "H", "zed"))
 
 
 if __name__ == "__main__":
