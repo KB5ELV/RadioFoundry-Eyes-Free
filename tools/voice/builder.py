@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
-"""The Windows editor's work, independent of wx and usable in the host tests."""
+"""The voice pack builder's work, independent of wx and of the system, and usable in the host tests."""
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
@@ -10,6 +10,7 @@ import tempfile
 from types import SimpleNamespace
 
 import voicepack as vp
+from voice import desktop
 
 if not getattr(sys, "frozen", False):
 	sys.path.insert(0, str(vp.ROOT / "tools/rfoundry"))
@@ -107,15 +108,18 @@ class Settings:
 	lead: int = 80
 	tail: int = 150
 	recordings: Path = None
+	engine_name: str = desktop.ENGINE	# sapi on Windows, say on macOS
 
 	def engine(self):
 		if not self.voice:
-			raise ValueError("Choose an installed Windows voice first.")
+			raise ValueError("Choose an installed voice first.")
 		if not -10 <= self.rate <= 10 or not 0 <= self.lead <= 500 or not 0 <= self.tail <= 500:
 			raise ValueError("Use a speech rate from -10 to 10 and pauses from 0 to 500 milliseconds.")
 		if self.recordings and not self.recordings.is_dir():
 			raise ValueError(f"Choose an existing recordings folder or clear the field. {self.recordings}")
-		return vp.Engine(SimpleNamespace(engine="sapi", sapi_rate=self.rate), self.lang)
+		# One rate for both: SAPI's -10 to 10; for say, about 10% faster or slower a step from its usual rate
+		return vp.Engine(SimpleNamespace(engine=self.engine_name, sapi_rate=self.rate, speed=1.1 ** self.rate,
+						 tts=None), self.lang)
 
 	def preview(self, entry, filename, radio=True):
 		_, spoken, label = entry
@@ -168,8 +172,9 @@ class Pack:
 			raise ValueError("Choose a radio with space for voice prompts.")
 		lo, hi = board.stub["voice"]
 		self.validate(hi - lo)
-		if port and not re.fullmatch(r"COM[1-9][0-9]*", port, re.IGNORECASE):
-			raise ValueError("Enter a serial port such as COM3 or leave it blank for automatic detection.")
+		if port and not desktop.port_ok(port):
+			raise ValueError(f"Enter a serial port such as {desktop.PORT_EXAMPLE} or leave it blank for automatic "
+					 "detection.")
 
 	def transfer(self, board, port, action, log):
 		self.check_target(board, port)

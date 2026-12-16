@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 The RadioFoundry Authors
-"""RadioFoundry Voice Pack Builder for Windows. See docs/user/17b-voice-prompts.md."""
+"""RadioFoundry Voice Pack Builder, for Windows and macOS. See docs/user/17b-voice-prompts.md."""
 import io
 from pathlib import Path
 import re
@@ -9,26 +9,29 @@ import sys
 import threading
 import wave
 
-import pythoncom
 import wx
 import wx.adv
 from wx.lib.scrolledpanel import ScrolledPanel
 
-from voice import builder, sapi
+from voice import builder, desktop
 import voicepack as vp
 
 TITLE = "RadioFoundry Voice Pack Builder"
 PACKS = "RadioFoundry voice packs (*.rfvp)|*.rfvp"
 MAPPINGS = "Spoken translations (*.tsv)|*.tsv"
+CTRL = "Command" if desktop.MAC else "Ctrl"
 HELP = """Use Tab and Shift+Tab to move between controls and Ctrl+Tab to switch pages.
 
-Build a pack for a radio with English menus. Choose a spoken language and a matching SAPI 5 voice. RHVoice voices installed for Windows appear here. A voice installed only as a screen reader add-on may be unavailable.
+Build a pack for a radio with English menus. Choose a spoken language and a matching voice installed on this computer. On Windows these are the SAPI 5 voices, RHVoice voices installed for Windows among them; a voice installed only as a screen reader add-on may be unavailable. On a Mac they are the system voices, the Eloquence and enhanced voices among them.
 
 Ctrl+F finds a prompt by screen text or pronunciation. Use the arrow keys in the list, then Tab to edit what the radio says. F5 plays the prompt through the radio codec. F6 plays it before encoding. Escape stops playback or cancels a build. F8 moves to the status and progress report.
 
 Ctrl+S saves your pronunciations as a TSV file. Ctrl+T opens one. Ctrl+B builds the whole pack, including prompts outside the search results. Check the voice's license before sharing a pack.
 
-Ctrl+O opens an existing pack. On the Radio page, F5 plays the text you enter from that file. Check file works offline. Compare and Write require a radio running RadioFoundry with voice prompts. Keep it connected until the operation finishes and the radio restarts."""
+Ctrl+O opens an existing pack. On the Radio page, F5 plays the text you enter from that file. Check file works offline. Compare and Write require a radio running RadioFoundry with voice prompts. Keep it connected until the operation finishes and the radio restarts.
+
+If something goes wrong, the builder writes the details to {log}. Attach that file to a bug report.""".replace("Ctrl+", CTRL + "+").replace(CTRL + "+Tab", "Ctrl+Tab").format(log=desktop.log_path())
+# On a Mac, wx gives the Command key the shortcuts written with Ctrl; Ctrl+Tab still switches pages
 
 
 class Canceled(Exception):
@@ -72,6 +75,7 @@ class Window(wx.Frame):
 	def __init__(self):
 		super().__init__(None, title=TITLE)
 		self.busy = self.cancel = self.sound = self.pack = None
+		self.player = desktop.Player()
 		self.languages = list(builder.languages().items())
 		self.boards = builder.radios()
 		self.prompts = builder.Prompts("en")
@@ -173,7 +177,7 @@ class Window(wx.Frame):
 				   choices=["Choose your radio"] + [b.name for b in self.boards])
 		self.board.SetSelection(0)
 		self.port = field(row(layout), page, "Serial por&t (optional)")
-		self.port.SetHint("For example, COM3. Leave blank to detect the radio.")
+		self.port.SetHint(desktop.PORT_HINT)
 		help_text = wx.StaticText(page, label="Check the file before connecting the radio. To compare or write, turn on "
 					       "the radio normally with RadioFoundry running. Both operations restart it. "
 					       "Keep the cable connected until the operation finishes.")
@@ -212,14 +216,15 @@ class Window(wx.Frame):
 	def help(self):
 		wx.MessageBox(HELP, TITLE, wx.OK | wx.ICON_INFORMATION, self)
 
-	def error(self, message):
+	def error(self, message, exc=None):
+		desktop.log(message, exc)
 		self.report(message)
 		wx.MessageBox(message, TITLE, wx.OK | wx.ICON_ERROR, self)
 
 	def report(self, message):
 		self.status.ChangeValue(message)
 		self.status.SetInsertionPointEnd()
-		wx.Accessible.NotifyEvent(wx.ACC_EVENT_OBJECT_VALUECHANGE, self.status, wx.OBJID_CLIENT, wx.ACC_SELF)
+		desktop.announce(self.status, message)
 
 	def focus_status(self):
 		self.status.SetFocus()
@@ -234,11 +239,11 @@ class Window(wx.Frame):
 		old = self.voice.GetSelection()
 		previous = self.voice_list[old].id if old != wx.NOT_FOUND else ""
 		try:
-			self.voice_list = sapi.voices()
+			self.voice_list = desktop.voices()
 		except Exception as e:
 			self.voice_list = []
 			self.voice.Clear()
-			self.report(f"Windows could not list the SAPI 5 voices. Check your installation and refresh voices. {e}")
+			self.report(f"The {desktop.VOICES} voices could not be listed. Check your installation and refresh voices. {e}")
 			return
 		names = [f"{v.name} ({v.language})" if v.language else v.name for v in self.voice_list]
 		self.voice.Set([name if names.count(name) == 1 else f"{name} – {v.id}" for name, v in zip(names, self.voice_list)])
@@ -246,7 +251,7 @@ class Window(wx.Frame):
 
 	def select_voice(self, previous=""):
 		if not self.voice_list:
-			self.report("Install a Windows SAPI 5 voice and select Refresh voices. You can still open and write packs.")
+			self.report(f"Install a {desktop.VOICES} voice and select Refresh voices. You can still open and write packs.")
 			return
 		lang = self.prompts.lang.split("-")[0]
 		match = next((i for i, v in enumerate(self.voice_list) if v.language.lower().split("-")[0] == lang), None)
@@ -254,7 +259,7 @@ class Window(wx.Frame):
 		which = next((i for i, v in enumerate(self.voice_list) if v.id == previous), match)
 		if which is None:
 			self.voice.SetSelection(wx.NOT_FOUND)
-			self.report(f"No matching SAPI voice found for {language_name(lang)}. Choose a voice or install one and refresh.")
+			self.report(f"No matching voice found for {language_name(lang)}. Choose a voice or install one and refresh.")
 		else:
 			self.voice.SetSelection(which)
 			self.report(f"{len(self.prompts.entries):,} prompts. {self.voice.GetStringSelection()}. Press F5 to listen.")
@@ -381,7 +386,7 @@ class Window(wx.Frame):
 	def settings(self):
 		i = self.voice.GetSelection()
 		if i == wx.NOT_FOUND:
-			raise ValueError("Choose a SAPI voice on the Build page.")
+			raise ValueError("Choose a voice on the Build page.")
 		folder = self.recordings.Value.strip()
 		return builder.Settings(self.prompts.lang, self.voice_list[i].id, self.rate.Value, self.lead.Value,
 								self.tail.Value, Path(folder) if folder else None)
@@ -406,15 +411,14 @@ class Window(wx.Frame):
 	def play(self, data):
 		with wave.open(io.BytesIO(data), "rb") as wav:
 			duration = wav.getnframes() * 1000 // wav.getframerate()
-		sound = wx.adv.Sound()
-		if not sound.CreateFromData(data) or not sound.Play(wx.adv.SOUND_ASYNC):
-			raise RuntimeError("Windows could not play the preview. Check your audio output device.")
-		self.sound = sound
+		self.player.play(data)
+		self.sound = True
 		self.playback_timer = wx.CallLater(duration + 250, self.playback_ended)
 		self.stop.Enable()
 		self.report("Playing the preview. Press Escape to stop.")
 
 	def playback_ended(self):
+		self.player.stop()
 		self.sound = None
 		self.stop.Disable()
 		self.report("Preview finished.")
@@ -507,14 +511,12 @@ class Window(wx.Frame):
 
 		def worker():
 			try:
-				pythoncom.CoInitialize()
-				try:
+				with desktop.speech_thread():
 					value = work()
-				finally:
-					pythoncom.CoUninitialize()
 			except Canceled:
 				wx.CallAfter(self.finish, self.report, "Build canceled. The previous file is unchanged.")
 			except (Exception, SystemExit) as e:
+				desktop.log(f"{message}: {e!r}", e)
 				wx.CallAfter(self.finish, self.error, str(e) or type(e).__name__)
 			else:
 				wx.CallAfter(self.finish, success, value)
@@ -536,7 +538,7 @@ class Window(wx.Frame):
 			self.report("Canceling after the current prompt…")
 		if self.sound:
 			self.playback_timer.Stop()
-			self.sound.Stop()
+			self.player.stop()
 			self.sound = None
 			self.stop.Disable()
 			self.report("Playback stopped.")
@@ -580,7 +582,7 @@ def self_test(report):
 				pack = frame.settings().build(Path(folder) / "test.rfvp", entries, None)
 				frame.set_pack(builder.Pack(pack.path))
 				wav = frame.pack.preview("Settings")
-				if not wx.adv.Sound().CreateFromData(wav) or not any(wav[44:]):
+				if (desktop.WINDOWS and not wx.adv.Sound().CreateFromData(wav)) or not any(wav[44:]):
 					raise RuntimeError("The decoded preview is empty or invalid.")
 				print(frame.pack.summary, file=log)
 				out = io.StringIO()
@@ -596,7 +598,18 @@ def self_test(report):
 	return 0
 
 
+def unexpected(kind, exc):
+	"""An error nothing caught: written to the log, and the user told where it is, so a bug report can carry it"""
+	desktop.log(f"Unexpected error ({kind})", exc)
+	message = (f"Something unexpected went wrong: {exc}\n\nThe details are in {desktop.log_path()}. "
+		   "Please attach that file to a bug report.")
+	if wx.GetApp() is not None:
+		wx.CallAfter(wx.MessageBox, message, TITLE, wx.OK | wx.ICON_ERROR)
+
+
 def main():
+	sys.excepthook = lambda t, e, tb: unexpected("main", e)
+	threading.excepthook = lambda a: unexpected("worker", a.exc_value)
 	app = wx.App(False)
 	if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
 		return self_test(Path(sys.argv[2]))

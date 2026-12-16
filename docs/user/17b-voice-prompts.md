@@ -14,7 +14,7 @@ speech synthesizer. Nothing is synthesized on the radio. The design is in
 ## Getting started
 
 1. Install a firmware built with voice prompts.
-2. On Windows, use the [Voice Pack Builder](#windows-voice-pack-builder) to make and install a pack.
+2. On Windows or a Mac, use the [Voice Pack Builder](#voice-pack-builder) to make and install a pack.
    You can also [make a pack on the command line](#making-a-pack) and write it with this command.
 
    ```
@@ -82,19 +82,36 @@ A prompt plays over a call: the received audio is turned down 12 dB while it spe
 radios FM is muted instead while a prompt speaks, as their FM audio doesn't pass through the radio's own mixing; the
 radio reference says which. PTT silences a prompt at once.
 
-## Windows Voice Pack Builder
+## Voice Pack Builder
 
-Run the standalone `RadioFoundryVoiceBuilder.exe` directly. If you use the ZIP, extract the entire archive and
-keep the `_internal` folder beside the program. Both versions include the encoder and the tools for writing the pack.
-To run from source or build either version, see
-[Building the Windows app](../dev/voice-languages.md#building-the-windows-app).
+The Voice Pack Builder makes a pack from a voice installed on your computer, lets you listen to and correct each
+prompt, and writes the pack to the radio. It works with NVDA, JAWS and VoiceOver.
+
+**On Windows**, run the standalone `RadioFoundryVoiceBuilder.exe`. If you use the ZIP, extract the entire archive
+and keep the `_internal` folder beside the program. Both versions include the encoder and the tools for writing the
+pack. Windows may warn that the program is from an unknown publisher, because it isn't signed yet. Select **More
+info**, then **Run anyway**. You don't need to turn off Windows security. To run from source or build either version,
+see [Building the app](../dev/voice-languages.md#building-the-app).
+
+**On a Mac**, run it from a copy of RadioFoundry. Install the Xcode command line tools once (`xcode-select
+--install`), then run these commands in Terminal from the RadioFoundry folder:
+
+```
+python3 -m pip install -r tools/voice/requirements.txt
+python3 tools/voice_builder.py
+```
+
+The voices are the Mac's own, the ones VoiceOver uses, including Eloquence and the enhanced and premium voices you
+have downloaded. Apple's voices are for your own use, so build your own pack rather than sharing one. On a Mac, the
+shortcuts below use the Command key where they say Ctrl, except Ctrl+Tab, and the F keys may need the Fn key.
 
 ### Make and listen to a pack
 
 1. Leave the radio's menus in English. On the **Build** page, choose the language you want to hear and a voice
    that speaks it. The included Polish and Croatian texts are drafts. Have a native speaker review them before use.
-2. Choose an installed Windows SAPI 5 voice. If you've just installed a voice, select **Refresh voices**. RHVoice
-   voices installed for Windows appear here. A voice installed only as an NVDA add-on may be missing.
+2. Choose an installed voice. If you've just installed one, select **Refresh voices**. On Windows these are the
+   SAPI 5 voices, RHVoice voices installed for Windows among them; a voice installed only as an NVDA add-on may be
+   missing. On a Mac they are the system voices.
 3. Press **Ctrl+F** and search by English menu text or pronunciation. Press **Enter** to move to the results.
    Use the arrow keys to select a prompt, then **Tab** to edit **Spoken text**. **Add phrase** lets you enter a
    name exactly as the radio displays it, then choose how the radio should say it.
@@ -118,11 +135,22 @@ and **F1** for help. Check the voice's license before sharing a pack.
 2. Select your radio model and choose **Check file offline**. This checks the file and available space without
    connecting to a radio. The list includes models with space reserved for a voice pack.
 3. Connect only the selected radio and start it normally with RadioFoundry running. Leave **Serial port** blank
-   for automatic detection or enter the port, such as `COM3`.
+   for automatic detection or enter the port, such as `COM3` on Windows or `/dev/cu.usbmodem101` on a Mac.
 4. Choose **Write to radio**. Check the model, port and file in the confirmation dialog before you agree to replace
    the installed pack. Keep the cable connected until the operation finishes and the radio restarts.
 5. To check an installed pack, choose **Compare with radio**. This reads the voice area and restarts the radio.
    If prompts are off, [choose a level](#levels) at power-on.
+
+### If something goes wrong
+
+The builder writes each error, with the details a developer needs, to a log file. Attach it to a
+[voice prompts issue](https://github.com/KB5ELV/radiofoundry-eyes-free/issues/new?template=voice_prompts.yml). Press
+**F1** to see where the log is.
+
+| Computer | Log file |
+|---|---|
+| Windows | `%LOCALAPPDATA%\RadioFoundry\voice-builder.log` |
+| Mac | `~/Library/Logs/RadioFoundry/voice-builder.log` |
 
 ## Making a pack
 
