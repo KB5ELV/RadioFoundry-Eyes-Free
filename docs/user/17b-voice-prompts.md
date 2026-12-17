@@ -71,6 +71,8 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
 | Battery | "battery low" and "battery critical", with the percent, once each |
 | Transmit refused | When PTT gets only an error beep: once you let go, the reason and what to do ("Can't transmit, No callsign set, Set callsign in My radio") |
+| Messages | A message arriving: "Message from" and the sender, after the message tone. Press **#** within 8 seconds to open the message and hear its beginning. A message you sent: "Delivered to", "Sent to" or "No answer from" and the name. The radio waits until a call ends before it speaks |
+| Radio check, call alert and zone sharing | The result of what you sent, such as "No answer from" and the name |
 | The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan and battery. **Actions > Speak status** in the menu gives the full status at once |
 
 Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the

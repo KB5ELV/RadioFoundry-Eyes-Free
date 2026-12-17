@@ -28,7 +28,7 @@ static int checks, failures;
 
 // --- the fake player: what was queued since the last key, "|" between texts ---
 static char said[1024];
-static bool ready = true, busy;
+static bool ready = true, busy, talking;
 
 static bool phonetic;
 static voice_pack_state_t pack_state = VOICE_PACK_OK;
@@ -46,7 +46,7 @@ void voice_get_stats(voice_stats_t *out)
 	out->pack = (uint8_t)pack_state;
 }
 bool voice_queued(void) { return busy; }
-bool voice_busy(void) { return false; }	// the audio side: the brief readout's window counts at once
+bool voice_busy(void) { return talking; }	// the audio side: the brief readout's window counts at once
 void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
 bool voice_say(const char *text)
 {
@@ -73,6 +73,126 @@ static void run(const char *script)
 		failures++;
 		printf("FAIL script \"%s\": %s\n", script, err);
 	}
+}
+
+static const char *screen(void);
+
+// An event from the radio, and the UI pass that takes it
+static void notify(uint8_t kind, bool ok, uint8_t index)
+{
+	ui_event_t e;
+	memset(&e, 0, sizeof e);
+	e.kind = kind;
+	e.ok = ok;
+	e.index = index;
+	e.id = 9991234;
+	strcpy(e.name, "Joe");
+	ui_notify(&e);
+	run("wait:100");
+	ui_voice_tick();
+}
+
+// Messages (5.1): who sent one and what became of ours, said from the banner once the radio is quiet
+static void test_messages(void)
+{
+	radio_view_t *v = (radio_view_t *)sim_view();
+	run("back back back wait:9000");
+	v->state = RS_IDLE;
+	ui_voice_tick();
+
+	// One arrives: still receiving, then our acknowledgment, then said once, the sender and not the text
+	said[0] = 0;
+	v->state = RS_RX;
+	ui_voice_tick();
+	run("msg:9991234,Meet_at_the_north_lot");
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	v->state = RS_IDLE;
+	run("wait:200");
+	ui_voice_tick();
+	CHECK(said[0] == 0);	// quiet, but not for long enough
+	v->state = RS_TX;
+	run("wait:200");
+	ui_voice_tick();
+	v->state = RS_IDLE;
+	run("wait:200");
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	run("wait:400");
+	ui_voice_tick();
+	CHECK(strncmp(said, "Message from ", 13) == 0 && strchr(said, '|') == NULL && strstr(said, "north") == NULL);
+	char from[sizeof said];
+	strcpy(from, said);
+
+	// The second acknowledgment cuts it: said again after. Said to its end: not again
+	talking = true;
+	ui_voice_tick();
+	v->state = RS_TX;
+	said[0] = 0;
+	ui_voice_tick();
+	talking = false;
+	v->state = RS_IDLE;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	run("wait:600");
+	ui_voice_tick();
+	CHECK(strcmp(said, from) == 0);
+	ui_voice_tick();
+	v->state = RS_TX;
+	ui_voice_tick();
+	v->state = RS_IDLE;
+	run("wait:600");
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+
+	// What became of ours: delivered, sent to a talkgroup, no answer and what to do
+	notify(UI_EV_MESSAGE_SENT, true, 0);
+	CHECK(strcmp(said, "Delivered to Joe") == 0);
+	notify(UI_EV_MESSAGE_SENT, true, 1);
+	CHECK(strcmp(said, "Sent to Joe") == 0);
+	notify(UI_EV_MESSAGE_SENT, false, 0);
+	CHECK(strcmp(said, "No answer from Joe|Not delivered: send again") == 0);
+	notify(UI_EV_MESSAGE_SENT, false, 0);	// the same result again is news too
+	CHECK(strncmp(said, "No answer from Joe|", 19) == 0);
+
+	// A call longer than the banner: said after the call
+	v->state = RS_RX;
+	ui_voice_tick();
+	notify(UI_EV_MESSAGE_SENT, true, 0);
+	run("wait:9000");
+	ui_voice_tick();
+	CHECK(said[0] == 0 && sim_view()->state == RS_RX);
+	v->state = RS_IDLE;
+	run("wait:600");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Delivered to Joe") == 0);
+
+	// Opened before it was said: the message is read, its banner isn't
+	v->state = RS_RX;
+	ui_voice_tick();
+	run("msg:9991234,On_my_way");
+	ui_voice_tick();
+	run("ctx");
+	CHECK(strcmp(screen(), "message") == 0 && strstr(said, "On my way") != NULL);
+	v->state = RS_IDLE;
+	run("wait:600");
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	run("back back back");
+
+	// Off says nothing, and not later either; Status is enough. Other banners stay silent
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	notify(UI_EV_MESSAGE_SENT, true, 0);
+	CHECK(said[0] == 0);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	notify(UI_EV_MESSAGE_SENT, true, 0);
+	CHECK(strcmp(said, "Delivered to Joe") == 0);
+	notify(UI_EV_HOTSPOT_STARTED, true, 0);
+	CHECK(said[0] == 0);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	run("back wait:9000");
 }
 
 static const char *screen(void)
@@ -514,6 +634,7 @@ int main(void)
 	ui_voice_tick();
 	CHECK(said[0] == 0);
 
+	test_messages();
 	test_boot_key();
 
 	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);

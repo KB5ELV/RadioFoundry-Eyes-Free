@@ -184,6 +184,15 @@ value when the key was done and the readout said the old mode, then the toast th
 `UI_VOICE_FOLLOW_PASSES` UI passes after the key, and its new value said once when it lands; the comparison at the
 key saw nothing changed, and the change was said on the next key instead, one setting behind (`ui_st.toast_seq`, so the same toast twice is said twice).
 
+A message that arrives ("Message from Joe") and the result of something sent ("Delivered to Joe", "Sent to Main Ops", "No
+answer from Joe, Not delivered: send again") are said from their banners (`ui_st.banner_seq`, `banner_say`), at Status and
+above: the title, and for a result the second line. The words of a message are not said (section 1) until the message is
+opened. The results include a radio check's, a call alert's and a shared zone's, which use the same banner. No key causes
+them, so they wait until the radio has neither received nor transmitted for `UI_VOICE_BANNER_QUIET_MS`, at most one
+waiting: a newer banner replaces it, as on the screen. A transmission that cuts one has it said again afterward: confirmed
+TMS messages get two acknowledgments 1.5 s apart ([dmr-data.md](dmr-data.md) 5.1.1). A key stops it, and opening or
+closing the banner before it was said drops it.
+
 Whether a key queued speech of its own is `voice_queued` (the plan since the key's `voice_stop`), not `voice_busy`:
 right after the stop the audio side still holds the frames it was cut from, and a row reached while the last one was
 still being said went unsaid (2026-12-11, on the radio).
@@ -408,7 +417,9 @@ loaded. That is a separate decision, not part of this.
    battery going low or critical ("battery low, 15 percent"): written 2026-12-11, at Status and above (`events` in
    `ui_voice_tick`). A refused transmit: Home shows NO TX and why while PTT is held, when the radio core keeps prompts
    quiet, so the reason and its fix are taken then and said once PTT is let go ("Can't transmit, No repeater
-   answered, Check CC and range"): written 2026-12-14. A call's caller and the TOT warning still to come.
+   answered, Check CC and range"): written 2026-12-14. A message's sender and the result of something sent, from their
+   banners (5.1): written 2026-12-17, untested on a radio. A call's caller, the other banners (a call alert, a private
+   call) and the TOT warning still to come.
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 
 ## 12. Making room on a full radio: the voice profile

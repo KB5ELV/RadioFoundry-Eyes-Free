@@ -24,6 +24,9 @@ void ui_voice_key_done(void);
 #define UI_VOICE_FOLLOW_PASSES	20u
 // UI passes a new channel holds in dual watch before it is said (ui_voice_tick)
 #define UI_VOICE_DUAL_PASSES	4u
+// How long the radio neither receives nor transmits before a banner is said: the acknowledgment of a message goes out
+// shortly after the message, and prompts stop while the radio transmits (ui_voice_tick)
+#define UI_VOICE_BANNER_QUIET_MS	500u
 
 // With voice prompts on (Status and above, a pack installed) a key acts with the screen dark: the first press doesn't
 // only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
@@ -37,7 +40,8 @@ static inline bool ui_voice_keys_live(void) { return false; }
 #endif
 
 // Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
-// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs
+// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs. A message that
+// arrived and the result of something sent are said from their banners, once the radio is quiet
 void ui_voice_tick(void);
 
 // The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys

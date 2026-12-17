@@ -151,6 +151,7 @@ typedef struct {
 	uint16_t unread;	// unread messages
 	const char *home_hint;	// the hint for Home's idle state, built from the board's keys ("OK Menu *Quick #Joe")
 	ui_banner_t banner;
+	uint8_t banner_seq;	// counts the banners put up: the voice readout says each new one (ui_voice.c)
 #if CONFIG_DUAL_WATCH
 	ui_dual_t dual;
 #endif

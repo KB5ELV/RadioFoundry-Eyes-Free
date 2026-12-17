@@ -204,6 +204,7 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
 static void follow_value(void);
 static void events(const radio_view_t *v);
+static void banner_say(const radio_view_t *v);
 static void ready_signal(void);
 
 // What was last said about the screen: compared after the next key
@@ -323,6 +324,7 @@ void ui_voice_tick(void)
 		return;
 	}
 	events(v);
+	banner_say(v);
 #if CONFIG_DUAL_WATCH
 	if (ui_dual_view_off_sel()) {
 		// Dual watch, the receiver on its way between the channels: not the operator's channel (Verbose read every
@@ -426,6 +428,52 @@ static void events(const radio_view_t *v)
 			(void)voice_say(buf);
 		}
 	}
+}
+
+// A message that arrived ("Message from Joe") and the result of something sent ("Delivered to Joe"; "No answer from
+// Joe", "Not delivered: send again"), from the banner, at Status and above. Not caused by a key, so it waits for the
+// radio to be quiet (5.2), and starts again if a transmission cut it: a message can take two acknowledgments, 1.5 s
+// apart
+static struct {
+	uint8_t seen;		// the last banner taken (ui_st.banner_seq)
+	bool due;		// still to be said
+	bool text;		// its second line too: why a send failed. Not a message's own words
+	bool saying;
+	bool up;		// on the screen at the last pass
+	uint32_t active_ms;	// the radio last received or transmitted
+} bn;
+
+static void banner_say(const radio_view_t *v)
+{
+	const ui_banner_t *b = &ui_st.banner;
+	if (ui_st.banner_seq != bn.seen) {
+		bn.seen = ui_st.banner_seq;
+		bn.text = b->kind == UI_BANNER_RESULT;
+		bn.due = bn.text || b->kind == UI_BANNER_MESSAGE || b->kind == UI_BANNER_APRS_MESSAGE;
+		bn.saying = false;
+	}
+	bn.up = b->kind != UI_BANNER_NONE;
+	if (v->state == RS_RX || v->state == RS_TX) {
+		bn.active_ms = ui_st.now_ms;
+	}
+	if (bn.saying && v->state == RS_TX) {
+		bn.saying = false;
+		bn.due = true;
+	} else if (bn.saying && !voice_busy()) {
+		bn.saying = false;
+	}
+	if (!bn.due || ui_st.now_ms - bn.active_ms < UI_VOICE_BANNER_QUIET_MS) {
+		return;
+	}
+	bn.due = false;
+	if (!voice_ready() || level() < SETTINGS_VOICE_STATUS) {
+		return;
+	}
+	say_shown(b->title);
+	if (bn.text) {
+		say_shown(b->text);
+	}
+	bn.saying = true;
 }
 
 // The ready signal (8), once per start when the pack check is done: two rising notes, "ready", or an error tone when
@@ -580,6 +628,10 @@ void ui_voice_key_done(void)
 	const ui_frame_t *f = ui_frame();
 	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
 	uint8_t depth = ui_depth();
+	bn.saying = false;	// the key stopped it
+	if (bn.up && ui_st.banner.kind == UI_BANNER_NONE) {
+		bn.due = false;	// the key opened or closed the banner before it was said
+	}
 	bool screen = !said.valid || said.scr != f->scr || said.depth != depth || said.arg != f->arg;
 	// Queued: the key queued speech of its own (the status readout). Not voice_busy: right after the key's
 	// voice_stop the audio side may not have dropped the frames it was cut from yet, and the row would go unsaid
