@@ -17,18 +17,28 @@ NAME = "RadioFoundryVoiceBuilder"
 OUT = ROOT / "build/voice-windows"
 
 
-def notices(dest):
+def python_license():
+	"""Python's LICENSE.txt: beside python.exe on Windows, in lib/python3.x elsewhere"""
+	base = Path(sys.base_prefix)
+	for path in (base / "LICENSE.txt", base / "lib" / f"python{sys.version_info[0]}.{sys.version_info[1]}" / "LICENSE.txt"):
+		if path.is_file():
+			return path
+	raise RuntimeError("Python's LICENSE.txt was not found; use a python.org or setup-python build.")
+
+
+def notices(dest, packages=("numpy", "wxPython", "pywin32", "pyinstaller")):
+	"""The licenses of everything bundled, into dest: the app's own and each package's from its wheel"""
 	for name in ("LICENSE", "AUTHORS", "tools/voice/README.txt"):
 		shutil.copy(ROOT / name, dest)
 	licenses = dest / "licenses"
 	licenses.mkdir()
 	shutil.copy(ROOT / "LICENSES/ISC.txt", licenses)
-	shutil.copy(Path(sys.base_prefix) / "LICENSE.txt", licenses / "Python.txt")
+	shutil.copy(python_license(), licenses / "Python.txt")
 	# The pySerial 3.5 wheel omits its BSD notice. Use the project's BSD template and the upstream attribution.
 	bsd = (ROOT / "LICENSES/BSD-3-Clause.txt").read_text(encoding="utf-8")
 	(licenses / "pyserial.txt").write_text(bsd.replace("<year> <owner>.", "2001-2020 Chris Liechti <cliechti@gmx.net>\n"
 						       "All Rights Reserved."), encoding="utf-8")
-	for name in ("numpy", "wxPython", "pywin32", "pyinstaller"):
+	for name in packages:
 		dist = metadata.distribution(name)
 		folder = licenses / f"{name}-{dist.version}"
 		for item in dist.files:

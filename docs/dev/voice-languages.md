@@ -128,6 +128,12 @@ python3 tools/voice_builder.py --self-test report.txt   # builds a short pack an
 
 PyObjC (in the requirements) lets VoiceOver announce progress and errors; without it, F8 reads the status.
 
+To build the app, add PyInstaller (`python3 -m pip install "pyinstaller>=6.11,<7"`) and run
+`python3 tools/voice/package_mac.py`. It writes `build/voice-mac/RadioFoundry Voice Builder.app` and
+`RadioFoundryVoiceBuilder-mac-<apple-silicon|intel>.zip`, for the processor of the Mac that builds it. The app is signed
+ad hoc only, so macOS asks before its first start. The `voice-builder.yml` workflow builds both ZIPs on GitHub's Macs
+and self-tests each app.
+
 ### Windows
 
 Install RHVoice as a Windows voice to make it available to SAPI. The voice must be visible to the architecture of the Python

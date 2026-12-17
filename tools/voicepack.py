@@ -458,8 +458,8 @@ def vocoder_headers():
 
 
 def imbe_tool():
-	if getattr(sys, "frozen", False):
-		return VOICE_DIR / "imbe_tool.exe"
+	if getattr(sys, "frozen", False):	# built by package_windows.py or package_mac.py
+		return VOICE_DIR / ("imbe_tool.exe" if os.name == "nt" else "imbe_tool")
 	# One build per system and processor: the same checkout is used from macOS and from a Linux container (RHVoice
 	# under Docker), and a tool built for one won't run on the other ("Exec format error")
 	import platform

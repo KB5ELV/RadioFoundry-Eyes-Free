@@ -93,12 +93,27 @@ pack. The program isn't signed yet, so Windows may warn about it:
 
 - **"Windows protected your PC"** (SmartScreen): select **More info**, then **Run anyway**.
 - **"Part of this app has been blocked"** (Smart App Control, on Windows 11): it blocks unsigned programs with no
-  way to allow just this one. Run the builder from source instead, as on a Mac, until a signed version exists.
+  way to allow just this one. Run the builder from source instead until a signed version exists.
 
 To run from source or build either version, see [Building the app](../dev/voice-languages.md#building-the-app).
 
-**On a Mac**, run it from a copy of RadioFoundry. Install the Xcode command line tools once (`xcode-select
---install`), then run these commands in Terminal from the RadioFoundry folder:
+**On a Mac**, download the ZIP for your Mac: Apple silicon or Intel. To check which you have, open **About This Mac**
+from the Apple menu. A Mac with Apple silicon lists a **Chip**, and an Intel Mac lists a **Processor**. Open the ZIP,
+then move **RadioFoundry Voice Builder** to your Applications folder. The app includes the encoder and the tools for
+writing the pack.
+
+The app isn't signed yet, so macOS stops it the first time you open it:
+
+- **macOS 15 Sequoia and later:** open the app and close the warning. Then open **System Settings**, go to **Privacy &
+  Security**, and select **Open Anyway** below the message about RadioFoundry Voice Builder. Confirm with your
+  password, then select **Open Anyway** once more.
+- **macOS 14 and earlier:** Control-click the app, choose **Open**, then select **Open** in the warning.
+- **From Terminal**, on any version: `xattr -dr com.apple.quarantine "/Applications/RadioFoundry Voice Builder.app"`.
+
+After that, the app opens normally.
+
+To run the builder from source instead, install the Xcode command line tools once (`xcode-select --install`), then
+run these commands in Terminal from a copy of RadioFoundry:
 
 ```
 python3 -m pip install -r tools/voice/requirements.txt
