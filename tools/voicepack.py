@@ -446,6 +446,17 @@ def compiler():
 		return next((p for p in r.stdout.splitlines() if Path(p).is_file()), None)
 
 
+def vocoder_sources():
+	"""core/mbe's full-rate codec, as tests/host/Makefile builds it: imbe*.c and the MBE core (mbe_*.c), not
+	mbe2400*.c. imbe_tool and the WebAssembly build (voice/imbe_wasm.py) both compile these"""
+	mbe = ROOT / "core" / "mbe"
+	return sorted(mbe.glob("imbe*.c")) + sorted(mbe.glob("mbe_*.c"))
+
+
+def vocoder_headers():
+	return list((ROOT / "core" / "mbe").glob("*.h")) + [ROOT / "core/config.h", ROOT / "core/dsp/fxp.h"]
+
+
 def imbe_tool():
 	if getattr(sys, "frozen", False):
 		return VOICE_DIR / "imbe_tool.exe"
@@ -454,10 +465,8 @@ def imbe_tool():
 	import platform
 	plat = "%s-%s" % (platform.system().lower(), platform.machine().lower())
 	exe = BUILD_DIR / plat / ("imbe_tool.exe" if os.name == "nt" else "imbe_tool")
-	# the full-rate codec only, as tests/host/Makefile builds it: imbe*.c and the MBE core (mbe_*.c), not mbe2400*.c
-	mbe = ROOT / "core" / "mbe"
-	srcs = [VOICE_DIR / "imbe_tool.c"] + sorted(mbe.glob("imbe*.c")) + sorted(mbe.glob("mbe_*.c"))
-	deps = srcs + list(mbe.glob("*.h")) + [ROOT / "core/config.h", ROOT / "core/dsp/fxp.h"]
+	srcs = [VOICE_DIR / "imbe_tool.c"] + vocoder_sources()
+	deps = srcs + vocoder_headers()
 	if exe.exists() and exe.stat().st_mtime >= max(s.stat().st_mtime for s in deps):
 		return exe
 	cc = compiler()

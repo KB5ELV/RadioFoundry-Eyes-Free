@@ -6,7 +6,7 @@
 Design note for a web page that builds a voice pack ([voice-prompts.md](../spec/voice-prompts.md)) with nothing
 installed: the user picks a language and a voice, the page speaks every prompt, encodes it and hands back the pack.
 It is the third front end beside `tools/voicepack.py` and the desktop app ([voice-pack-app.md](voice-pack-app.md)).
-Status: proposed, not started.
+Status: steps 1 and 2 of the order of work are done; the page is not started.
 
 ## What runs where
 
@@ -15,10 +15,10 @@ text, audio or pack goes to a server.
 
 | Step | Done by | Notes |
 |---|---|---|
-| Speech | RHVoice built for WebAssembly, an outside component | Loaded as is and called through its documented interface: text, voice, rate in; audio out |
+| Speech | RHVoice or Piper built for WebAssembly, an outside component | Loaded as is and called through its documented interface: text, voice, rate in; audio out |
 | Prompt list, translation mappings, normalize, hashes | `voicepack.py`, run by Pyodide | The same code as the command line, not a copy in JavaScript |
 | Trim, level, fade, resample to 8 kHz | `voicepack.py`, run by Pyodide | numpy is in Pyodide |
-| Vocoder | `core/mbe` built for WebAssembly | Our own code; replaces `imbe_tool`, which `voicepack.py` runs as a program |
+| Vocoder | `core/mbe` built for WebAssembly: `tools/voice/imbe_wasm.py` builds `imbe.wasm` (29 KB, no imports), `tools/voice/web/imbe.js` loads it | Our own code, the same frames as `imbe_tool` byte for byte (`test_imbe_wasm.py`) |
 | The pack file | `voicepack.py`, run by Pyodide | Downloaded as `voice-<lang>.rfvp` |
 | Writing it to the radio | First the command line (`rfoundry voice write`); later the web flasher, if it can reach the voice area | |
 
@@ -30,8 +30,8 @@ useful on the command line too and each with a test:
 
 | Change | Why |
 |---|---|
-| An engine that is a Python function: text in, 16-bit samples and their rate out | The page passes one that calls RHVoice in JavaScript; today every engine is a program `voicepack.py` starts |
-| A vocoder that is a Python function: samples in, frames out | The page passes the WebAssembly vocoder; the command line keeps `imbe_tool` |
+| `Engine(args, lang, speak)`: `speak(text, voice)` returns samples and their rate, or None | The page passes one that calls RHVoice or Piper in JavaScript; `args.engine` still picks the text rules |
+| `use_vocoder(enc, dec)`: PCM bytes to frames and back, as `imbe_tool`'s | The page passes the WebAssembly vocoder; the command line keeps `imbe_tool` |
 
 ## Voices
 
