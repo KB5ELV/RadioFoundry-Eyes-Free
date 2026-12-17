@@ -474,24 +474,43 @@ def imbe_tool():
 	return exe
 
 
-def encode(x):
-	pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2").tobytes()
+def tool_encode(pcm):
 	return subprocess.run([str(imbe_tool()), "enc"], input=pcm, capture_output=True, check=True,
 			      creationflags=NO_WINDOW).stdout
 
 
+def tool_decode(frames):
+	return subprocess.run([str(imbe_tool()), "dec"], input=frames, capture_output=True, check=True,
+			      creationflags=NO_WINDOW).stdout
+
+
+# The vocoder: 8 kHz 16-bit PCM (little-endian bytes) to frames and back. imbe_tool, built here from core/mbe, unless
+# use_vocoder gives another build of the same code: the web page's WebAssembly one, where no program can be started
+VOCODER = [tool_encode, tool_decode]
+
+
+def use_vocoder(enc, dec):
+	"""Make enc(pcm) -> frames and dec(frames) -> pcm the vocoder for encode and decode (both bytes, as imbe_tool's)."""
+	VOCODER[:] = [enc, dec]
+
+
+def encode(x):
+	pcm = np.clip(np.round(x * 32767), -32768, 32767).astype("<i2").tobytes()
+	return bytes(VOCODER[0](pcm))
+
+
 def decode(frames):
-	out = subprocess.run([str(imbe_tool()), "dec"], input=frames, capture_output=True, check=True,
-			     creationflags=NO_WINDOW).stdout
-	return np.frombuffer(out, "<i2").astype(np.float64) / 32768
+	return np.frombuffer(bytes(VOCODER[1](bytes(frames))), "<i2").astype(np.float64) / 32768
 
 # ---- engines --------------------------------------------------------------------------------------------------------
 
 
 class Engine:
-	def __init__(self, args, lang):
+	"""The speech engine args.engine names. With speak, a Python function speak(text, voice) -> (samples, rate) or
+	None does the speaking instead (the web page's RHVoice or Piper), and args.engine only picks the text rules"""
+	def __init__(self, args, lang, speak=None):
 		self.args, self.lang, self.kokoro = args, lang, {}
-		self.sapi = None
+		self.sapi, self.speak = None, speak
 
 	def say(self, text, voice):
 		"""Speech as (samples, rate), or None."""
@@ -500,6 +519,9 @@ class Engine:
 			text = spell_letter_a(text, e)
 		if e != "kokoro":
 			text = strip_markup(text)
+		if self.speak:
+			r = self.speak(text, voice)
+			return None if r is None else (np.asarray(r[0], dtype=np.float64), int(r[1]))
 		if e == "kokoro":
 			return self._kokoro(text, voice)
 		if e == "sapi":

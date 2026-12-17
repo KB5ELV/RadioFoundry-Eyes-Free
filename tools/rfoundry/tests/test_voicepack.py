@@ -116,6 +116,52 @@ class EngineTest(unittest.TestCase):
             self.assertEqual((len(x), rate), (1600, 16000))
 
 
+class FunctionHooksTest(unittest.TestCase):
+    """The web page's seams: a Python function speaks (Engine's speak) and another vocoder encodes (use_vocoder),
+    and build_pack starts no program for either"""
+
+    def test_a_pack_from_functions(self):
+        import types
+        import numpy as np
+        said, pcm_in = [], []
+
+        def speak(text, voice):
+            said.append((text, voice))
+            t = np.arange(16000 // 4)  # 250 ms of tone at 16 kHz
+            return 0.5 * np.sin(2 * np.pi * 300 * t / 16000), 16000
+
+        def enc(pcm):
+            pcm_in.append(len(pcm))
+            return bytes(len(pcm) // 320 * voicepack.FRAME_BYTES)  # one frame per 20 ms of 8 kHz 16-bit speech
+
+        def dec(frames):
+            return bytes(len(frames) // voicepack.FRAME_BYTES * 320)
+
+        old = list(voicepack.VOCODER)
+        voicepack.use_vocoder(enc, dec)
+        try:
+            entries = [(["power high"], "Power high", None), (["a"], "A", None)]
+            args = types.SimpleNamespace(engine="rhvoice", tts=None, speed=1.0)
+            with tempfile.TemporaryDirectory() as d, \
+                    patch.object(voicepack.subprocess, "run", side_effect=AssertionError("started a program")):
+                out = os.path.join(d, "voice-en.rfvp")
+                size, nkeys, count, *_ = voicepack.build_pack(out, entries, voicepack.Engine(args, "en", speak),
+                                                              "alan", strict=True)
+                with open(out, "rb") as f:
+                    self.assertEqual(f.read(4), b"RFVP")
+        finally:
+            voicepack.use_vocoder(*old)
+        self.assertEqual((nkeys, count), (2, 2))
+        self.assertEqual(said, [("Power high", "alan"), ("eh", "alan")])  # the English letter A's rule still applies
+        self.assertTrue(all(n % 2 == 0 and n > 0 for n in pcm_in))
+        self.assertEqual(voicepack.VOCODER, old)
+
+    def test_no_speech_from_the_function(self):
+        import types
+        args = types.SimpleNamespace(engine="rhvoice", tts=None, speed=1.0)
+        self.assertIsNone(voicepack.Engine(args, "en", lambda text, voice: None).say("Power high", ""))
+
+
 class TrimTest(unittest.TestCase):
     """--lead and --tail: the quiet kept before and after an entry's speech"""
 
