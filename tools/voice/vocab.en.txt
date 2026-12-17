@@ -182,3 +182,52 @@ empty
 # Events (core/ui/ui_voice.c)
 battery low
 battery critical
+
+# Text the screen shows that its catalog doesn't hold: texts never translated (TRX), messages written in the code, and
+# the abbreviations and units of values. Without an entry the radio spells them
+In Zones | in zones
+OK in/out  Back | okay puts it in or takes it out, back
+Backlight tests | backlight tests
+OK next  Hold OK store | okay next, hold okay to store
+Press OK to choose first | press okay to choose first
+Already stored | already stored
+Not stored | not stored
+Stored: restart to apply | stored, restart to apply
+Stored | stored
+charge soon
+Bluetooth | bluetooth
+Motorola | motorola
+Anytone | any tone
+ETSI | etsi
+TMS | T M S
+AFSK | A F S K
+SSID | S S I D
+NAC | N A C
+RAN | R A N
+RX | receive
+TX | transmit
+RX DG-ID | receive D G I D
+TX DG-ID | transmit D G I D
+VOX | vox
+GPS | G P S
+AM | A M
+DN | D N
+VW | voice wide
+TG | talkgroup
+TS | timeslot
+TS1 | timeslot one
+TS2 | timeslot two
+CC | color code
+MHz | megahertz
+kHz | kilohertz
+Hz | hertz
+km | kilometers
+dBm | D B M
+ms | milliseconds
+ppm | P P M
+4800 bit/s | forty eight hundred bits per second
+9600 bit/s | ninety six hundred bits per second
+WIDE1-1 | wide one one
+WIDE1-1,WIDE2-1 | wide one one, wide two one
+WIDE2-1 | wide two one
+WIDE2-2 | wide two two

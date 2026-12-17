@@ -335,7 +335,7 @@ Lon	Długość geograficzna
 Alt	Wysokość
 No positions yet	Jeszcze brak pozycji
 No satellites yet	Jeszcze brak satelitów
-of	z
+of	ze
 in the fix	w pozycji
 No fix yet	Jeszcze brak pozycji
 No GPS, or it is off	Brak gie pe es lub jest wyłączony
@@ -548,7 +548,7 @@ Removed from	Usunięto z
 Added to	Dodano do
 OK add  0-9 find  Back	OK dodaje, zero do dziewięć szuka, wstecz
 Every channel is in it	Zawiera wszystkie kanały
-In	W
+In	We
 Rename	Zmień nazwę
 Copy as new zone	Kopiuj jako nową strefę
 Delete zone	Usuń strefę
@@ -1408,7 +1408,7 @@ Default power	Domyślna moc
 Monitor by default	Domyślnie monitoruj
 Send in YSF calls	Wysyłaj w wywołaniach igrek es ef
 This radio has one power level	To radio ma jeden poziom mocy
-No Bluetooth module found	Nie znaleziono modułu Bluetooth
+No Bluetooth module found	Nie znaleziono modułu blutuf
 Rooms: on a YSF channel	Pokoje: na kanale igrek es ef
 Type a room ID first	Najpierw wpisz aj di pokoju
 0-9 room  OK send  Back	Zero do dziewięć pokój, OK wysyła, wstecz
@@ -1436,3 +1436,50 @@ fusion	fjużyn
 Power level not calibrated	Poziom mocy nieskalibrowany
 Can't tune this frequency	Nie można dostroić tej częstotliwości
 Pick another power level	Wybierz inny poziom mocy
+# The radio's own words the screen's catalog doesn't hold (machine-drafted): a native speaker should check them
+In Zones	W strefach
+OK in/out  Back	OK dodaje lub usuwa, wstecz
+Backlight tests	Testy podświetlenia
+OK next  Hold OK store	OK następne, przytrzymaj OK zapisuje
+Press OK to choose first	Najpierw naciśnij OK, aby wybrać
+Already stored	Już zapisano
+Not stored	Nie zapisano
+Stored: restart to apply	Zapisano: uruchom ponownie, aby zastosować
+Stored	Zapisano
+charge soon	wkrótce naładuj
+Bluetooth	Blutuf
+Motorola	Motorola
+Anytone	Enitołn
+ETSI	Etsi
+TMS	Te em es
+AFSK	A ef es ka
+SSID	Es es aj di
+NAC	En a ce
+RAN	Er a en
+RX	Odbiór
+TX	Nadawanie
+RX DG-ID	De gie aj di odbioru
+TX DG-ID	De gie aj di nadawania
+VOX	Woks
+GPS	Gie pe es
+AM	A em
+DN	De en
+VW	Szeroki głos
+TG	grupa
+TS	szczelina
+TS1	szczelina jeden
+TS2	szczelina dwa
+CC	kolor kod
+MHz	megaherców
+kHz	kiloherców
+Hz	herców
+km	kilometrów
+dBm	de be em
+ms	milisekund
+ppm	pe pe em
+4800 bit/s	cztery tysiące osiemset bitów na sekundę
+9600 bit/s	dziewięć tysięcy sześćset bitów na sekundę
+WIDE1-1	łajd jeden jeden
+WIDE1-1,WIDE2-1	łajd jeden jeden, łajd dwa jeden
+WIDE2-1	łajd dwa jeden
+WIDE2-2	łajd dwa dwa

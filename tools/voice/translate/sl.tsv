@@ -1,0 +1,1482 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# DRAFT: Slovenian spoken for a screen in English, machine-drafted. A native speaker must check every line before a
+# pack built from it goes on a radio. Build: tools/voicepack.py build --lang sl --engine rhvoice --voice <voice>
+# --translate tools/voice/translate/sl.tsv (docs/dev/voice-languages.md)
+# Each line: the English text the radio shows (the pack's key), a tab, the Slovenian the voice says.
+Couldn't save satellite TLE	Satelitskih podatkov te el e ni mogoče shraniti
+PC Loader Connected	Programator pe ce je povezan
+Power-cycle to exit	Za izhod izklopite in vklopite radio
+CI build	Gradnja ce i
+Build service	Storitev za gradnjo
+Pull request	Pul rikvest
+Local build	Lokalna gradnja
+Fork	Fork
+Unknown	Neznano
+MCU:	Mikrokrmilnik
+Flash:	Bliskovni pomnilnik
+Display:	Zaslon
+DMR chip:	Čip de em er
+RF chip:	Radijski čip
+Hardware:	Strojna oprema
+not set	ni nastavljeno
+Off	Izklopljeno
+ago	nazaj
+North	Sever
+Northeast	Severovzhod
+East	Vzhod
+Southeast	Jugovzhod
+South	Jug
+Southwest	Jugozahod
+West	Zahod
+Northwest	Severozahod
+OK Menu  * Quick	Okej meni, zvezdica hitre nastavitve
+OK Menu  Hold OK Quick	Okej meni, držite okej za hitre nastavitve
+Not saved	Ni shranjeno
+All call	Klic vsem
+For now only: save it in qdmr	Samo začasno: shranite v ku de em er
+Talk target: not in this build	Cilj pogovora: ni v tej različici
+Default now:	Zdaj privzeto
+Talking to	Sogovornik
+No calls heard yet	Ni še slišanih klicev
+Message from	Sporočilo od
+Sent to	Poslano za
+Delivered to	Dostavljeno za
+No answer from	Ni odgovora od
+Not delivered: send again	Ni dostavljeno: pošljite znova
+Call alert from	Opozorilo na klic od
+PTT replies	Pe te te odgovori
+Private call from	Zasebni klic od
+answered (	odgovoril
+Off or out of range: try later	Izklopljeno ali zunaj dosega: poskusite pozneje
+Hotspot started by host	Hotspot je zagnal računalnik
+OK stops it	Okej ga ustavi
+APRS message from	Sporočilo a pe er es od
+Couldn't save: try again	Ni mogoče shraniti: poskusite znova
+answered the alert	odgovoril na opozorilo
+Couldn't switch off	Ni mogoče izklopiti
+Turn the knob off	Izklopite z gumbom
+⤓ Channel from	Kanal od
+⤓ Zone from	Cona od
+Not sent to	Ni poslano za
+Try again on a DMR channel	Poskusite znova na kanalu de em er
+Updated	Posodobljeno
+Imported	Uvoženo
+trunked: system not set up	trunking: sistem ni nastavljen
+channel, receive only	kanal, samo sprejem
+channels, receive only	kanali, samo sprejem
+Zone not imported	Cona ni uvožena
+Bands:	Pasovi
+Type at least the MHz digits	Vnesite vsaj števke megahercev
+Not in a band: type more digits	Zunaj pasu: vnesite več števk
+All digits typed: OK or # tunes	Vse števke so vnesene: okej ali lojtra nastavi frekvenco
+Digital monitor on	Digitalni monitor vklopljen
+Digital monitor off	Digitalni monitor izklopljen
+Keys locked: hold * to unlock	Tipke so zaklenjene: za odklepanje držite zvezdico
+Keys locked: hold Back to unlock	Tipke so zaklenjene: za odklepanje držite nazaj
+VFO settings save automatically	Nastavitve ve ef o se shranjujejo samodejno
+Stop hotspot to save	Za shranjevanje ustavite hotspot
+Nothing to save	Ničesar ni za shraniti
+Pick a saved channel	Izberite shranjen kanal
+Channel saving unavailable	Shranjevanje kanalov ni na voljo
+Saved to channel	Shranjeno v kanal
+Save busy: try again	Shranjevanje je zasedeno: poskusite znova
+Home zone:	Domača cona
+Zone:	Cona
+Only one zone	Samo ena cona
+Copied to VFO	Kopirano v ve ef o
+Already in VFO	Že v ve ef o
+VFO: no DMR in this build	Ve ef o: v tej različici ni de em er
+VFO: no FM in this build	Ve ef o: v tej različici ni ef em
+VFO: frequency outside its bands	Ve ef o: frekvenca je zunaj pasov
+VFO: not in this build	Ve ef o: ni v tej različici
+Back to channels	Nazaj na kanale
+Scan: not in this build	Skeniranje: ni v tej različici
+Scan stopped	Skeniranje ustavljeno
+Scanning the band	Skeniranje pasu
+Scanning this zone	Skeniranje te cone
+Not scanning	Skeniranje ni vklopljeno
+Skipped until the scan stops	Preskočeno do konca skeniranja
+Nothing to skip yet	Ničesar še ni za preskočiti
+Default:	Privzeto
+Speed dial	Hitro klicanje
+is empty: set it in qdmr	je prazno: nastavite v ku de em er
+Call stopped	Klic ustavljen
+Reply ended	Odgovor končan
+Back to the channel's UR	Nazaj na u er kanala
+Changes undone	Spremembe razveljavljene
+Can't transmit there	Tam ni mogoče oddajati
+Color code: not in this build	Barvna koda: ni v tej različici
+DG-ID: not in this build	De ge aj di: ni v tej različici
+FM only: this is a DMR channel	Samo ef em: to je kanal de em er
+FM only: this is a P25 channel	Samo ef em: to je kanal pe petindvajset
+FM only: this is NXDN	Samo ef em: to je en iks de en
+Not in this build	Ni v tej različici
+Privacy: not in this build	Zasebnost: ni v tej različici
+VFO: one mode in this build	Ve ef o: en način v tej različici
+VOX: not on this radio yet	Voks: na tem radiu še ni na voljo
+Bandwidth 25 kHz	Pasovna širina petindvajset kilohercev
+Bandwidth 12.5 kHz	Pasovna širina dvanajst vejica pet kiloherca
+Up/Dn tone  # TX/RX	Gor ali dol ton, lojtra oddaja ali sprejem
+AM only in the air band	A em samo v letalskem pasu
+FM only in the broadcast band	Ef em samo v radiodifuznem pasu
+for now	začasno
+VOX off	Voks izklopljen
+VOX on: speak to transmit	Voks vklopljen: za oddajo govorite
+Timeslot 1	Časovni slot ena
+Timeslot 2	Časovni slot dva
+Timeslot 1 for now	Časovni slot ena, začasno
+Timeslot 2 for now	Časovni slot dva, začasno
+Privacy on for now	Zasebnost začasno vklopljena
+Privacy off	Zasebnost izklopljena
+No privacy key: set one in Settings > Privacy	Ni ključa za zasebnost: nastavite ga v Nastavitve, nato Zasebnost
+Power	Moč
+All digits typed: OK sets TX	Vse števke so vnesene: okej nastavi oddajo
+Tone for RX and TX	Ton za sprejem in oddajo
+Tone for TX only	Ton samo za oddajo
+Tone for RX only	Ton samo za sprejem
+No actions here	Tukaj ni dejanj
+Emergency acknowledged	Klic v sili potrjen
+Hotspot stopped	Hotspot ustavljen
+Hotspot on: OK stops it	Hotspot vklopljen: okej ga ustavi
+No item with that number	Ni elementa s to številko
+Nothing to save here	Tukaj ni ničesar za shraniti
+Nothing to open	Ničesar ni za odpreti
+Find:	Išči
+No match: Back deletes a key	Ni zadetkov: nazaj izbriše znak
+Receive only. Sensitivity not rated	Samo sprejem. Občutljivost ni ocenjena
+Emergency: not in this build	Klic v sili: ni v tej različici
+Emergency needs a DMR channel and ID	Klic v sili potrebuje kanal de em er in aj di
+EMERGENCY sent: hold again to cancel	Klic v sili poslan: za preklic znova držite
+Emergency canceled	Klic v sili preklican
+Call back: DMR only	Povratni klic: samo de em er
+PTT is off while locked: hold * to unlock	Pe te te je med zaklepom izklopljen: za odklepanje držite zvezdico
+PTT is off while locked: hold Back to unlock	Pe te te je med zaklepom izklopljen: za odklepanje držite nazaj
+Keys unlocked	Tipke odklenjene
+Talk target: DMR channels only	Cilj pogovora: samo kanali de em er
+Talkgroup name first	Najprej ime pogovorne skupine
+Talkgroup number first	Najprej številka pogovorne skupine
+Volume: use the knob	Glasnost: uporabite gumb
+Voice prompts: not in this build	Glasovna obvestila: niso v tej različici
+Not used here	Tukaj se ne uporablja
+Switching off in 1 min	Izklop čez eno minuto
+Any key keeps it on	Katera koli tipka prepreči izklop
+Battery	Baterija
+: charge soon	kmalu napolnite
+Back on	Znova vklopljeno
+Poll: no short data	Poizvedba: ni kratkih podatkov
+That zone was deleted	Ta cona je bila izbrisana
+APRS TX	Oddaja a pe er es
+Moved to	Preklopljeno na kanal
+1 min	Ena minuta
+2 min	Dve minuti
+5 min	Pet minut
+10 min	Deset minut
+15 min	Petnajst minut
+30 min	Trideset minut
+PTT	Pe te te
+Auto	Samodejno
+None	Brez
+Both	Oboje
+Computer	Računalnik
+Fixed	Stalno
+N America	Severna Amerika
+Europe	Evropa
+Australia	Avstralija
+New Zealand	Nova Zelandija
+Japan	Japonska
+China	Kitajska
+Custom	Po meri
+Set your callsign (the radio name) in qdmr.	Nastavite svoj klicni znak, ime radia, v ku de em er.
+No APRS frequency: pick a region.	Ni frekvence a pe er es: izberite regijo.
+Pick a frequency in a ham band this radio sends on.	Izberite frekvenco v radioamaterskem pasu, na kateri ta radio oddaja.
+No APRS tones on this radio; DMR positions work.	Na tem radiu ni tonov a pe er es; položaji de em er delujejo.
+APRS: not in this build	A pe er es: ni v tej različici
+No callsign	Ni klicnega znaka
+on	vklopljeno
+(sending)	pošiljanje
+No position	Ni položaja
+Next in	Naslednje čez
+Sent	Poslano
+Send position now	Pošlji položaj zdaj
+Send mode	Način pošiljanja
+Frequency	Frekvenca
+Path	Pot
+Interval	Interval
+Position after PTT	Položaj po pe te te
+SmartBeaconing	Pametno javljanje položaja
+Send via	Pošlji prek
+KISS on USB	Kis prek u es be
+Stations heard	Slišane postaje
+Mute APRS audio	Utišaj zvok a pe er es
+NMEA on USB	En em e a prek u es be
+As channel	Kot kanal
+Sending position	Pošiljanje položaja
+Set your callsign first	Najprej nastavite klicni znak
+Can't send now	Zdaj ni mogoče poslati
+Beacons off	Javljanje položaja izklopljeno
+This radio can't receive APRS	Ta radio ne more sprejemati a pe er es
+0-9 pick  Back	Nič do devet izbere, nazaj
+Heard	Slišano
+# newest  Back	Lojtra najnovejše, nazaj
+Nothing heard yet	Nič še ni slišano
+Message	Sporočilo
+No longer in list	Ni več na seznamu
+Distance	Razdalja
+Direct	Neposredno
+Via digipeater	Prek digipetitorja
+Position age	Starost položaja
+Speed	Hitrost
+Course	Smer
+Symbol	Simbol
+Packets	Paketi
+OK choose  Back	Okej izbere, nazaj
+Send to	Pošlji za
+Call CQ	Kliči ce ku
+Call last caller	Pokliči zadnjega klicatelja
+Echo test	Preizkus odmeva
+Link reflector	Poveži reflektor
+Unlink	Prekini povezavo
+Gateway info	Podatki o prehodu
+My call	Moj klicni znak
+Suffix	Pripona
+Reflector and module: REF030C	Reflektor in modul: er e ef nič tri nič ce
+Link: press PTT once	Povezava: enkrat pritisnite pe te te
+Saved	Shranjeno
+D-STAR channels only	Samo kanali di star
+Calling CQ	Klicanje ce ku
+No caller heard yet	Ni še slišanega klicatelja
+Calling the last caller	Klicanje zadnjega klicatelja
+Echo: talk, then listen	Odmev: govorite, nato poslušajte
+Unlink: press PTT once	Prekinitev povezave: enkrat pritisnite pe te te
+Info: press PTT once	Podatki: enkrat pritisnite pe te te
+D-STAR: not in this build	Di star: ni v tej različici
+Not a D-STAR channel	To ni kanal di star
+Air Band AM	Letalski pas a em
+No tone	Brez tona
+Can't watch that channel: pick another	Tega kanala ni mogoče spremljati: izberite drugega
+B is the channel you are on: pick another	Be je kanal, na katerem ste: izberite drugega
+Dual watch on	Dvojno spremljanje vklopljeno
+Dual watch off: on B	Dvojno spremljanje izklopljeno: na be
+Dual watch off: on A	Dvojno spremljanje izklopljeno: na a
+Press Back again to stop dual watch	Za konec dvojnega spremljanja znova pritisnite nazaj
+Talking on B	Govor na be
+Talking on A	Govor na a
+Talk back on B	Odgovor na be
+Talk back on A	Odgovor na a
+That is A: pick another	To je a: izberite drugega
+That is B: pick another	To je be: izberite drugega
+Only one channel in this zone	V tej coni je samo en kanal
+No other channel here: A has it	Tukaj ni drugega kanala: uporablja ga a
+No other channel here: B has it	Tukaj ni drugega kanala: uporablja ga be
+Turn on dual watch first	Najprej vklopite dvojno spremljanje
+B zone:	Cona be
+A zone:	Cona a
+No other zone	Ni druge cone
+No other channel to watch	Ni drugega kanala za spremljanje
+DMR call	Klic de em er
+P25 call	Klic pe petindvajset
+NXDN call	Klic en iks de en
+AM signal	Signal a em
+FM signal	Signal ef em
+to you	za vas
+Dual watch off: on	Dvojno spremljanje izklopljeno: na
+Dual watch off: scanning	Dvojno spremljanje izklopljeno: skeniranje
+B: VFO	Be: ve ef o
+A: VFO	A: ve ef o
+Talk on B	Govori na be
+Talk on A	Govori na a
+Change A	Spremeni a
+Change B	Spremeni be
+Caller	Klicatelj
+Stop, stay on B	Ustavi, ostani na be
+Stop, stay on A	Ustavi, ostani na a
+Dual Watch	Dvojno spremljanje
+1-5 pick  Back	Ena do pet izbere, nazaj
+Watch on	Spremljaj na
+OK watch  0-9 find  Back	Okej spremlja, nič do devet išče, nazaj
+Zone for	Cona za
+OK pick  Back	Okej izbere, nazaj
+Contacts	Stiki
+Messages	Sporočila
+Recent	Nedavno
+Channels	Kanali
+Tools	Orodja
+Settings	Nastavitve
+Roaming	Gostovanje
+Ch	Kanal
+Channel	Kanal
+Contact	Stik
+Talk to TG	Govori s skupino
+Private call	Zasebni klic
+Tune VFO to	Nastavi ve ef o na
+Create contact	Ustvari stik
+Phone call	Telefonski klic
+Menu	Meni
+No actions for this result	Za ta rezultat ni dejanj
+PTT talk  OK open  # more	Pe te te govori, okej odpre, lojtra več
+Status	Stanje
+Sky	Nebo
+Signal	Signal
+Grid	Lokator
+good	dober
+fair	srednji
+poor	slab
+3D Fix	Tridimenzionalni položaj
+2D Fix	Dvodimenzionalni položaj
+Fix	Položaj
+Searching	Iskanje
+No signal	Ni signala
+used,	uporabljenih,
+seen	vidnih
+Sats	Sateliti
+Lat	Zemljepisna širina
+Lon	Zemljepisna dolžina
+Alt	Višina
+No positions yet	Ni še položajev
+No satellites yet	Ni še satelitov
+of	od
+in the fix	v položaju
+No fix yet	Ni še položaja
+No GPS, or it is off	Ni ge pe es ali pa je izklopljen
+Settings > Location	Nastavitve, nato Lokacija
+Up Down page  Back	Gor dol stran, nazaj
+Last caller	Zadnji klicatelj
+Zones	Cone
+new	novo
+Scanning	Skeniranje
+Channels: not in this build	Kanali: niso v tej različici
+1-7 open  Back	Ena do sedem odpre, nazaj
+Talk to	Govori za
+Radio check	Preverjanje radia
+Call alert	Opozorilo na klic
+Position	Položaj
+In contacts	Med stiki
+Save as contact	Shrani kot stik
+Speak status	Povej stanje
+Save to channel	Shrani v kanal
+Make channel default	Nastavi kot privzeto za kanal
+Poll short data	Zahtevaj kratke podatke
+Messages: not in this build	Sporočila: niso v tej različici
+Checking	Preverjanje
+Radio check: not in this build	Preverjanje radia: ni v tej različici
+Call alert to	Opozorilo na klic za
+Call alert: not in this build	Opozorilo na klic: ni v tej različici
+Position requests: not in this build	Zahteve za položaj: niso v tej različici
+Already in your contacts	Že med vašimi stiki
+Add contacts in qdmr	Dodajte stike v ku de em er
+Polling	Poizvedovanje
+1-9 pick  PTT talk  Back	Ena do devet izbere, pe te te govori, nazaj
+OK	Okej
+On my way	Na poti sem
+Call me	Pokliči me
+Can't talk now	Zdaj ne morem govoriti
+To callsign	Za klicni znak
+Enter	Vnesi
+Write...	Napiši
+Request acknowledgment	Zahtevaj potrditev
+Include position	Vključi položaj
+Couldn't send: try again	Ni mogoče poslati: poskusite znova
+Sending to	Pošiljanje za
+Callsign	Klicni znak
+To	Za
+OK send  Back	Okej pošlje, nazaj
+(no name)	brez imena
+New contact	Nov stik
+0-9 find  OK talk  # more	Nič do devet išče, okej govori, lojtra več
+No contact matches	Ni ustreznega stika
+No contacts: add them in qdmr	Ni stikov: dodajte jih v ku de em er
+Back	Nazaj
+Contacts: not in this build	Stiki: niso v tej različici
+New APRS message	Novo sporočilo a pe er es
+OK open  # reply  Back	Okej odpre, lojtra odgovori, nazaj
+No messages yet	Ni še sporočil
+Full message	Celotno sporočilo
+Reply "OK"	Odgovori okej
+Reply "On my way"	Odgovori na poti sem
+Call	Pokliči
+Delete	Izbriši
+Message deleted	Sporočilo izbrisano
+Couldn't delete: try again	Ni mogoče izbrisati: poskusite znova
+From	Od
+OK choose  # more  Back	Okej izbere, lojtra več, nazaj
+Private	Zasebno
+PTT talk  # more  Back	Pe te te govori, lojtra več, nazaj
+Create New Zone	Ustvari novo cono
+Here,	Tukaj,
+Here	Tukaj
+VFO: type a frequency	Ve ef o: vnesite frekvenco
+The VFO has no channel list	Ve ef o nima seznama kanalov
+OK go  # channels  0-9 find	Okej pojdi, lojtra kanali, nič do devet išče
+No zones	Ni con
+System not set up	Sistem ni nastavljen
+Couldn't save now: try again	Zdaj ni mogoče shraniti: poskusite znova
+Add channel	Dodaj kanal
+Zone options	Možnosti cone
+⤒ Share zone to...	Deli cono
+⤒ Share channel to...	Deli kanal
+Zone sharing: not in this build	Deljenje con: ni v tej različici
+Saving the zone: try again	Shranjevanje cone: poskusite znova
+Private ID	Zasebni aj di
+Go to a DMR channel to send	Za pošiljanje preklopite na kanal de em er
+Can't send now: try again	Zdaj ni mogoče poslati: poskusite znova
+via	prek
+Sending	Pošiljanje
+Share To	Deli za
+0-9 find or ID  OK send  Back	Nič do devet išče ali aj di, okej pošlje, nazaj
+No contacts: type an ID	Ni stikov: vnesite aj di
+Import	Uvozi
+Preview	Predogled
+Reject	Zavrni
+Busy saving: try again	Shranjevanje poteka: poskusite znova
+Importing...	Uvažanje
+No channel in this radio's bands	Ni kanala v pasovih tega radia
+Offer rejected	Ponudba zavrnjena
+, from	, od
+not in band	zunaj pasu
+trunked channel unavailable: system not set up	trunking kanal ni na voljo: sistem ni nastavljen
+trunked channels unavailable: system not set up	trunking kanali niso na voljo: sistem ni nastavljen
+Channel Share Received ⤓	Prejet deljeni kanal
+Zone Share Received ⤓	Prejeta deljena cona
+No share waiting	Nobeno deljenje ne čaka
+Not in band	Zunaj pasu
+OK or Back returns	Okej ali nazaj se vrne
+No zone offer waiting	Nobena ponudba cone ne čaka
+Add to Zone	Dodaj v cono
+OK add  Back	Okej doda, nazaj
+OK go  # edit  0-9 find	Okej pojdi, lojtra uredi, nič do devet išče
+OK go  # share  0-9 find	Okej pojdi, lojtra deli, nič do devet išče
+OK go  0-9 find  Back	Okej pojdi, nič do devet išče, nazaj
+Empty zone	Prazna cona
+That's the most it can hold	Več jih ne more vsebovati
+Name	Ime
+Satellite	Satelit
+1 ABC	Ena, a be ce
+2 ABC	Dva, a be ce
+Back delete  # ABC/123/abc  OK keep	Nazaj izbriše, lojtra velike črke, številke ali male črke, okej obdrži
+Back delete  # ABC/123/abc  OK send	Nazaj izbriše, lojtra velike črke, številke ali male črke, okej pošlje
+New from current	Nov iz trenutnega
+Not in any zone: add it to one to use it	Ni v nobeni coni: za uporabo ga dodajte v cono
+No free channel	Ni prostega kanala
+OK details  # go  0-9 find	Okej podrobnosti, lojtra pojdi, nič do devet išče
+No channels	Ni kanalov
+New Channel	Nov kanal
+Radio's	Od radia
+Number	Številka
+Mode	Način
+Rate	Hitrost
+RX only	Samo sprejem
+Bandwidth	Pasovna širina
+RX CTCSS/DCS	Sprejem ce te ce es es ali de ce es
+TX CTCSS/DCS	Oddaja ce te ce es es ali de ce es
+Tone burst	Tonski impulz
+AES key	Ključ a e es
+Color code	Barvna koda
+Timeslot	Časovni slot
+TX contact	Stik za oddajo
+RX group list	Seznam skupin za sprejem
+Own ID	Lastni aj di
+Direct mode	Neposredni način
+Talk permit beeps	Piski dovoljenja za govor
+Talker alias TS1	Vzdevek govorca, slot ena
+Talker alias TS2	Vzdevek govorca, slot dva
+TX time-out	Časovna omejitev oddaje
+Scan	Skeniranje
+Battery saver	Varčevanje z baterijo
+Tune to this ch	Preklopi na ta kanal
+Save	Shrani
+Save as new channel	Shrani kot nov kanal
+Talkaround	Neposredna zveza
+Yes	Da
+No	Ne
+Skipped	Preskočen
+Scanned	Skeniran
+Give it a name first	Najprej vnesite ime
+RX is outside the radio's bands	Sprejem je zunaj pasov radia
+TX can't transmit there: set RX only	Tam ni mogoče oddajati: nastavite samo sprejem
+Receive only band: set FM	Pas samo za sprejem: nastavite ef em
+Pick a TX contact first	Najprej izberite stik za oddajo
+NXDN IDs go up to 65519	Številke aj di za en iks de en segajo do petinšestdeset tisoč petsto devetnajst
+No changes to save	Ni sprememb za shranjevanje
+Saved as channel	Shranjeno kot kanal
+Saved channel	Kanal shranjen
+IDs go up to 16776415	Številke aj di segajo do šestnajst milijonov sedemsto šestinsedemdeset tisoč štiristo petnajst
+DCS codes use digits 0-7	Kode de ce es uporabljajo števke od nič do sedem
+F7F is for repeaters	Ef sedem ef je za repetitorje
+Not changed: 0 to 495, steps of 15	Ni spremenjeno: od nič do štiristo petindevetdeset, v korakih po petnajst
+Not a DCS code	To ni koda de ce es
+CTCSS goes 60.0 to 260.0	Ce te ce es es sega od šestdeset do dvesto šestdeset
+Save first: hold OK	Najprej shranite: držite okej
+Air band: receive only	Letalski pas: samo sprejem
+Broadcast: receive only	Radiodifuzija: samo sprejem
+Tones: not in this build	Toni: niso v tej različici
+Save as new channel to use another number	Za uporabo druge številke shranite kot nov kanal
+Zones: change them with qdmr for now	Cone: zaenkrat jih spreminjajte v ku de em er
+Empty channel	Prazen kanal
+OK change  hold OK save  Back	Okej spremeni, držite okej za shranjevanje, nazaj
+OK tunes to it  Back	Okej preklopi nanj, nazaj
+No, keep editing	Ne, nadaljuj urejanje
+Yes, save	Da, shrani
+Yes, discard	Da, zavrzi
+settings will be removed	nastavitve bodo odstranjene
+Discard this new contact?	Želite zavreči ta novi stik?
+Discard the changes to this channel?	Želite zavreči spremembe tega kanala?
+Unsaved Changes	Neshranjene spremembe
+Save as DMR?	Želite shraniti kot de em er?
+Save as FM?	Želite shraniti kot ef em?
+OK choose  Back keep editing	Okej izbere, nazaj nadaljuje urejanje
+Type	Vrsta
+Talkgroup	Pogovorna skupina
+Channel's	Od kanala
+Type its ID first	Najprej vnesite aj di
+Private IDs go up to 16776415	Zasebne številke aj di segajo do šestnajst milijonov sedemsto šestinsedemdeset tisoč štiristo petnajst
+Talkgroups go up to 16777214	Pogovorne skupine segajo do šestnajst milijonov sedemsto sedeminsedemdeset tisoč dvesto štirinajst
+Already a contact:	Že med stiki:
+No room for more contacts	Ni prostora za več stikov
+Saved contact	Stik shranjen
+IDs go up to 16777214	Številke aj di segajo do šestnajst milijonov sedemsto sedeminsedemdeset tisoč dvesto štirinajst
+Move up	Premakni gor
+Move down	Premakni dol
+Copy here	Kopiraj sem
+Edit channel	Uredi kanal
+Remove from zone	Odstrani iz cone
+Already first	Že prvi
+Already last	Že zadnji
+Zone full	Cona je polna
+Removed from	Odstranjeno iz
+1-6 pick  Back	Ena do šest izbere, nazaj
+Added to	Dodano v cono
+OK add  0-9 find  Back	Okej doda, nič do devet išče, nazaj
+Every channel is in it	Vsebuje vse kanale
+In	Notri
+Rename	Preimenuj
+Copy as new zone	Kopiraj kot novo cono
+Delete zone	Izbriši cono
+Renamed	Preimenovano
+Added	Dodano
+No room for another zone	Ni prostora za še eno cono
+Copied as	Kopirano kot
+Empty zone: nothing to send	Prazna cona: ničesar ni za poslati
+It holds every channel: it stays	Vsebuje vse kanale: ostane
+1-4 pick  Back	Ena do štiri izbere, nazaj
+1-3 pick  Back	Ena do tri izbere, nazaj
+No, keep it	Ne, obdrži
+Yes, delete	Da, izbriši
+Deleted	Izbrisano
+? Channels stay.	? Kanali ostanejo.
+OK choose  Back cancel	Okej izbere, nazaj prekliče
+OK pick  0-9 find  Back	Okej izbere, nič do devet išče, nazaj
+None stored	Nič ni shranjeno
+Hotspot	Hotspot
+About	O radiu
+Codeplug	Kodplag
+USB Network	Omrežje u es be
+Single-Freq Repeater	Enofrekvenčni repetitor
+User	Uporabnik
+User (ERDM)	Uporabnik, e er de em
+Repeater	Repetitor
+Repeater (ERDM style)	Repetitor, slog e er de em
+No GPS, or it is off (Settings > Location)	Ni ge pe es ali pa je izklopljen, Nastavitve, nato Lokacija
+No fix yet. Go outside, away from buildings.	Ni še položaja. Pojdite na prosto, stran od stavb.
+Fix,	Položaj,
+satellites	satelitov
+Altitude	Nadmorska višina
+Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself.	Na računalniku, povezanem prek u es be, zaženite Em Em De Ve Em Host ali Paj Star: način hotspot se zažene sam.
+Hotspot: not in this build	Hotspot: ni v tej različici
+None: built-in channels	Brez: vgrajeni kanali
+Built-in channels	Vgrajeni kanali
+Written by the CPS	Zapisal ce pe es
+Other firmware's codeplug: ignored	Kodplag druge vdelane programske opreme: prezrt
+Channels: up to	Kanali: do
+USB is a network adapter: IP over DMR. qdmr and the hotspot are off until you switch back.	U es be je omrežni vmesnik: aj pi prek de em er. Ku de em er in hotspot sta izklopljena, dokler ne preklopite nazaj.
+USB is a serial port: qdmr, hotspot. As a network adapter it carries IP over DMR.	U es be je serijska vrata: ku de em er, hotspot. Kot omrežni vmesnik prenaša aj pi prek de em er.
+USB network: not in this build	Omrežje u es be: ni v tej različici
+The VFO has no SFR role. Pick one below.	Ve ef o nima vloge enofrekvenčnega repetitorja. Izberite jo spodaj.
+Off here: the role needs DMR and one frequency (no split).	Tukaj izklopljeno: vloga potrebuje de em er in eno frekvenco, brez odmika.
+This channel has no SFR role. Set Repeater or User in the Codeplug Editor, on a channel with one frequency.	Ta kanal nima vloge enofrekvenčnega repetitorja. V urejevalniku kodplaga nastavite repetitor ali uporabnik, na kanalu z eno frekvenco.
+In TS	Vhodni slot
+, out TS	, izhodni slot
+Off: transmit not allowed now	Izklopljeno: oddaja zdaj ni dovoljena
+Sending its CW ID	Pošiljanje oznake ce ve
+Repeating a call	Ponavljanje klica
+Hang time	Čas zadržanja
+Listening	Poslušanje
+User of an ERDM repeater	Uporabnik repetitorja e er de em
+User of a repeater	Uporabnik repetitorja
+Talk on TS	Govori na slotu
+, hear TS	, poslušaj na slotu
+and TS	in slot
+Single-freq repeater: not in this build	Enofrekvenčni repetitor: ni v tej različici
+Role	Vloga
+Inbound slot	Vhodni slot
+Switch USB to serial	Preklopi u es be na serijska vrata
+Switch USB to network	Preklopi u es be na omrežje
+Stop hotspot	Ustavi hotspot
+Pick a role first	Najprej izberite vlogo
+No USB network on this radio	Na tem radiu ni omrežja u es be
+USB is a network adapter now	U es be je zdaj omrežni vmesnik
+USB is a serial port again	U es be je spet serijska vrata
+DMR ID	Aj di de em er
+Radio name	Ime radia
+Boot 1	Zagon ena
+Boot 2	Zagon dva
+Fusion callsign	Klicni znak fjužen
+Saved in the codeplug	Shranjeno v kodplag
+Radio:	Radio:
+IDs start at 1	Številke aj di se začnejo z ena
+DMR ID saved	Aj di de em er shranjen
+Typing: not in this build	Tipkanje: ni v tej različici
+My Radio	Moj radio
+0-9 type  OK edit/save  Back	Nič do devet piše, okej uredi ali shrani, nazaj
+OK edit  Back	Okej uredi, nazaj
+ARS server	Strežnik a er es
+IP gateway	Prehod aj pi
+Registering	Registracija poteka
+Registered	Registrirano
+Refused	Zavrnjeno
+No answer	Ni odgovora
+ARS:	A er es:
+Data Services	Podatkovne storitve
+Freq Trim	Fina nastavitev frekvence
+At	Pri
++ to increase frequency	Plus poveča frekvenco
++ to increase freq	Plus poveča frekvenco
+0-9 type  # +/-  OK set	Nič do devet piše, lojtra plus ali minus, okej nastavi
+Up Down  # +/-  OK done	Gor dol, lojtra plus ali minus, okej končano
+Up to 10.0 ppm	Do deset pe pe em
+Source:	Izvor:
+Image:	Slika:
+Firmware:	Vdelana programska oprema:
+Release:	Izdaja:
+Build:	Gradnja:
+Date:	Datum:
+License:	Licenca:
+Maintainers:	Vzdrževalci:
+Maintainer:	Vzdrževalec:
+Contributors:	Sodelavci:
+Spleen font: BSD-2-Clause	Pisava Splin: be es de, dve klavzuli
+JetBrains Mono font: OFL-1.1	Pisava Džet Brejns Mono: o ef el ena pika ena
+Noto Sans CJK SC font: OFL-1.1	Pisava Noto Sans ce je ka es ce: o ef el ena pika ena
+AMBE+2 codec: DVSI (stock)	Kodek ambe plus dva: de ve es i, izvirni
+Synced	Sinhronizirano
+Per site	Po lokaciji
+Roaming works on channels, not the VFO.	Gostovanje deluje na kanalih, ne na ve ef o.
+Off in this zone. On, the radio moves between the zone's repeaters.	V tej coni izklopljeno. Ko je vklopljeno, radio prehaja med repetitorji cone.
+This channel is not a repeater site.	Ta kanal ni lokacija repetitorja.
+Needs two sites in the zone with the same talkgroup.	V coni sta potrebni dve lokaciji z isto pogovorno skupino.
+Searching sites...	Iskanje lokacij
+Site	Lokacija
+dBm, weak	de be em, šibko
+Locked to this site	Zaklenjeno na to lokacijo
+Beacons: surveying	Radijski svetilniki: pregledovanje
+Beacons: learning	Radijski svetilniki: učenje
+Roaming: not in this build	Gostovanje: ni v tej različici
+Roam in this zone	Gostovanje v tej coni
+Roam now	Gostuj zdaj
+Lock to this site	Zakleni na to lokacijo
+Site survey	Pregled lokacij
+Beacon interval	Interval svetilnika
+Beacon length	Dolžina svetilnika
+Wake probe	Poskus bujenja
+Must match the repeaters	Mora se ujemati z repetitorji
+Wake probe on: transmits on silent sites	Poskus bujenja vklopljen: oddaja na tihih lokacijah
+Wake probe off: listening only	Poskus bujenja izklopljen: samo poslušanje
+Roaming works on channels	Gostovanje deluje na kanalih
+Roaming on for	Gostovanje vklopljeno za
+Roaming off	Gostovanje izklopljeno
+Turn roaming on first	Najprej vklopite gostovanje
+Can't roam on this channel	Na tem kanalu gostovanje ni mogoče
+Already searching	Iskanje že poteka
+Locked to	Zaklenjeno na
+Roaming again	Gostovanje znova vklopljeno
+1-7 pick  Back	Ena do sedem izbere, nazaj
+Ask	Vprašaj
+No crash recorded.	Ni zabeležene zrušitve.
+Restarted after a crash. Send the report to	Ponovni zagon po zrušitvi. Pošljite poročilo za
+Report sent	Poročilo poslano
+crashes in a row	zrušitev zapored
+Ran for	Delovalo je
+, build	, gradnja
+Send report	Pošlji poročilo
+After a crash	Po zrušitvi
+Clear	Počisti
+Not now	Ne zdaj
+Pick Send to first	Najprej izberite prejemnika
+Sending crash report	Pošiljanje poročila o zrušitvi
+Pick Send to as well	Izberite tudi prejemnika
+Crash record cleared	Zapis o zrušitvi počiščen
+Crash Log	Dnevnik zrušitev
+Crash reports to	Poročila o zrušitvah za
+this contact	ta stik
+0-9 find  OK pick  Back	Nič do devet išče, okej izbere, nazaj
+Crash report sent	Poročilo o zrušitvi poslano
+Crash report not sent	Poročilo o zrušitvi ni poslano
+open  Back	odpre, nazaj
+Diagnostics	Diagnostika
+Zones/Chs Received	Prejete cone ali kanali
+YSF Rooms	Sobe ipsilon es ef
+Network	Omrežje
+Serial	Serijska vrata
+YSF Rooms: on a Fusion channel	Sobe ipsilon es ef: na kanalu fjužen
+10s/dim	Deset sekund, nato zatemni
+30s/dim	Trideset sekund, nato zatemni
+1m/dim	Ena minuta, nato zatemni
+2m/dim	Dve minuti, nato zatemni
+Never	Nikoli
+Dark	Temna
+Light	Svetla
+High contrast	Visok kontrast
+Night (red)	Nočna, rdeča
+Red	Rdeča
+Orange	Oranžna
+Yellow	Rumena
+Teal	Turkizna
+Light blue	Svetlo modra
+Purple	Vijolična
+Pink	Roza
+3 min	Tri minute
+Degrees	Stopinje
+Deg min sec	Stopinje, minute, sekunde
+Nothing	Nič
+Monitor	Monitor
+Talk target	Cilj pogovora
+Power level	Raven moči
+Next zone	Naslednja cona
+Prev zone	Prejšnja cona
+Scan skip	Preskoči pri skeniranju
+Monitor toggle	Vklop ali izklop monitorja
+Key lock	Zaklepanje tipk
+Copy to VFO	Kopiraj v ve ef o
+VFO/Channel	Ve ef o ali kanal
+Call back	Povratni klic
+TG name / number	Ime ali številka skupine
+Emergency	Klic v sili
+Automatic	Samodejno
+ETSI short	Etsi kratko
+By DMR ID	Po aj di de em er
+First copy	Prva kopija
+Dual-path RX	Dvopotni sprejem
+Speaker	Zvočnik
+On air	V etru
+Speaker + air	Zvočnik in eter
+Menus	Meniji
+Verbose	Podrobno
+Volume	Glasnost
+Key tones	Toni tipk
+Tone volume	Glasnost tonov
+Talk permit tone	Ton dovoljenja za govor
+Call end tone	Ton konca klica
+TOT warning tone	Opozorilni ton časovne omejitve
+Battery tone	Ton baterije
+TX denied tone	Ton zavrnjene oddaje
+Scan stop tone	Ton ustavitve skeniranja
+Emergency tone	Ton klica v sili
+Voice prompts	Glasovna obvestila
+Phonetic spelling	Fonetično črkovanje
+Message tone	Ton sporočila
+Vibrate	Vibriranje
+DMR start tone	Začetni ton de em er
+DMR end tone	Končni ton de em er
+DMR idle tone	Ton mirovanja de em er
+FM start tone	Začetni ton ef em
+FM end tone	Končni ton ef em
+FM idle tone	Ton mirovanja ef em
+Start steps	Začetni koraki
+End steps	Končni koraki
+Idle steps	Koraki mirovanja
+Brightness	Svetlost
+Backlight Dim/Off	Zatemnitev ali izklop osvetlitve
+Theme	Tema
+Highlight color	Barva poudarka
+Filled status bar	Zapolnjena vrstica stanja
+Large text	Veliko besedilo
+Hint row	Vrstica z namigi
+Language	Jezik
+Reply window	Okno za odgovor
+TX timeout	Časovna omejitev oddaje
+Default squelch	Privzeta zapora šuma
+VFO step	Korak ve ef o
+FM broadcast step	Korak radiodifuzije ef em
+Mic gain	Ojačanje mikrofona
+Mic AGC	Samodejno ojačanje mikrofona
+Mic noise reduction	Zmanjševanje šuma mikrofona
+Monitor new channel	Spremljaj nov kanal
+Show talker alias	Pokaži vzdevek govorca
+Dual watch talk back	Odgovor pri dvojnem spremljanju
+Dual watch delay	Zakasnitev dvojnega spremljanja
+SFR receive	Sprejem enofrekvenčnega repetitorja
+SFR CW ID	Oznaka ce ve enofrekvenčnega repetitorja
+Digital monitor now	Digitalni monitor zdaj
+Key type	Vrsta ključa
+Key	Ključ
+Auto lock	Samodejno zaklepanje
+PTT when locked	Pe te te med zaklepom
+Knob when locked	Gumb med zaklepom
+Position format	Oblika zapisa položaja
+Send position	Pošlji položaj
+Answer GPS requests	Odgovarjaj na zahteve ge pe es
+Position source	Vir položaja
+Fixed position	Stalni položaj
+Send in DMR calls	Pošiljaj v klicih de em er
+Save GPS position	Shrani položaj ge pe es
+Hotspot allowed	Hotspot dovoljen
+Answer radio checks	Odgovarjaj na preverjanja radia
+Answer call alerts	Odgovarjaj na opozorila na klic
+TFTP codeplug write	Zapis kodplaga prek te ef te pe
+Message format	Oblika sporočil
+Accept zone shares	Sprejmi deljene cone
+USB network at start	Omrežje u es be ob zagonu
+PC answers data	Računalnik odgovarja na podatke
+USB address	Naslov u es be
+Auto power off	Samodejni izklop
+Low battery warning	Opozorilo o prazni bateriji
+hold	držite
+Long press time	Čas dolgega pritiska
+Key repeat	Ponavljanje tipke
+Up/Down on Home	Gor ali dol na začetnem zaslonu
+DMR ID and name	Aj di de em er in ime
+Fusion radio ID	Aj di radia fjužen
+Factory reset	Ponastavitev na tovarniške nastavitve
+RX past bands	Sprejem zunaj pasov
+Sound	Zvok
+Talk & listen	Govor in poslušanje
+Privacy	Zasebnost
+Location	Lokacija
+Connections	Povezave
+Power saving	Varčevanje z energijo
+Keys	Tipke
+Signaling tones	Signalni toni
+Advanced	Napredno
+0-9 open  Back	Nič do devet odpre, nazaj
+Step	Korak
+Standard sound	Standardni zvok
+Length:	Dolžina:
+Start Tone	Začetni ton
+End Tone	Končni ton
+Idle Tone	Ton mirovanja
+Not changed:	Ni spremenjeno:
+, steps of	, v korakih po
+0-9 type  OK next  Back	Nič do devet piše, okej naprej, nazaj
+Standard	Standardno
+steps	koraki
+Digital monitor: not in this build	Digitalni monitor: ni v tej različici
+Talk permit tone: not in this build	Ton dovoljenja za govor: ni v tej različici
+DMR: not in this build	De em er: ni v tej različici
+This radio has no vibration motor	Ta radio nima motorja za vibriranje
+Colors are for color screens	Barve so za barvne zaslone
+Night theme: red only	Nočna tema: samo rdeča
+Mic gain: not in this build	Ojačanje mikrofona: ni v tej različici
+Mic AGC sets the level	Raven nastavlja samodejno ojačanje
+Noise reduction: not in this build	Zmanjševanje šuma: ni v tej različici
+Not on this radio	Na tem radiu ni na voljo
+Mic AGC: not in this build	Samodejno ojačanje mikrofona: ni v tej različici
+Talker alias: not in this build	Vzdevek govorca: ni v tej različici
+Pick a key type first	Najprej izberite vrsto ključa
+No GPS on this radio	Na tem radiu ni ge pe es
+DMR position: not in this build	Položaj de em er: ni v tej različici
+Diagnostics: not in this build	Diagnostika: ni v tej različici
+Monitor key holds it, * 5 latches it	Tipka monitor ga drži, zvezdica pet ga zaklene
+GPS position saved	Položaj ge pe es shranjen
+No current GPS fix	Ni trenutnega položaja ge pe es
+Settings are saved as you change them	Nastavitve se shranjujejo med spreminjanjem
+OK change  Back	Okej spremeni, nazaj
+No, keep settings	Ne, obdrži nastavitve
+Yes, reset	Da, ponastavi
+Factory settings restored	Tovarniške nastavitve obnovljene
+Reset: not in this build	Ponastavitev: ni v tej različici
+Reset all settings to factory defaults? Channels stay. This can't be undone.	Želite vse nastavitve ponastaviti na tovarniške? Kanali ostanejo. Tega ni mogoče razveljaviti.
+Set them with qdmr	Nastavite jih v ku de em er
+Current	Trenutno
+Reply	Odgovori
+Listen	Poslušaj
+Type a number...	Vnesite številko
+Select contact...	Izberite stik
+PTT once  OK use  Hold OK set	Pe te te enkrat, okej uporabi, držite okej za nastavitev
+Skip channel for now	Začasno preskoči kanal
+Stay here	Ostani tukaj
+Always skip	Vedno preskoči
+Scan stopped here	Skeniranje se je ustavilo tukaj
+Edit scan lists in qdmr	Sezname skeniranja uredite v ku de em er
+In use	V uporabi
+Cancel	Prekliči
+Start new	Začni novega
+Use anyway	Vseeno uporabi
+New codeplug started	Nov kodplag začet
+Old codeplug kept: edit again	Stari kodplag ohranjen: uredite znova
+Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Kodplag druge vdelane programske opreme? Začni novega izbriše stike, klicni znak in aj di de em er. Najprej naredite varnostno kopijo.
+Old codeplug	Stari kodplag
+Latitude	Zemljepisna širina
+Longitude	Zemljepisna dolžina
+Up to 90 N/S, 180 E/W	Do devetdeset sever ali jug, sto osemdeset vzhod ali zahod
+Rooms: waiting for the node	Sobe: čakanje na vozlišče
+Rooms: on a Fusion channel	Sobe: na kanalu fjužen
+Saved room	Shranjena soba
+Save room	Shrani sobo
+Room saved	Soba shranjena
+Rooms: no saved room	Sobe: ni shranjene sobe
+Rooms: join a room first	Sobe: najprej se pridružite sobi
+Rooms: could not save	Sobe: ni mogoče shraniti
+Refresh	Osveži
+Node ID	Aj di vozlišča
+Node	Vozlišče
+Node name	Ime vozlišča
+Room ID	Aj di sobe
+Room	Soba
+Connect	Poveži
+Disconnect	Prekini povezavo
+Room list	Seznam sob
+Search	Iskanje
+Waiting...	Čakanje
+No room	Ni sobe
+Type an ID	Vnesite aj di
+rooms	sob
+Type text	Vnesite besedilo
+Talk to: pick a Fusion channel	Cilj pogovora: izberite kanal fjužen
+Destination set	Cilj nastavljen
+Type the room's ID first	Najprej vnesite aj di sobe
+No rooms: ask the node for its list	Ni sob: od vozlišča zahtevajte seznam
+TLE is 14+ days old; refresh from site	Podatki te el e so starejši od štirinajst dni; osvežite jih s spletne strani
+TLE update failed	Posodobitev te el e ni uspela
+TLE update queued	Posodobitev te el e čaka v vrsti
+Satellite unavailable	Satelit ni na voljo
+↑ in	vzide čez
+↓ in	zaide čez
+Other satellite	Drug satelit
+Visible	Viden
+Below horizon	Pod obzorjem
+Waiting for position/time	Čakanje na položaj ali čas
+Now	Zdaj
+Predicting passes	Izračunavanje preletov
+No TLEs: load from site	Ni podatkov te el e: naložite jih s spletne strani
+TLE age	Starost podatkov te el e
+GPS/time unavailable	Ge pe es ali čas ni na voljo
+No passes in next 24h	V naslednjih štiriindvajsetih urah ni preletov
+Next passes	Naslednji preleti
+Up Down pick  Back	Gor dol izbere, nazaj
+Catalog	Katalog
+Tracking	Sledenje
+Next pass	Naslednji prelet
+Visible now	Zdaj viden
+Calculating	Računanje
+Beyond forecast	Zunaj napovedi
+Up Down satellite  OK track  Hold OK arm  # TLE  Back	Gor dol satelit, okej sledi, držite okej za aktiviranje, lojtra te el e, nazaj
+Up Down satellite  OK track  # TLE  Back	Gor dol satelit, okej sledi, lojtra te el e, nazaj
+SO-50 arm requested	Zahtevano aktiviranje es o petdeset
+Tracking not stopped	Sledenje ni ustavljeno
+Tracking stopped	Sledenje ustavljeno
+IDLE	Mirovanje
+NO TX	Brez oddaje
+DUAL	Dvojno
+ROAM	Gostovanje
+MON	Monitor
+Link	Povezava
+next over	naslednja oddaja
+D-STAR: radio can't	Di star: radio ne more
+No callsign set	Klicni znak ni nastavljen
+No RAM for voice	Ni pomnilnika za glas
+No audio stream	Ni zvočnega toka
+Receiver refused	Sprejemnik je zavrnil
+TX not calibrated	Oddaja ni umerjena
+VW: not played	Široki glas: ni predvajano
+Data: not played	Podatki: niso predvajani
+Other DG-ID: not played	Drug de ge aj di: ni predvajano
+No codec: voice off	Ni kodeka: glas izklopljen
+ID	Aj di
+Caller unknown	Neznan klicatelj
+Fusion	Fjužen
+Fusion: not on this radio	Fjužen: na tem radiu ni na voljo
+Fusion TX not calibrated	Oddaja fjužen ni umerjena
+Finding system	Iskanje sistema
+Blocked system	Blokiran sistem
+Wait	Počakajte
+Queued	V čakalni vrsti
+Denied	Zavrnjeno
+Reg. denied	Registracija zavrnjena
+Control channel	Nadzorni kanal
+Following	Sledenje
+No TX frequency	Ni oddajne frekvence
+Any DG-ID	Kateri koli de ge aj di
+Broadcast FM	Radiodifuzija ef em
+Restart to apply	Za uveljavitev znova zaženite
+Set:	Nastavljeno:
+Turn the radio off and on	Izklopite in vklopite radio
+Settings>Advanced>Hardware	Nastavitve, nato Napredno, nato Strojna oprema
+This channel is RX only	Ta kanal je samo za sprejem
+TX time-out reached	Časovna omejitev oddaje dosežena
+System stopped TX	Sistem je ustavil oddajo
+No TX frequency set	Oddajna frekvenca ni nastavljena
+AES key or TX disabled	Ključ a e es ali oddaja je onemogočena
+AES: saving, try again	A e es: shranjevanje, poskusite znova
+Mode: not in this build	Način: ni v tej različici
+DMR modem not running	Modem de em er ne deluje
+Channel busy	Kanal je zaseden
+No repeater answered	Noben repetitor ni odgovoril
+Modem refused to send	Modem je zavrnil pošiljanje
+Hotspot mode: PTT off	Način hotspot: pe te te izklopljen
+No DMR ID in codeplug	V kodplagu ni aj di de em er
+Repeater channel: PTT off	Kanal repetitorja: pe te te izklopljen
+Radio refused to send	Radio je zavrnil pošiljanje
+Air bench: PTT off	Preizkus v etru: pe te te izklopljen
+This mode: receive only	Ta način: samo sprejem
+No control channel	Ni nadzornega kanala
+Not registered yet	Še ni registrirano
+System denied the call	Sistem je zavrnil klic
+No answer from system	Sistem ne odgovarja
+Voice channel unusable	Govorni kanal ni uporaben
+Blocked system: no TX	Blokiran sistem: brez oddaje
+Another system heard	Slišan je drug sistem
+Incompatible system	Nezdružljiv sistem
+Registration refused	Registracija zavrnjena
+Unknown channel	Neznan kanal
+Not allowed here	Tukaj ni dovoljeno
+Tune into a band, then PTT	Nastavite frekvenco v pasu, nato pe te te
+Pick another channel	Izberite drug kanal
+Release PTT to talk again	Za nov govor spustite pe te te
+Add codec with rfoundry	Dodajte kodek z er faundri
+Wait for the call to end	Počakajte na konec klica
+Check CC and range	Preverite barvno kodo in doseg
+Release PTT, try again	Spustite pe te te in poskusite znova
+OK stop hotspot	Okej ustavi hotspot
+Set your DMR ID in qdmr	Nastavite svoj aj di de em er v ku de em er
+Tune out of the band	Nastavite frekvenco zunaj pasu
+Pick a user channel to talk	Za govor izberite uporabniški kanal
+End the bench on the PC	Končajte preizkus na računalniku
+Check system settings	Preverite nastavitve sistema
+Ask to add your ID	Prosite, naj dodajo vaš aj di
+Set it in the codeplug	Nastavite v kodplagu
+Set it: # then My call	Nastavite: lojtra, nato moj klicni znak
+Phone line	Telefonska linija
+Private to you	Zasebno za vas
+Private to	Zasebno za
+Sending ID	Pošiljanje aj di
+Repeating	Ponavljanje
+SFR repeater	Enofrekvenčni repetitor
+DMR modem off	Modem de em er izklopljen
+Incoming private call	Dohodni zasebni klic
+Press PTT to answer	Za odgovor pritisnite pe te te
+Fallback	Nadomestni način
+Other system	Drug sistem
+Reg. refused	Registracija zavrnjena
+In call	V klicu
+Calling	Klicanje
+Ready	Pripravljeno
+System	Sistem
+Lock	Zaklenjeno
+Roam?	Gostovanje?
+DMon	Digitalni monitor
+Priv	Zasebnost
+Cannot join	Pridružitev ni mogoča
+Tiny	Drobno
+Small	Majhno
+Large	Veliko
+Huge	Ogromno
+, net	, omrežje
+, category A only	, samo kategorija a
+, category B only	, samo kategorija be
+TALKING	Govori
+WAKING RPT	Bujenje repetitorja
+ADMITTED	Sprejeto
+ENDING	Končevanje
+Group	Skupina
+Finishing the call	Klic se končuje
+Release PTT to stop	Za konec spustite pe te te
+late	pozno
+Encrypted: not played	Šifrirano: ni predvajano
+Other TG: not played	Druga skupina: ni predvajano
+MON: digital monitor	Monitor: digitalni monitor
+PTT replies  Back stop	Pe te te odgovori, nazaj ustavi
+Receiving	Sprejem
+# D-STAR  PTT replies	Lojtra di star, pe te te odgovori
+Squelch open	Zapora šuma odprta
+left of	preostalo od
+No time limit	Brez časovne omejitve
+Can't transmit	Ni mogoče oddajati
+Transmit waits for it	Oddaja čaka na to
+APRS:	A pe er es:
+Last activity	Zadnja dejavnost
+No activity yet	Ni še dejavnosti
+OK tune  Back delete	Okej nastavi, nazaj izbriše
+# skip  Back stop scan	Lojtra preskoči, nazaj ustavi skeniranje
+# caller  Back end reply	Lojtra klicatelj, nazaj konča odgovor
+Digital monitor  Back off	Digitalni monitor, nazaj izklopi
+Back undo  Hold OK save	Nazaj razveljavi, držite okej za shranjevanje
+Back: VFO's talk target	Nazaj: cilj pogovora ve ef o
+Back: channel's talkgroup	Nazaj: pogovorna skupina kanala
+0-9 freq  * Quick  Up/Dn	Nič do devet frekvenca, zvezdica hitre nastavitve, gor ali dol
+Narrow	Ozko
+Busy	Zasedeno
+SENDING on	Pošiljanje na
+TALKING on	Govor na
+Receiving on A and B	Sprejem na a in be
+Receiving on	Sprejem na
+, muted	, utišano
+# 1 back to B  Back stop	Lojtra ena nazaj na be, nazaj ustavi
+# 1 back to A  Back stop	Lojtra ena nazaj na a, nazaj ustavi
+# 1 talk on B  Back stop	Lojtra ena govori na be, nazaj ustavi
+# 1 talk on A  Back stop	Lojtra ena govori na a, nazaj ustavi
+# options  Back stop	Lojtra možnosti, nazaj ustavi
+# Open	Lojtra odpre
+# Actions	Lojtra dejanja
+Back hide	Nazaj skrije
+Up/Dn more  Back	Gor ali dol več, nazaj
+OK acknowledge  Back hide	Okej potrdi, nazaj skrije
+Vol	Glasnost
+DMR	De em er
+APRS RX	Sprejem a pe er es
+No fix: no range	Ni položaja: ni razdalje
+Saved in Stations heard	Shranjeno med slišane postaje
+In Stations heard	Med slišanimi postajami
+Muted	Utišano
+Up Down change  OK done	Gor dol spremeni, okej končano
+STARTING	Zagon
+TX NET	Oddaja omrežje
+RX RF	Sprejem radio
+No frequency yet	Ni še frekvence
+Net	Omrežje
+No calls yet	Ni še klicev
+Squelch	Zapora šuma
+Tone	Ton
+Width	Širina
+Bright	Svetlost
+Color	Barvna koda
+Digital monitor	Digitalni monitor
+TX freq	Oddajna frekvenca
+DG-ID	De ge aj di
+Tone TX	Ton oddaje
+Tone RX	Ton sprejema
+Copy	Kopiraj
+All	Vse
+Up/Dn: +/- offset  Type: TX freq	Gor ali dol: plus ali minus odmik. Vnesite: oddajna frekvenca
+OK sets	Okej nastavi
+Quick	Hitre nastavitve
+1-9 change  Hold OK save	Ena do devet spremeni, držite okej za shranjevanje
+0 All settings  Hold OK save	Nič vse nastavitve, držite okej za shranjevanje
+This firmware may be for another version of this radio	Ta vdelana programska oprema je morda za drugo različico tega radia
+* more  Back	Zvezdica več, nazaj
+Couldn't write the codeplug: not saved	Kodplaga ni mogoče zapisati: ni shranjeno
+Couldn't read the channel: not saved	Kanala ni mogoče prebrati: ni shranjeno
+Zone full: not saved	Cona je polna: ni shranjeno
+Already in this zone	Že v tej coni
+Already at the end	Že na koncu
+That zone is gone	Te cone ni več
+That channel is gone	Tega kanala ni več
+Couldn't read the channel: for now only	Kanala ni mogoče prebrati: samo začasno
+Not a stored contact: for now only	To ni shranjen stik: samo začasno
+Codeplug not written: for now only	Kodplag ni zapisan: samo začasno
+Reset: the settings couldn't be saved	Ponastavitev: nastavitev ni bilo mogoče shraniti
+Reset: native area couldn't be erased	Ponastavitev: izvornega območja ni bilo mogoče izbrisati
+Couldn't save the keys: for now only	Tipk ni bilo mogoče shraniti: samo začasno
+That zone is full	Ta cona je polna
+Not enough free channels	Ni dovolj prostih kanalov
+Not enough free contacts	Ni dovolj prostih stikov
+Not a zone this radio reads	Te cone ta radio ne more prebrati
+The offer is gone	Ponudbe ni več
+hundred	sto
+thousand	tisoč
+point	vejica
+minus	minus
+plus	plus
+a	a
+b	be
+c	ce
+d	de
+e	e
+f	ef
+g	ge
+h	ha
+i	i
+j	je
+k	ka
+l	el
+m	em
+n	en
+o	o
+p	pe
+q	ku
+r	er
+s	es
+t	te
+u	u
+v	ve
+w	dvojni ve
+x	iks
+y	ipsilon
+z	ze
+alfa	alfa
+bravo	bravo
+charlie	čarli
+delta	delta
+echo	eko
+foxtrot	fokstrot
+golf	golf
+hotel	hotel
+india	indija
+juliett	džuliet
+kilo	kilo
+lima	lima
+mike	majk
+november	november
+oscar	oskar
+papa	papa
+quebec	kebek
+romeo	romeo
+sierra	siera
+tango	tango
+uniform	juniform
+victor	viktor
+whiskey	viski
+x-ray	eks rej
+yankee	jenki
+zulu	zulu
+megahertz	megahercev
+kilohertz	kilohercev
+hertz	hercev
+watts	vatov
+milliwatts	milivatov
+volts	voltov
+percent	odstotkov
+decibels	decibelov
+seconds	sekund
+minutes	minut
+kilometers	kilometrov
+miles	milj
+vfo	ve ef o
+fm	ef em
+p25	pe petindvajset
+nxdn	en iks de en
+ysf	ipsilon es ef
+c4fm	ce štiri ef em
+d-star	di star
+simplex	simpleks
+offset	odmik
+receive	sprejem
+transmit	oddaja
+low	nizko
+high	visoko
+unavailable	ni na voljo
+home	začetni zaslon
+star	zvezdica
+hash	lojtra
+slash	poševnica
+dash	vezaj
+dot	pika
+space	presledek
+comma	vejica
+apostrophe	opuščaj
+ampersand	znak in
+open bracket	oklepaj
+close bracket	zaklepaj
+underscore	podčrtaj
+exclamation mark	klicaj
+question mark	vprašaj
+capitals	velike črke
+lower case	male črke
+numbers	številke
+pinyin	pinjin
+empty	prazno
+Voice	Glas
+Ready signal	Signal pripravljenosti
+battery low	Baterija je skoraj prazna
+battery critical	Baterija je kritično prazna
+0	nič
+1	ena
+2	dva
+3	tri
+4	štiri
+5	pet
+6	šest
+7	sedem
+8	osem
+9	devet
+10	deset
+11	enajst
+12	dvanajst
+13	trinajst
+14	štirinajst
+15	petnajst
+16	šestnajst
+17	sedemnajst
+18	osemnajst
+19	devetnajst
+20	dvajset
+30	trideset
+40	štirideset
+50	petdeset
+60	šestdeset
+70	sedemdeset
+80	osemdeset
+90	devetdeset
+21	enaindvajset
+22	dvaindvajset
+23	triindvajset
+24	štiriindvajset
+25	petindvajset
+26	šestindvajset
+27	sedemindvajset
+28	osemindvajset
+29	devetindvajset
+31	enaintrideset
+32	dvaintrideset
+33	triintrideset
+34	štiriintrideset
+35	petintrideset
+36	šestintrideset
+37	sedemintrideset
+38	osemintrideset
+39	devetintrideset
+41	enainštirideset
+42	dvainštirideset
+43	triinštirideset
+44	štiriinštirideset
+45	petinštirideset
+46	šestinštirideset
+47	sedeminštirideset
+48	oseminštirideset
+49	devetinštirideset
+51	enainpetdeset
+52	dvainpetdeset
+53	triinpetdeset
+54	štiriinpetdeset
+55	petinpetdeset
+56	šestinpetdeset
+57	sedeminpetdeset
+58	oseminpetdeset
+59	devetinpetdeset
+61	enainšestdeset
+62	dvainšestdeset
+63	triinšestdeset
+64	štiriinšestdeset
+65	petinšestdeset
+66	šestinšestdeset
+67	sedeminšestdeset
+68	oseminšestdeset
+69	devetinšestdeset
+71	enainsedemdeset
+72	dvainsedemdeset
+73	triinsedemdeset
+74	štiriinsedemdeset
+75	petinsedemdeset
+76	šestinsedemdeset
+77	sedeminsedemdeset
+78	oseminsedemdeset
+79	devetinsedemdeset
+81	enainosemdeset
+82	dvainosemdeset
+83	triinosemdeset
+84	štiriinosemdeset
+85	petinosemdeset
+86	šestinosemdeset
+87	sedeminosemdeset
+88	oseminosemdeset
+89	devetinosemdeset
+91	enaindevetdeset
+92	dvaindevetdeset
+93	triindevetdeset
+94	štiriindevetdeset
+95	petindevetdeset
+96	šestindevetdeset
+97	sedemindevetdeset
+98	osemindevetdeset
+99	devetindevetdeset
+100	sto
+200	dvesto
+300	tristo
+400	štiristo
+500	petsto
+600	šeststo
+700	sedemsto
+800	osemsto
+900	devetsto
+FM only: this is YSF	Samo ef em: to je ipsilon es ef
+GPS in YSF calls on	Ge pe es v klicih ipsilon es ef vklopljen
+GPS in YSF calls off	Ge pe es v klicih ipsilon es ef izklopljen
+0-9 type  OK set  Back	Nič do devet piše, okej nastavi, nazaj
+Automatic beacons	Samodejno javljanje položaja
+Beacons on	Javljanje položaja vklopljeno
+YSF call	Klic ipsilon es ef
+YSF callsign	Klicni znak ipsilon es ef
+YSF RID	Aj di radia ipsilon es ef
+Letters, digits, - and / only	Samo črke, števke, vezaj in poševnica
+Read only	Samo za branje
+Rooms	Sobe
+Talkaround/Rev	Neposredna zveza ali obrnjeno
+8-bit (1-255)	Osem bitov, od ena do dvesto petinpetdeset
+16-bit (0-65535)	Šestnajst bitov, od nič do petinšestdeset tisoč petsto petintrideset
+Hand mic speaker	Zvočnik ročnega mikrofona
+Default power	Privzeta moč
+Monitor by default	Privzeto spremljanje
+Send in YSF calls	Pošiljaj v klicih ipsilon es ef
+This radio has one power level	Ta radio ima eno raven moči
+No Bluetooth module found	Modula blutut ni mogoče najti
+Rooms: on a YSF channel	Sobe: na kanalu ipsilon es ef
+Type a room ID first	Najprej vnesite aj di sobe
+0-9 room  OK send  Back	Nič do devet soba, okej pošlje, nazaj
+Next page	Naslednja stran
+Waiting for the node...	Čakanje na vozlišče
+Nothing found	Nič ni najdeno
+No list yet	Ni še seznama
+OK connect  Back	Okej poveže, nazaj
+RPT	Repetitor
+DIR	Neposredno
+RVS	Obrnjeno
+Phase 2 call skipped	Klic druge faze preskočen
+DMR modem is restarting	Modem de em er se znova zaganja
+Unsupported baseband version	Nepodprta različica osnovnega pasu
+Encrypted channels can't send text	Šifrirani kanali ne morejo pošiljati besedila
+RX-only system: no TX	Sistem samo za sprejem: brez oddaje
+Set callsign in My radio	Nastavite klicni znak v Moj radio
+Report the baseband version	Sporočite različico osnovnega pasu
+Not DN voice: not played	To ni glas de en: ni predvajano
+Send GPS	Pošlji ge pe es
+Open	Odpri
+dmr	de em er
+fusion	fjužen
+Power level not calibrated	Raven moči ni umerjena
+Can't tune this frequency	Te frekvence ni mogoče nastaviti
+Pick another power level	Izberite drugo raven moči
+In Zones	V conah
+OK in/out  Back	Okej doda ali odstrani, nazaj
+Backlight tests	Preizkusi osvetlitve
+OK next  Hold OK store	Okej naslednje, držite okej za shranjevanje
+Press OK to choose first	Najprej pritisnite okej za izbiro
+Already stored	Že shranjeno
+Not stored	Ni shranjeno
+Stored: restart to apply	Shranjeno: za uveljavitev znova zaženite
+Stored	Shranjeno
+charge soon	kmalu napolnite
+Bluetooth	Blutut
+Motorola	Motorola
+Anytone	Eniton
+ETSI	Etsi
+TMS	Te em es
+AFSK	A ef es ka
+SSID	Es es aj di
+NAC	En a ce
+RAN	Er a en
+RX	Sprejem
+TX	Oddaja
+RX DG-ID	De ge aj di sprejema
+TX DG-ID	De ge aj di oddaje
+VOX	Voks
+GPS	Ge pe es
+AM	A em
+DN	De en
+VW	Široki glas
+TG	skupina
+TS	slot
+TS1	slot ena
+TS2	slot dva
+CC	barvna koda
+MHz	megahercev
+kHz	kilohercev
+Hz	hercev
+km	kilometrov
+dBm	de be em
+ms	milisekund
+ppm	pe pe em
+4800 bit/s	štiri tisoč osemsto bitov na sekundo
+9600 bit/s	devet tisoč šeststo bitov na sekundo
+WIDE1-1	vajd ena ena
+WIDE1-1,WIDE2-1	vajd ena ena, vajd dva ena
+WIDE2-1	vajd dva ena
+WIDE2-2	vajd dva dva

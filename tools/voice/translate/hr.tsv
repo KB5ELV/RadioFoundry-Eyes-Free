@@ -1408,7 +1408,7 @@ Default power	Zadana snaga
 Monitor by default	Zadano praćenje
 Send in YSF calls	Šalji u ipsilon es ef pozivima
 This radio has one power level	Ovaj radio ima jednu razinu snage
-No Bluetooth module found	Bluetooth modul nije pronađen
+No Bluetooth module found	Blutut modul nije pronađen
 Rooms: on a YSF channel	Sobe: na ipsilon es ef kanalu
 Type a room ID first	Prvo upišite aj di sobe
 0-9 room  OK send  Back	Nula do devet soba, OK šalje, natrag
@@ -1436,3 +1436,50 @@ fusion	fjužn
 Power level not calibrated	Razina snage nije kalibrirana
 Can't tune this frequency	Ova frekvencija se ne može podesiti
 Pick another power level	Odaberite drugu razinu snage
+# The radio's own words the screen's catalog doesn't hold (machine-drafted): a native speaker should check them
+In Zones	U zonama
+OK in/out  Back	OK dodaje ili uklanja, natrag
+Backlight tests	Testovi pozadinskog svjetla
+OK next  Hold OK store	OK sljedeće, držite OK sprema
+Press OK to choose first	Prvo pritisnite OK za odabir
+Already stored	Već je spremljeno
+Not stored	Nije spremljeno
+Stored: restart to apply	Spremljeno: ponovno pokrenite za primjenu
+Stored	Spremljeno
+charge soon	uskoro napunite
+Bluetooth	Blutut
+Motorola	Motorola
+Anytone	Eniton
+ETSI	Etsi
+TMS	Te em es
+AFSK	A ef es ka
+SSID	Es es aj di
+NAC	En a ce
+RAN	Er a en
+RX	Prijem
+TX	Odašiljanje
+RX DG-ID	De ge aj di prijema
+TX DG-ID	De ge aj di odašiljanja
+VOX	Voks
+GPS	Ge pe es
+AM	A em
+DN	De en
+VW	Široki glas
+TG	grupa
+TS	slot
+TS1	slot jedan
+TS2	slot dva
+CC	kolor kod
+MHz	megaherca
+kHz	kiloherca
+Hz	herca
+km	kilometara
+dBm	de be em
+ms	milisekundi
+ppm	pe pe em
+4800 bit/s	četiri tisuće osamsto bita u sekundi
+9600 bit/s	devet tisuća šesto bita u sekundi
+WIDE1-1	vajd jedan jedan
+WIDE1-1,WIDE2-1	vajd jedan jedan, vajd dva jedan
+WIDE2-1	vajd dva jedan
+WIDE2-2	vajd dva dva

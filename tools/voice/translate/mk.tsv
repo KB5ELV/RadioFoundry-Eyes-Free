@@ -1679,3 +1679,50 @@ fusion	фјужн
 Power level not calibrated	Нивото на моќност не е калибрирано
 Can't tune this frequency	Оваа фреквенција не може да се постави
 Pick another power level	Изберете друго ниво на моќност
+# The radio's own words the screen's catalog doesn't hold (machine-drafted): a native speaker should check them
+In Zones	Во зони
+OK in/out  Back	Океј додава или отстранува, назад
+Backlight tests	Тестови на позадинското светло
+OK next  Hold OK store	Океј следно, задржи океј зачувува
+Press OK to choose first	Прво притиснете океј за избор
+Already stored	Веќе е зачувано
+Not stored	Не е зачувано
+Stored: restart to apply	Зачувано: рестартирајте за да се примени
+Stored	Зачувано
+charge soon	наполнете наскоро
+Bluetooth	Блутут
+Motorola	Моторола
+Anytone	Енитон
+ETSI	Етси
+TMS	Те ем ес
+AFSK	А еф ес ка
+SSID	Ес ес ај ди
+NAC	Ен а це
+RAN	Ер а ен
+RX	Прием
+TX	Предавање
+RX DG-ID	Де ге ај ди за прием
+TX DG-ID	Де ге ај ди за предавање
+VOX	Вокс
+GPS	Ге пе ес
+AM	А ем
+DN	Де ен
+VW	Широк глас
+TG	група
+TS	временски слот
+TS1	временски слот еден
+TS2	временски слот два
+CC	колор код
+MHz	мегахерци
+kHz	килохерци
+Hz	херци
+km	километри
+dBm	де бе ем
+ms	милисекунди
+ppm	пе пе ем
+4800 bit/s	четири илјади и осумстотини бита во секунда
+9600 bit/s	девет илјади и шестотини бита во секунда
+WIDE1-1	вајд еден еден
+WIDE1-1,WIDE2-1	вајд еден еден, вајд два еден
+WIDE2-1	вајд два еден
+WIDE2-2	вајд два два

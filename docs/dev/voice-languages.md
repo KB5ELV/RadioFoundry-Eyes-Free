@@ -55,11 +55,12 @@ python3 tools/voicepack.py build --lang mk --engine rhvoice --voice <a Macedonia
 | A line the screen has no text for is an entry of its own | A whole number said the language's own way (`100`, `25`), which the radio looks up first ([Numbers](#numbers)) |
 | `#` with no tab is a comment | Some of the radio's texts start with `#` (`# newest  Back`): with a tab, it's an entry |
 | The letter-A rule is English only | Another language's `A` is said as written |
+| A line is never a single consonant | Alone, it is read as the letter's name: Polish `z` (of) becomes "zet". Write the word's longer form (`ze`, `we`). Inside a phrase (`Rozmowa z`), the short form is read as a word |
 
 The `--translate` route and `mk.tsv` are Zvonimir Stanecic's (zvonimirek222@yandex.com), with thanks to Dorota
 Krać, who made his first tests possible. To start a language, copy a mapping and replace the right column. After a firmware update, rebuild: new texts are
-named as missing. `mk.tsv` is Macedonian. `pl.tsv` and `hr.tsv` are drafts that a native speaker must check
-before use.
+named as missing. `mk.tsv` is Macedonian. `pl.tsv` (Polish), `hr.tsv` (Croatian) and `sl.tsv` (Slovenian) are
+drafts that a native speaker must check before use.
 
 A **word list** (`--words`, vocab format: `key | spoken`) still works with either route. Its entries win over the
 others for the same key, for a few words said differently: a place or club name.
@@ -75,6 +76,9 @@ it looks up; a language needs each of them, with the key unchanged:
 - **Units and radio words**: `megahertz`, `zone`, `channel`, `talkgroup`, `timeslot`, `color code`, `power`, `VFO`,
   the modes (`fm`, `dmr`, `p25`, `nxdn`, `ysf`, `c4fm`), and the events (`battery low`, `battery critical`, `home`,
   `deleted`, `space`, ...).
+- **Texts outside the catalog**: names the screen never translates (`Bluetooth`), messages written in the code
+  (`Already stored`), and the abbreviations and units of values (`TG`, `RX`, `kHz`). Without an entry the radio
+  spells them.
 
 ### Numbers
 

@@ -12,8 +12,9 @@ between Build and Radio. F8 moves to the status report.
 
 1. Leave the radio menus in English. Choose a spoken language and an installed
    SAPI 5 voice in the same language. Windows installations of RHVoice work here.
-   A voice installed only as a screen reader add-on may be missing. The Polish
-   and Croatian translations need a native speaker to review them before use.
+   A voice installed only as a screen reader add-on may be missing. The Polish,
+   Croatian and Slovenian translations need a native speaker to review them
+   before use.
 2. Press Ctrl+F to find a prompt. Press Enter to move to the list, use the arrow
    keys to choose a prompt, then Tab to edit the spoken text. F5 plays it through
    the radio codec. F6 plays it before encoding. Escape stops playback.

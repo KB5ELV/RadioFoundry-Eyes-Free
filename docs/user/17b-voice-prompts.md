@@ -127,7 +127,8 @@ shortcuts below use the Command key where they say Ctrl, except Ctrl+Tab, and th
 ### Make and listen to a pack
 
 1. Leave the radio's menus in English. On the **Build** page, choose the language you want to hear and a voice
-   that speaks it. The included Polish and Croatian texts are drafts. Have a native speaker review them before use.
+   that speaks it. The included Polish, Croatian and Slovenian texts are drafts. Have a native speaker review them
+   before use.
 2. Choose an installed voice. If you've just installed one, select **Refresh voices**. On Windows these are the
    SAPI 5 voices, RHVoice voices installed for Windows among them; a voice installed only as an NVDA add-on may be
    missing. On a Mac they are the system voices.

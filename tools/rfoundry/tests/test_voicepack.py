@@ -231,6 +231,17 @@ class TranslateTest(unittest.TestCase):
                                                      voicepack.read_mapping(os.path.join(d, name)))
                     self.assertEqual(missing, [], "add a line for each to " + name)
 
+    def test_no_shipped_mapping_speaks_a_lone_consonant(self):
+        """A voice reads a consonant alone as the letter's name: "zet" for the Polish "z" (of)"""
+        d = os.path.join(ROOT, "tools", "voice", "translate")
+        for name in sorted(os.listdir(d)):
+            if name.endswith(".tsv"):
+                with self.subTest(name):
+                    tr = voicepack.read_mapping(os.path.join(d, name))
+                    lone = {k: s for k, s in tr.items()
+                            if len(s.strip(" .,:;…")) == 1 and s.strip(" .,:;…").lower() not in "aeiouаеиоу"}
+                    self.assertEqual(lone, {}, "write the word's longer form (ze, we) in " + name)
+
     def test_letter_a_is_english_only(self):
         import types
         with patch.object(voicepack, "strip_markup", side_effect=StopIteration) as strip:
