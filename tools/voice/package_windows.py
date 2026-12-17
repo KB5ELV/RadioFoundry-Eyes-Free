@@ -5,6 +5,7 @@
 from importlib import metadata
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -47,7 +48,26 @@ def notices(dest, packages=("numpy", "wxPython", "pywin32", "pyinstaller")):
 				path.parent.mkdir(parents=True, exist_ok=True)
 				shutil.copyfile(item.locate(), path)
 		if not folder.exists():
-			raise RuntimeError(f"Install a wheel with license files for {name}.")
+			mit_notice(dist, folder)
+
+
+def mit_notice(dist, folder):
+	"""A wheel that declares the MIT license but carries no license file (PyObjC's): the MIT text, with the authors
+	and the project page from the wheel's own metadata"""
+	meta = dist.metadata
+	declared = " ".join([meta.get("License-Expression") or "", meta.get("License") or ""]
+			    + meta.get_all("Classifier", []))
+	if "MIT" not in declared:
+		raise RuntimeError(f"Install a wheel with license files for {dist.metadata['Name']}.")
+	authors = meta.get("Author") or meta.get("Author-email") or f"The {meta['Name']} authors"
+	home = meta.get("Home-page") or next((u.split(",", 1)[1].strip() for u in meta.get_all("Project-URL", [])
+					      if "," in u), "")
+	mit = (ROOT / "LICENSES/MIT.txt").read_text(encoding="utf-8")
+	folder.mkdir(parents=True)
+	(folder / "LICENSE.txt").write_text(f"{meta['Name']} {dist.version}, {home}\n"
+					    f"The wheel declares the MIT license and carries no license file.\n\n"
+					    + re.sub(r"(?m)^Copyright .*$", f"Copyright (c) {authors}", mit, count=1),
+					    encoding="utf-8")
 
 
 def main():
