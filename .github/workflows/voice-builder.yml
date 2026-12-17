@@ -79,7 +79,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-15-intel]  # Apple silicon, Intel
+        os: [macos-14, macos-15-intel]  # Apple silicon (macos-latest's arm64 queue often times out), Intel
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -104,7 +104,7 @@ jobs:
           grep -qx PASS "$dir/report.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: voice-builder-mac-${{ matrix.os == 'macos-latest' && 'apple-silicon' || 'intel' }}
+          name: voice-builder-mac-${{ matrix.os == 'macos-14' && 'apple-silicon' || 'intel' }}
           path: build/voice-mac/RadioFoundryVoiceBuilder-mac-*.zip
           if-no-files-found: error
           retention-days: 30
