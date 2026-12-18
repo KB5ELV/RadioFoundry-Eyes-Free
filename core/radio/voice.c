@@ -11,6 +11,10 @@
 #include "radio/beep.h"
 #include "radio/voice_text.h"
 #include "storage/storage.h"
+#if CONFIG_VOICE_CW
+#include "radio/morse.h"
+#include "radio/voice_morse.h"
+#endif
 
 // The pack (voice-prompts.md 3.2): a 24-byte header, the index (hash, word) sorted by hash, the frames
 #define PACK_HDR	24u
@@ -24,6 +28,9 @@
 #define RING		24u	// frames read ahead: 480 ms, more than the UI task's longest wait between passes
 #define CHECK_BUDGET	(32u * 1024u)	// pack bytes checked per UI pass while the CRC runs: some 3 s for 1 MB
 #define DUCK_SHIFT	2	// received audio under a prompt: 1/4, 12 dB down
+#define CW_RING		256u	// Morse characters queued, a byte index's range: a full status readout is some 120
+#define CW_WORD_UNITS	7u	// the gap after each piece of Morse text, ITU-R M.1677-1's word space: what is queued
+				// after it, now or later, never runs on
 
 _Static_assert(MBE_FRAME_LEN == AUDIO_BLOCK_SAMPLES, "a pack frame is one audio block");
 
@@ -55,8 +62,8 @@ static volatile uint32_t pending;	// frames not yet in the ring (plan and cur_le
 static volatile bool tx_quiet;
 static volatile uint8_t level = 50;
 
-// --- audio side's ---
-static uint8_t cut_seen;
+// --- audio side's (cut_seen read by the UI task too: whether the audio side has taken a cut) ---
+static volatile uint8_t cut_seen;
 static volatile bool talking;
 static imbe_dec_state_t dec_state;
 static mbe_params_t dec_params;
@@ -64,6 +71,33 @@ static mbe_state_t dec_mbe;
 static mbe_frame_t dec_prev, dec_cur;
 static int32_t dec_buf[MBE_BUF_WORDS];
 static const imbe_mem_t dec = { &dec_state, &dec_params, { &dec_mbe, &dec_prev, &dec_cur, dec_buf } };
+
+#if CONFIG_VOICE_CW
+_Static_assert(CW_RING == 256u, "the Morse ring's indices are bytes that wrap with it");
+// --- UI task's ---
+static uint8_t cw_wpm;			// 0: said from the pack
+static bool cw_fresh;			// Morse queued since the last voice_poll: the audio side may take it at once
+// --- UI task to audio ---
+static volatile char cw_ring[CW_RING];
+static volatile uint8_t cw_wr;		// UI writes
+static volatile uint8_t cw_rd;		// audio reads
+static volatile uint8_t cw_cut_at;	// voice_stop: the audio side drops the characters before this
+static volatile uint16_t cw_dot_ms;	// the speed and the pitch, taken up at each element
+static volatile uint16_t cw_hz;
+// --- audio side's ---
+static morse_t cw_m;
+static bool cw_keying;			// a piece of the queued text is in cw_m
+static beep_gen_t cw_gen;
+static beep_seg_t cw_seg;
+static uint32_t cw_left;		// samples left of cw_seg
+static volatile bool cw_on;		// keying: from a piece's first element to the end of the gap after it
+
+// UI task: the first character the audio side has still to key, a cut it hasn't taken yet counted
+static uint8_t cw_first(void)
+{
+	return cut_seen != cut_seq ? cw_cut_at : cw_rd;
+}
+#endif
 
 static uint32_t get32(const uint8_t *p)
 {
@@ -194,6 +228,11 @@ static void count_pending(void)
 
 bool voice_ready(void)
 {
+#if CONFIG_VOICE_CW
+	if (cw_wpm != 0) {
+		return true;
+	}
+#endif
 	return pack_state == VOICE_PACK_OK;
 }
 
@@ -202,10 +241,57 @@ void voice_set_phonetic(bool on)
 	phonetic = on;
 }
 
+void voice_set_morse(uint8_t wpm, uint16_t hz)
+{
+#if CONFIG_VOICE_CW
+	if ((wpm != 0) != (cw_wpm != 0) && voice_busy()) {
+		voice_stop();	// speech and Morse don't mix: what the other queued is dropped
+	}
+	cw_wpm = wpm;
+	cw_dot_ms = morse_dot_ms(wpm != 0 ? wpm : MORSE_WPM_DEFAULT);
+	cw_hz = hz;
+#else
+	(void)wpm;
+	(void)hz;
+#endif
+}
+
+#if CONFIG_VOICE_CW
+// The text as Morse characters after what is queued, a space after it. A text that doesn't fit is dropped whole
+static bool cw_say(const char *text)
+{
+	char m[VOICE_MORSE_TEXT_MAX];
+	size_t n = voice_morse_text(text, m, sizeof m);
+	if (n == 0) {
+		stats.missing++;
+		return false;
+	}
+	uint8_t wr = cw_wr;
+	if (n + 1u > (uint8_t)(cw_first() - wr - 1u)) {
+		return false;	// full: what is queued plays
+	}
+	for (size_t i = 0; i < n; i++) {
+		cw_ring[wr++] = m[i];
+	}
+	cw_ring[wr++] = ' ';
+	cw_wr = wr;
+	cw_fresh = true;
+	stats.morse_chars += n;
+	return true;
+}
+#endif
+
 bool voice_say(const char *text)
 {
 	uint32_t w[48];
 	voice_text_opts_t o = { phonetic };
+#if CONFIG_VOICE_CW
+	if (cw_wpm != 0 && text != NULL) {
+		stats.said++;
+		stats.last_hash = voice_key(text);
+		return cw_say(text);
+	}
+#endif
 	if (pack_state != VOICE_PACK_OK || text == NULL) {
 		return false;
 	}
@@ -234,6 +320,10 @@ void voice_stop(void)
 	cur_left = 0;
 	pending = 0;
 	cut_at = ring_wr;
+#if CONFIG_VOICE_CW
+	cw_cut_at = cw_wr;
+	cw_fresh = false;
+#endif
 	cut_seq = (uint8_t)(cut_seq + 1u);
 	stats.stops++;
 }
@@ -295,6 +385,12 @@ void voice_poll(void)
 		pack_check();
 	}
 	stats.pack = pack_state;
+#if CONFIG_VOICE_CW
+	cw_fresh = false;	// the key that queued it has been answered (voice_queued)
+	if (tx_quiet && cw_wr != cw_first()) {
+		voice_stop();	// the radio transmits: the Morse still to key is dropped, as speech is
+	}
+#endif
 	if (pack_state != VOICE_PACK_OK) {
 		return;
 	}
@@ -317,32 +413,146 @@ void voice_service(bool shared, bool quiet, uint8_t lvl)
 
 bool voice_pack_pending(void)
 {
+#if CONFIG_VOICE_CW
+	if (cw_wpm != 0) {
+		return false;	// Morse code needs no pack
+	}
+#endif
 	return pack_state == VOICE_PACK_UNREAD || pack_state == VOICE_PACK_CHECKING;
 }
 
 bool voice_queued(void)
 {
+#if CONFIG_VOICE_CW
+	if (cw_fresh || cw_wr != cw_first()) {
+		return true;
+	}
+#endif
 	return pending != 0;
 }
 
 bool voice_busy(void)
 {
+#if CONFIG_VOICE_CW
+	if (cw_on || cw_rd != cw_wr) {
+		return true;
+	}
+#endif
 	return pending != 0 || ring_rd != ring_wr || talking;
 }
+
+#if CONFIG_VOICE_CW
+static void cw_end(void)
+{
+	cw_keying = false;
+	cw_left = 0;
+	cw_on = false;
+}
+
+// The next piece of the queued Morse text into cw_m: as much as a morse_t holds, cut after a word when more follows
+static void cw_piece(void)
+{
+	char t[MORSE_TEXT_MAX];
+	uint8_t rd = cw_rd, wr = cw_wr;
+	uint8_t n = 0, words = 0;
+	while (rd != wr && n < MORSE_TEXT_MAX) {
+		t[n++] = cw_ring[rd++];
+		if (t[n - 1u] == ' ') {
+			words = n;
+		}
+	}
+	if (rd != wr && words != 0 && cw_ring[rd] != ' ') {
+		rd = (uint8_t)(cw_rd + words);	// it would end inside a word: the word starts the next piece
+		n = words;
+	}
+	cw_rd = rd;
+	morse_start(&cw_m, t, n, MORSE_WPM_DEFAULT, 0);	// stepped with morse_next: no clock, the speed is cw_dot_ms
+	cw_keying = true;
+}
+
+// The Morse text's next segment, an element or a gap, into cw_gen. False when nothing is left to key
+static bool cw_next(void)
+{
+	bool key;
+	uint8_t units;
+	for (;;) {
+		if (cw_keying) {
+			if (morse_next(&cw_m, &key, &units)) {
+				break;
+			}
+			cw_keying = false;
+			key = false;
+			units = CW_WORD_UNITS;
+			break;
+		}
+		if (cw_rd == cw_wr) {
+			cw_on = false;
+			return false;
+		}
+		cw_piece();
+	}
+	cw_seg.hz = key ? cw_hz : 0;
+	cw_seg.ms = (uint16_t)(units * cw_dot_ms);
+	beep_gen_start(&cw_gen, &cw_seg, 1, (int32_t)level * BEEP_AMP_PER_LEVEL);
+	cw_left = (uint32_t)cw_seg.ms * (AUDIO_RATE_HZ / 1000u);
+	cw_on = true;
+	return true;
+}
+
+// A block of Morse: the elements and gaps to the sample, received audio ducked under it as under speech
+static bool cw_mix(int16_t *spk)
+{
+	int16_t pcm[AUDIO_BLOCK_SAMPLES];
+	unsigned off = 0;
+	while (off < AUDIO_BLOCK_SAMPLES) {
+		if (cw_left == 0 && !cw_next()) {
+			break;
+		}
+		unsigned n = AUDIO_BLOCK_SAMPLES - off;
+		if (cw_left < n) {
+			n = (unsigned)cw_left;
+		}
+		(void)beep_gen_block(&cw_gen, &pcm[off], n);
+		off += n;
+		cw_left -= n;
+	}
+	if (off == 0) {
+		return false;
+	}
+	for (unsigned i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
+		int32_t v = (spk[i] >> DUCK_SHIFT) + (i < off ? pcm[i] : 0);
+		spk[i] = (int16_t)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
+	}
+	return true;
+}
+#endif
 
 bool voice_mix(int16_t *spk)
 {
 	uint8_t seq = cut_seq;
 	if (seq != cut_seen) {
-		cut_seen = seq;
 		ring_rd = cut_at;
 		talking = false;
+#if CONFIG_VOICE_CW
+		cw_rd = cw_cut_at;
+		cw_end();
+#endif
+		cut_seen = seq;		// last: cw_first reads cw_rd once the cut is taken
 	}
 	if (tx_quiet) {
 		ring_rd = ring_wr;
 		talking = false;
+#if CONFIG_VOICE_CW
+		cw_rd = cw_wr;
+		cw_end();
+#endif
 		return false;
 	}
+#if CONFIG_VOICE_CW
+	if (cw_on || cw_rd != cw_wr) {
+		return cw_mix(spk);
+	}
+#endif
 	uint8_t r = ring_rd;
 	if (r == ring_wr) {
 		if (talking && pending != 0) {
@@ -373,6 +583,9 @@ void voice_get_stats(voice_stats_t *out)
 {
 	*out = stats;
 	out->pack = pack_state;
+#if CONFIG_VOICE_CW
+	out->morse = cw_wpm;
+#endif
 }
 
 #endif

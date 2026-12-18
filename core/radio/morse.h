@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
-// Morse timing for a CW ID (the hotspot's SEND_CWID, docs/spec/mmdvm-protocol.md 2.11): text to key-down / key-up
-// segments in units of one dot, at a speed in words per minute on the PARIS standard (a word is 50 units, so a dot is
-// 1200 / wpm ms). Dot 1 unit, dash 3, the gap inside a character 1, between characters 3, between words 7 (ITU-R
-// M.1677-1). No hardware here: the radio core turns the key into the board's tone (hal_radio_t tx_tone / tx_tone_key).
+// Morse timing for a CW ID (the hotspot's SEND_CWID, docs/spec/mmdvm-protocol.md 2.11) and for voice prompts keyed as
+// Morse code (docs/spec/voice-prompts.md 14): text to key-down / key-up segments in units of one dot, at a speed in
+// words per minute on the PARIS standard (a word is 50 units, so a dot is 1200 / wpm ms). Dot 1 unit, dash 3, the gap
+// inside a character 1, between characters 3, between words 7 (ITU-R M.1677-1). No hardware here: the radio core turns
+// the key into the board's tone (hal_radio_t tx_tone / tx_tone_key), the voice prompt player into a tone in the
+// speaker block.
 #ifndef RADIO_MORSE_H
 #define RADIO_MORSE_H
 
@@ -32,7 +34,8 @@ typedef struct {
 // The dot length for a speed (clamped to MORSE_WPM_MIN..MAX)
 uint16_t morse_dot_ms(uint8_t wpm);
 // A character's elements, MSB first after a leading 1 marker: 0 dot, 1 dash (A .- = 0b101). 0 for a character with no
-// Morse (skipped), letters in either case
+// Morse (skipped), letters in either case. The letters, the digits and ITU-R M.1677-1's punctuation: . , : ? ' - / ( )
+// " = + @
 uint8_t morse_code(char c);
 // The units a text takes, from the first element to the end of the last (no trailing gap)
 uint32_t morse_units(const char *text, uint8_t len);
@@ -43,5 +46,8 @@ void morse_start(morse_t *m, const char *text, uint8_t len, uint8_t wpm, uint32_
 // on the schedule, so a poll a little late doesn't drift it; one more than a dot late stretches the segment it ends and
 // the schedule goes on from then, so every element is keyed at its length
 bool morse_poll(morse_t *m, uint32_t now_ms);
+// Or step it without a clock: the next segment, key down or up for units dots; false once the text is over. For a
+// keyer that counts samples (the voice prompt player); morse_start's now_ms and wpm are then unused
+bool morse_next(morse_t *m, bool *key, uint8_t *units);
 
 #endif

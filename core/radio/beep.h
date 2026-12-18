@@ -63,6 +63,8 @@ typedef struct {
 	uint8_t last;		// the last pattern asked for (beep_t), played or dropped
 } beep_stats_t;
 
+#define BEEP_AMP_PER_LEVEL	160	// a tone's amplitude (Q15) per level step: level 100 is about half of full scale, room
+					// to mix over voice. Voice prompts' Morse code plays at the same loudness
 #define BEEP_SEGS_MAX	13	// steps of a fixed pattern (the call alert ring is the longest)
 #define BEEP_CUSTOM_MAX	10	// steps of a custom pattern (SIG_STEPS)
 

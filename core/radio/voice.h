@@ -12,6 +12,9 @@
 //               while the radio transmits
 //   audio:      voice_mix decodes one frame a block into the speaker block, received audio under it 12 dB down
 // Each handoff has one producer and one consumer (indices and sequence counters, no locks).
+//
+// Keyed as Morse code instead (CONFIG_VOICE_CW, voice_set_morse; docs/spec/voice-prompts.md 14): voice_say queues the
+// text as Morse characters (voice_morse.h) and the audio side keys them as a tone in the same blocks, with no pack.
 #ifndef RADIO_VOICE_H
 #define RADIO_VOICE_H
 #include <stdbool.h>
@@ -28,6 +31,8 @@ typedef struct {
 	uint32_t last_hash;	// the key of the last text queued (voice_key)
 	uint16_t keys;		// the pack's keys, 0 without a pack
 	uint8_t pack;		// voice_pack_state_t
+	uint8_t morse;		// keyed as Morse code at this many words per minute, 0 said from the pack
+	uint32_t morse_chars;	// Morse characters queued
 } voice_stats_t;
 
 typedef enum {
@@ -45,7 +50,8 @@ bool voice_say(const char *text);
 void voice_stop(void);
 // UI task, every pass: the pack, the lookups and the reading ahead
 void voice_poll(void);
-// UI task: the pack isn't read or checked yet (the UI then polls often, so it is ready within a second of start)
+// UI task: the pack isn't read or checked yet (the UI then polls often, so it is ready within a second of start).
+// False while keying Morse code, which needs no pack
 bool voice_pack_pending(void);
 // UI task: speech queued since the last voice_stop and not yet read ahead. Unlike voice_busy, false right after
 // voice_stop even while the audio side still holds the frames it was cut from: what a key just queued, not what played
@@ -54,7 +60,11 @@ bool voice_queued(void);
 void voice_rescan(void);
 // UI task: spell letters with the phonetic alphabet
 void voice_set_phonetic(bool on);
-// Any task: a usable pack is in the flash
+// UI task: key what voice_say is given as Morse code at wpm words per minute (MORSE_WPM_MIN..MAX) and hz, instead of
+// saying it from the pack; wpm 0 says it from the pack. A switch between the two drops what was queued. Without
+// CONFIG_VOICE_CW, always the pack
+void voice_set_morse(uint8_t wpm, uint16_t hz);
+// Any task: something to speak with: a usable pack in the flash, or Morse code
 bool voice_ready(void);
 // Radio task, every poll: shared, the DMR voice stream runs and mixes prompts in (as beep_service); quiet, the radio
 // transmits (prompts stop); level 1..100 as a beep's

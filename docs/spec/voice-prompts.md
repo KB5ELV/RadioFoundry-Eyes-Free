@@ -6,7 +6,8 @@
 Status: steps 1 and 2 written (section 11): the pack tools (section 7), the voice area and `rfoundry voice write`, the
 player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu readout (5.1) for list
 screens and Home's channel, heard 2026-12-08. The settings (8) and the power-on key (8.1) are written, untested on a
-radio; "Speak on power-up" isn't.
+radio; "Speak on power-up" isn't. Prompts keyed as Morse code (14) and the signal report (6.1): written 2026-12-18, host
+tested, untested on a radio.
 
 ## 1. Goals
 
@@ -137,6 +138,7 @@ built with a list of extra words (local place names, club names) speaks them who
 |---|---|---|
 | `core/radio/voice.c`, `voice.h` (new, `CONFIG_VOICE`) | new | The pack reader and the player. The UI task does every flash access: `voice_say` looks text up (a binary search of the index), `voice_poll` checks the pack's CRC at start and reads frames ahead into a 24-frame (480 ms) ring, all under the storage lock, so the radio task never waits for an erase. `voice_service` in the radio task starts the beep's stream and silences prompts while it transmits; `voice_mix` in the audio callback decodes one frame per 20 ms block |
 | `core/radio/voice_text.c` (new) | new | The string to prompts layer of section 4 |
+| `core/radio/voice_morse.c` (new, `CONFIG_VOICE_CW`) | new | The string to Morse characters layer of section 14; the player keys them |
 | `core/radio/beep.c` | small change | Prompts follow the beep player's stream ownership: their own stream when idle, mixed in through `ambeVoiceSetMixer` while DMR voice streams, and the prompt FIFO in FM on boards with `prompt_fifo`. A beep and a prompt share one mixer, the prompt after the beep |
 | `core/ui/ui.c` | small change | After each input event, compare (screen, focus, row label, row value) with what was last spoken, and speak only what changed (section 5.1) |
 | `core/ui/ui_app.c`, `ui_menus.c` | small change | Long USER_3 and `A_SPEAK` call `voice_say_status()` instead of the toast; the toast stays for builds without `CONFIG_VOICE` |
@@ -245,6 +247,14 @@ As written (2026-12-11): the status key says the brief readout first, the mode, 
 it ("3, Valley", or "VFO" and the frequency) and the power; the key again while it speaks or within
 `UI_VOICE_MORE_PASSES` quiet UI passes after gives the full one above, and round to brief. Actions > Speak status gives
 the full one at once (`ui_voice_status(full)`).
+
+### 6.1 The signal report
+
+A key set to Signal report ([ui.md](ui.md) 3.1) shows the received level as a toast, the S meter and dBm: "S9+20dB,
+-73 dBm", "S4, -120 dBm". The toast is said as any toast is (5.1), at Status and above, word by word from the
+vocabulary (section 4): "S 9, plus 20 D B, minus 73 D B M". No recording is needed for the readings. In Morse code
+(14) it is keyed S9+20DB -73 DBM.
+
 ## 7. Making packs
 
 `tools/voicepack.py` (written: `audition`, `build` and `check`, with the vocoder built for the host from `core/mbe` by
@@ -339,6 +349,9 @@ The editor disables cancellation during transfer. See [Windows build and test in
 | Phonetic spelling | On, Off | Off |
 | Speak on power-up | On, Off | Off; On without a display: "RadioFoundry, battery 80 percent, channel ..." |
 | Prompt volume | the existing tone volume (`UI_SET_TONE_VOLUME`) | |
+| Prompts as | Speech, Morse code (section 14) | Speech |
+| Morse speed | 5-40 WPM (section 14) | 20 WPM |
+| Morse pitch | 400-1000 Hz, 50 Hz steps (section 14) | 700 Hz |
 
 Without a pack in flash, the level row explains why: "No voice pack: install one with rfoundry voice".
 
@@ -374,7 +387,8 @@ ready signal bits 3-4, in the byte that was `reserved11`, which older records ha
 ready, rather than before the input engine; the key's events are dropped with the splash's. It waits up to 3 s for
 the pack check before the first level, so a radio with a pack speaks rather than beeps. The voice key is the keymap
 entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page
-aren't written.
+aren't written. The next level comes 2 s after the last, but never before the last has been said and
+`UI_VOICE_BOOT_AFTER_MS` (500 ms) more have passed: in Morse code "VOICE PROMPTS MENUS" takes longer than the step.
 
 The ready signal (Settings > Sound > Ready signal, `UI_SET_VOICE_READY`, `settings_t.voice_flags`): once per start, when
 the pack check is done (`voice_pack_pending` false), at any level but Off. Tone, the default: two rising notes
@@ -399,6 +413,8 @@ loaded. That is a separate decision, not part of this.
 |---|---|
 | `tests/host/voicePackTest.c` | header and CRC, binary search, a missing hash, a truncated pack, an entry at the flash area's end |
 | `tests/host/voiceTextTest.c` | frequencies, numbers, callsigns (phonetic and not), mixed names, the fallback to spelling |
+| `tests/host/voiceMorseTest.c` | the text as Morse characters (section 14.1): folding, numbers, the abbreviations, the cut at a word; ITU punctuation; the S meter (6.1) |
+| `tests/host/voicePlayerTest.c`, Morse | with no pack, each element and gap to the sample at the speed and pitch, a word space between texts and after them, texts longer than a piece, a key's stop, a transmission, the switch back to speech |
 | `uiFlowTest` flows | menu moves queue the expected texts (`said=` from `voice.last`); a redraw queues nothing; a key flushes; PTT flushes |
 | SIL | a pack built by `voicepack.py` decodes through `imbe_dec_frame` to PCM whose level matches the target |
 | HIL `test_voice.py` (`feature("voice")`) | `voice.pack` reports the installed pack; the status key queues the readout; `voice.dec_max_us` stays under 5,000 on each platform |
@@ -465,3 +481,53 @@ every pull request.
 - Decode time on the STM32F4 radios, which hasn't been measured.
 - On HR_C6000 radios, ducking FM (5.2): whether the FM receive RAM sounds right as speech with the receive filters
   on, and whether the switch to and from the MCU's mix clicks.
+
+## 14. Morse code
+
+An operator who reads Morse code can have the prompts keyed instead of spoken: Settings > Sound > Prompts as, Morse
+code. The same texts go out at the same levels (8), as a tone at a set speed and pitch. No voice pack is needed, so a
+radio with a voice build and no pack can use it.
+
+| Setting (Settings > Sound) | Values | Default | Stored |
+|---|---|---|---|
+| Prompts as | Speech, Morse code | Speech | `voice_flags` bit 5, `SETTINGS_VOICE_MORSE` |
+| Morse speed | 5-40 WPM, on the PARIS standard | 20 WPM | `voice_cw_wpm` |
+| Morse pitch | 400-1000 Hz, 50 Hz steps | 700 Hz | `voice_cw_pitch`, in 10 Hz |
+
+A factory reset keeps all three, as it keeps the level ([settings-store.md](settings-store.md) 3).
+
+### 14.1 What is keyed
+
+Each text a prompt says (`voice_say`) becomes Morse text (`voice_morse_text`, `core/radio/voice_morse.c`):
+
+| Rule | Example |
+|---|---|
+| Letters in upper case, digits, and the punctuation of ITU-R M.1677-1 (`. , : ? ' - / ( ) " = + @`) | Valley: VALLEY |
+| A Latin-1 letter without its accent; any other character left out, while control codes, icons and a Chinese catalog's characters part words | Café: CAFE; 100%: 100 |
+| A number's zeros at the end of its decimals dropped, as an operator reads a frequency | 438.500000: 438.5 |
+| The `.`, `,` and `:` the screen ends a word with dropped, long characters in Morse | Saved.: SAVED |
+| The radio's own words as operators abbreviate them, and as the screen shows some | power PWR, channel CH, talkgroup TG, timeslot TS, color code CC, private PC, battery BAT, transmit TX, receive RX, megahertz MHZ, kilohertz KHZ; percent left out |
+| Plus and minus as `+` and `-`, joined to the number after them | plus 5 megahertz: +5 MHZ |
+| The names the text editor says for the characters it types, as the characters | comma `,`, question mark `?`, at `@` |
+
+A text is cut at a word at 95 characters. Each text is followed by a word space (7 units), so texts queued one after
+another, or later, never run together. At 20 WPM the brief status readout, FM 3 VALLEY PWR HIGH, takes about 12 s;
+any key stops it, as it stops speech.
+
+### 14.2 The keyer
+
+The player (`core/radio/voice.c`) keeps the Morse text in a 256-character ring beside the pack's frames: the UI task
+writes it (`voice_say`) and the audio side reads it. The audio side takes the text in pieces of up to 40 characters
+(a `morse_t`), cut after a word, steps each with `morse_next` (`core/radio/morse.h`, the CW ID's timing: dot 1 unit,
+dash 3, gaps 1, 3 and 7, a dot 1200 / WPM ms) and plays each element through the beep engine's tone generator
+(`beep_gen_t`, its 2 ms fades) at a beep's loudness for the tone volume (`BEEP_AMP_PER_LEVEL`). Elements start and end
+to the sample, inside the 20 ms blocks. Everything else is the speech path's: the beep stream (5.2), received audio
+12 dB down under it, a key stops it (`voice_stop`), PTT drops it, and `voice_queued` and `voice_busy` cover it.
+
+With Morse on, `voice_ready` is true with or without a pack, and `voice_pack_pending` false, so the ready signal and
+the power-on key (8.1) don't wait for the pack check. Switching between speech and Morse drops what the other had
+queued. The UI hands the settings to the player on every pass (`voice_set_morse`, `player_sync` in
+`core/ui/ui_voice.c`). The debug link's `voice.morse` gives the speed in use (0: speech) and `voice.morse_chars` the
+characters queued.
+
+Build switch `CONFIG_VOICE_CW`, on with `CONFIG_VOICE` and needing it ([build-config.md](../build-config.md)).

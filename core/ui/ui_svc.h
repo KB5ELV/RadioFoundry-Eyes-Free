@@ -507,6 +507,11 @@ typedef enum {
 	UI_SET_VOICE_PHONETIC,
 	// The ready signal once the voice pack is checked after start: SETTINGS_VREADY_* (settings_t.voice_flags)
 	UI_SET_VOICE_READY,
+	// Prompts as 0 speech, 1 Morse code (CONFIG_VOICE_CW; settings_t.voice_flags SETTINGS_VOICE_MORSE), its speed in
+	// words per minute (MORSE_WPM_MIN..MAX; settings_t.voice_cw_wpm) and its pitch in Hz (400..1000; settings_t.voice_cw_pitch)
+	UI_SET_VOICE_MORSE,
+	UI_SET_MORSE_WPM,
+	UI_SET_MORSE_PITCH,
 	UI_SET_COUNT
 } ui_setting_t;
 

@@ -27,6 +27,7 @@
 #include "radio/sigtone.h"
 #include "radio/mic_gain.h"
 #include "radio/ref_trim.h"
+#include "radio/morse.h"
 #include "radio/radio_am.h"
 #include "radio/radio_bands.h"
 #include "input/keyassign.h"
@@ -6907,6 +6908,7 @@ static const int16_t v_keyfn_press[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_MONITO
 #if CONFIG_YSF
 					 KEYFN_YSF_ROOMS,
 #endif
+					 KEYFN_SIGNAL_REPORT,
 };
 static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_MONITOR, "Monitor"), TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"),
@@ -6933,6 +6935,7 @@ static const tr_id_t n_keyfn_press[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYF
 #if CONFIG_YSF
 					     TRN(WX_TITLE, "Rooms"),
 #endif
+					     TRN(KEYFN_VALUE_SIGNAL_REPORT, "Signal report"),
 };
 static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TARGET, KEYFN_POWER, KEYFN_ZONE_UP,
 					KEYFN_ZONE_DOWN, KEYFN_SCAN, KEYFN_SCAN_SKIP, KEYFN_MONITOR_TOGGLE,
@@ -6953,6 +6956,7 @@ static const int16_t v_keyfn_hold[] = { KEYFN_DEFAULT, KEYFN_NONE, KEYFN_TALK_TA
 #if CONFIG_YSF
 					KEYFN_YSF_ROOMS,
 #endif
+					KEYFN_SIGNAL_REPORT,
 };
 static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN_VALUE_NOTHING, "Nothing"),
 	TRN(KEYFN_VALUE_TALK_TARGET, "Talk target"), TRN(KEYFN_VALUE_POWER_LEVEL, "Power level"),
@@ -6978,6 +6982,7 @@ static const tr_id_t n_keyfn_hold[] = { TRN(VALUE_DEFAULT, "Default"), TRN(KEYFN
 #if CONFIG_YSF
 					    TRN(WX_TITLE, "Rooms"),
 #endif
+					    TRN(KEYFN_VALUE_SIGNAL_REPORT, "Signal report"),
 };
 #endif
 static const int16_t v_updown[] = { 0, 1, 2 };
@@ -7079,6 +7084,11 @@ static const int16_t v_vready[] = { 1, 0, 2 };
 static const tr_id_t n_vready[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_READY_TONE, "Tone"),
 				    TRN(VOICE_READY_VOICE, "Voice") };
 #endif
+#if CONFIG_VOICE_CW
+// Prompts as speech from the voice pack or as Morse code (docs/spec/voice-prompts.md 14)
+static const int16_t v_vmorse[] = { 0, 1 };
+static const tr_id_t n_vmorse[] = { TRN(VOICE_VALUE_SPEECH, "Speech"), TRN(VOICE_VALUE_MORSE_CODE, "Morse code") };
+#endif
 
 static const set_item_t s_sound[] = {
 	NUMBER(TRN(TITLE_VOLUME, "Volume"), "speaker loudness", UI_SET_VOLUME, 0, RADIO_VOLUME_MAX, 1, NULL),
@@ -7095,6 +7105,14 @@ static const set_item_t s_sound[] = {
 #if CONFIG_VOICE
 	TOGGLE(TRN(SET_LABEL_PHONETIC_SPELLING, "Phonetic spelling"), "alpha bravo", UI_SET_VOICE_PHONETIC),
 	LIST(TRN(SET_LABEL_READY_SIGNAL, "Ready signal"), "ready start", UI_SET_VOICE_READY, v_vready, n_vready),
+#endif
+#if CONFIG_VOICE_CW
+	LIST(TRN(SET_LABEL_PROMPTS_AS, "Prompts as"), "morse code cw telegraphy", UI_SET_VOICE_MORSE, v_vmorse,
+	     n_vmorse),
+	NUMBER(TRN(SET_LABEL_MORSE_SPEED, "Morse speed"), "cw wpm words per minute", UI_SET_MORSE_WPM, MORSE_WPM_MIN,
+	       MORSE_WPM_MAX, 1, " WPM"),
+	NUMBER(TRN(SET_LABEL_MORSE_PITCH, "Morse pitch"), "cw tone frequency", UI_SET_MORSE_PITCH, 400, 1000, 50,
+	       " Hz"),	// settings_t.voice_cw_pitch's range
 #endif
 	TOGGLE(TRN(SET_LABEL_MESSAGE_TONE, "Message tone"), NULL, UI_SET_MESSAGE_TONE),
 #if CONFIG_VIBRATE

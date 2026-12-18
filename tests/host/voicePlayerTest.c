@@ -2,13 +2,15 @@
 // Copyright (c) 2026 The RadioFoundry Authors
 // The voice prompt player (core/radio/voice.c, docs/spec/voice-prompts.md 3, 5): a pack in a simulated flash is found
 // and checked, text is looked up and read ahead, frames decode into the speaker with received audio ducked, and a
-// key or a transmission stops it
+// key or a transmission stops it. And keyed as Morse code (14), with no pack
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "board.h"
 #include "mbe/imbe.h"
 #include "mbe/mbe_est.h"
+#include "radio/beep.h"
+#include "radio/morse.h"
 #include "radio/voice.h"
 #include "radio/voice_text.h"
 #include "storage/storage.h"
@@ -32,6 +34,29 @@ void storage_quick_unlock(void) { }
 
 static int stream_needs;
 void beep_stream_need(bool shared) { (void)shared; stream_needs++; }
+
+// The beep engine's tone generator (beep.c) as a stand-in: amp for each sample of a step with a tone, 0 for one
+// without, so a test sees each element's first and last sample
+static uint16_t gen_hz;		// the last tone's pitch
+void beep_gen_start(beep_gen_t *g, const beep_seg_t *s, uint8_t n, int32_t amp_q15)
+{
+	memset(g, 0, sizeof *g);
+	g->seg = s;
+	g->n = n;
+	g->amp = amp_q15;
+	g->left = n != 0 ? (uint32_t)s->ms * (AUDIO_RATE_HZ / 1000u) : 0u;
+	if (n != 0 && s->hz != 0) {
+		gen_hz = s->hz;
+	}
+}
+bool beep_gen_block(beep_gen_t *g, int16_t *pcm, unsigned count)
+{
+	for (unsigned k = 0; k < count; k++) {
+		pcm[k] = g->left != 0 && g->seg->hz != 0 ? (int16_t)g->amp : 0;
+		g->left -= g->left != 0 ? 1u : 0u;
+	}
+	return g->left != 0;
+}
 
 #define FLASH_SIZE	0x40000u
 #define VOICE_ADDR	0x20000u
@@ -302,6 +327,138 @@ static void test_damaged_pack(void)
 	CHECK(voice_ready());
 }
 
+// Key what is queued as Morse code: the runs of tone (positive) and silence (negative), in samples, until the player
+// is done. The last run is the gap after the text and the end of its block
+#define RUNS_MAX	512
+static int runs(int16_t fill, int32_t *out, uint32_t *blocks)
+{
+	int16_t spk[AUDIO_BLOCK_SAMPLES];
+	int n = 0;
+	bool on = false;
+	int32_t len = 0;
+	*blocks = 0;
+	for (int b = 0; b < 2000; b++) {
+		voice_poll();
+		for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
+			spk[i] = fill;
+		}
+		if (!voice_mix(spk)) {
+			break;
+		}
+		(*blocks)++;
+		for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
+			bool tone = spk[i] != fill / 4;
+			if (tone != on && len != 0 && n < RUNS_MAX) {
+				out[n++] = on ? len : -len;
+				len = 0;
+			}
+			on = tone;
+			len++;
+		}
+	}
+	if (len != 0 && n < RUNS_MAX) {
+		out[n++] = on ? len : -len;
+	}
+	return n;
+}
+
+// A text's units, word by word (morse_units keys at most MORSE_TEXT_MAX characters): a word space between words
+static int32_t text_units(const char *t)
+{
+	int32_t u = 0;
+	while (*t != 0) {
+		size_t w = strcspn(t, " ");
+		u += (int32_t)morse_units(t, (uint8_t)w) + (t[w] == ' ' ? 7 : 0);
+		t += w + (t[w] == ' ' ? 1u : 0u);
+	}
+	return u;
+}
+
+// Morse code (14): no pack needed; each text keyed at the speed to the sample, a word space after it, in the pitch
+static void test_morse(void)
+{
+	int32_t r[RUNS_MAX];
+	uint32_t blocks;
+	const int32_t dot = 480;	// 20 WPM: 60 ms, 480 samples
+	sim_flash_create(FLASH_SIZE, &map);	// no pack at all
+	open_pack();
+	CHECK(!voice_ready());
+	voice_set_morse(20, 700);
+	CHECK(voice_ready() && !voice_pack_pending() && st().morse == 20);
+
+	// "Power" goes as PWR (.--. .-- .-.), the received audio 12 dB down under it all
+	CHECK(voice_say("Power"));
+	CHECK(voice_queued() && voice_busy());
+	voice_poll();
+	CHECK(voice_queued());				// until the audio side takes it
+	stream_needs = 0;
+	voice_service(false, false, 50);
+	CHECK(stream_needs == 1);
+	static const int8_t pwr[] = { 1, -1, 3, -1, 3, -1, 1, -3, 1, -1, 3, -1, 3, -3, 1, -1, 3, -1, 1 };
+	int n = runs(4000, r, &blocks);
+	CHECK(n == (int)sizeof pwr + 1);
+	for (int i = 0; i < (int)sizeof pwr && i < n; i++) {
+		CHECK(r[i] == pwr[i] * dot);
+	}
+	CHECK(n > 0 && r[n - 1] <= -7 * dot);		// the word space after the text
+	CHECK(gen_hz == 700);
+	CHECK(!voice_busy() && !voice_queued());
+
+	// Two texts: one word space between them, as inside a text. A frequency's zeros dropped, megahertz as MHZ
+	static const char text[] = "VFO 145.5 MHZ";
+	CHECK(voice_say("VFO") && voice_say("145.500000 megahertz"));
+	n = runs(0, r, &blocks);
+	int32_t total = 0;
+	for (int i = 0; i < n - 1; i++) {
+		total += r[i] < 0 ? -r[i] : r[i];
+	}
+	CHECK(total == text_units(text) * dot);
+
+	// Longer than a morse_t holds: cut at a word, each word whole, the same timing
+	static const char line[] = "ZONE LOCAL CH 3 VALLEY REPEATER ON THE HILL WEST";
+	CHECK(voice_say("zone Local channel 3 Valley repeater on the hill west"));
+	n = runs(0, r, &blocks);
+	total = 0;
+	for (int i = 0; i < n - 1; i++) {
+		total += r[i] < 0 ? -r[i] : r[i];
+	}
+	CHECK(strlen(line) > MORSE_TEXT_MAX && total == text_units(line) * dot);
+	CHECK(st().morse_chars != 0);
+
+	// A key stops it: nothing more is keyed, and what is queued after the stop is
+	int16_t spk[AUDIO_BLOCK_SAMPLES] = { 0 };
+	CHECK(voice_say("settings"));
+	CHECK(voice_mix(spk));
+	voice_stop();
+	CHECK(voice_busy() && !voice_queued());		// the audio side hasn't taken the cut yet
+	CHECK(!voice_mix(spk) && !voice_busy());
+	CHECK(voice_say("E"));
+	n = runs(0, r, &blocks);
+	CHECK(n == 2 && r[0] == dot);
+
+	// A transmission silences it, and drops it
+	CHECK(voice_say("settings"));
+	CHECK(voice_mix(spk));
+	voice_service(false, true, 50);
+	CHECK(!voice_mix(spk));
+	voice_poll();
+	voice_service(false, false, 50);
+	CHECK(!voice_busy());
+
+	// The speed and the pitch: 40 WPM is a 30 ms dot
+	voice_set_morse(40, 600);
+	CHECK(voice_say("T"));
+	n = runs(0, r, &blocks);
+	CHECK(n == 2 && r[0] == 3 * 240 && gen_hz == 600);
+
+	// Back to speech: from the pack (none here), and what Morse had queued is dropped
+	CHECK(voice_say("settings"));
+	voice_set_morse(0, 600);
+	CHECK(!voice_ready() && !voice_say("settings"));
+	CHECK(!voice_mix(spk) && !voice_busy());
+	sim_flash_free();
+}
+
 int main(void)
 {
 	make_loud();
@@ -316,6 +473,7 @@ int main(void)
 	test_transmit_silences();
 	test_damaged_pack();
 	sim_flash_free();
+	test_morse();
 	printf("# voicePlayerTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);
 	return failures ? 1 : 0;
 }

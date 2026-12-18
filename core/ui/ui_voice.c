@@ -82,10 +82,20 @@ static void say_num(const char *what, uint32_t v)
 
 // --- the level (8) ---
 
-// The stored level, SETTINGS_VOICE_*, with the phonetic spelling handed to the player
-static uint8_t level(void)
+// The player's options from the settings: phonetic spelling, and Morse code with its speed and pitch (section 14)
+static void player_sync(void)
 {
 	voice_set_phonetic(ui_svc_setting_get(UI_SET_VOICE_PHONETIC) != 0);
+#if CONFIG_VOICE_CW
+	voice_set_morse(ui_svc_setting_get(UI_SET_VOICE_MORSE) != 0 ? (uint8_t)ui_svc_setting_get(UI_SET_MORSE_WPM) : 0u,
+			(uint16_t)ui_svc_setting_get(UI_SET_MORSE_PITCH));
+#endif
+}
+
+// The stored level, SETTINGS_VOICE_*, with the player's options handed to it
+static uint8_t level(void)
+{
+	player_sync();
 	return (uint8_t)ui_svc_setting_get(UI_SET_VOICE_PROMPTS);
 }
 
@@ -106,6 +116,7 @@ static struct {
 	uint32_t key, ptt;	// raw key bits
 	uint32_t next_ms;	// the next level is said then
 	uint32_t beep_ms;	// the next beep then
+	uint32_t busy_ms;	// the player was last heard then
 } boot;
 
 // The voice key: the key whose DTMF digit is '#' (a keypad radio's bottom right), PTT the keys that key it
@@ -157,10 +168,8 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 			boot.state = 2;
 			return false;
 		}
-		voice_stats_t vs;
-		voice_get_stats(&vs);
-		if ((vs.pack == VOICE_PACK_UNREAD || vs.pack == VOICE_PACK_CHECKING) &&
-		    (int32_t)(now_ms - boot.next_ms) < 0) {
+		player_sync();	// Morse code needs no pack, and speaks at once
+		if (voice_pack_pending() && (int32_t)(now_ms - boot.next_ms) < 0) {
 			return true;	// the pack is still being checked (the caller polls it): speak, not beep
 		}
 		boot.state = 1;
@@ -192,7 +201,11 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 		boot.beeps--;
 		boot.beep_ms = now_ms + UI_VOICE_BOOT_BEEP_MS;
 	}
-	if ((int32_t)(now_ms - boot.next_ms) >= 0) {
+	if (voice_busy()) {
+		boot.busy_ms = now_ms;
+	}
+	// The next level once the last one has been said: Morse code at a slow speed takes longer than the step
+	if ((int32_t)(now_ms - boot.next_ms) >= 0 && now_ms - boot.busy_ms >= UI_VOICE_BOOT_AFTER_MS) {
 		boot.step = (uint8_t)((boot.step + 1u) % sizeof boot_order);
 		boot_say(now_ms);
 	}
@@ -314,6 +327,7 @@ static void toast_say(void)
 
 void ui_voice_tick(void)
 {
+	player_sync();	// before anything asks voice_ready: Morse code needs no pack
 	ready_signal();
 	if (more_window != 0 && !voice_busy()) {
 		more_window--;	// counted from the end of the brief readout

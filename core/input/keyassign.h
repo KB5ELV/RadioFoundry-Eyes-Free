@@ -45,6 +45,7 @@ typedef enum {
 	KEYFN_MONITOR_TOGGLE,	// latch the monitor on / off, as quick tile 5 does (FM: the squelch held open; DMR: digital monitor)
 	KEYFN_SPLIT,		// a duplex channel's repeat, talkaround, reverse in turn, for now (radio-features.md 6.3)
 	KEYFN_YSF_ROOMS,	// the Rooms page (CONFIG_YSF; on a YSF channel)
+	KEYFN_SIGNAL_REPORT,	// the received level once, on the S meter and in dBm, shown and said (docs/spec/ui.md 3.1)
 	KEYFN_COUNT
 } keyfn_t;
 

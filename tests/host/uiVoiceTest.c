@@ -37,9 +37,13 @@ static int beeps;	// ui_svc_beep calls (the stub's hook)
 static bool pending;	// the pack still being checked
 static uint8_t last_beep = 0xFF;
 
+static uint8_t morse_wpm;	// voice_set_morse: 0 speech
+static uint16_t morse_hz;
+
 bool voice_ready(void) { return ready; }
 bool voice_pack_pending(void) { return pending; }
 void voice_set_phonetic(bool on) { phonetic = on; }
+void voice_set_morse(uint8_t wpm, uint16_t hz) { morse_wpm = wpm; morse_hz = hz; }
 void voice_get_stats(voice_stats_t *out)
 {
 	memset(out, 0, sizeof *out);
@@ -254,14 +258,29 @@ static void test_boot_key(void)
 
 	// The pack still being checked: the first level waits for it, at most UI_VOICE_BOOT_WAIT_MS
 	ui_voice_boot_reset();
-	pack_state = VOICE_PACK_CHECKING;
+	pending = true;
 	said[0] = 0;
 	CHECK(ui_voice_boot_step(t, HASH));
 	CHECK(said[0] == 0);
-	pack_state = VOICE_PACK_OK;
+	pending = false;
 	CHECK(ui_voice_boot_step(t + 50, HASH));
 	CHECK(strcmp(said, "Voice prompts|menus") == 0);
 	CHECK(!ui_voice_boot_step(t + 100, PTT | HASH));
+
+	// A level still being said (Morse code at a slow speed): the next one waits for it, then UI_VOICE_BOOT_AFTER_MS
+	ui_voice_boot_reset();
+	CHECK(ui_voice_boot_step(t, HASH));
+	talking = true;
+	for (uint32_t ms = 10; ms < 3000; ms += 10) {
+		CHECK(ui_voice_boot_step(t + ms, HASH));
+	}
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	talking = false;
+	CHECK(ui_voice_boot_step(t + 3000 + UI_VOICE_BOOT_AFTER_MS - 20, HASH));
+	CHECK(strcmp(said, "Voice prompts|menus") == 0);
+	CHECK(ui_voice_boot_step(t + 3000 + UI_VOICE_BOOT_AFTER_MS, HASH));
+	CHECK(strcmp(said, "verbose") == 0);
+	CHECK(!ui_voice_boot_step(t + 4000, PTT | HASH));
 
 	// No pack: a count of beeps (Verbose two), and a beep for "saved"
 	ui_voice_boot_reset();
@@ -352,6 +371,33 @@ int main(void)
 	run("powerkey wait:200");
 	CHECK(sim_view()->power != level);
 	CHECK(strncmp(said, "Power ", 6) == 0);	// the toast, "Power 3W"
+
+	// A key set to signal report (ui.md 3.1): its toast is said, the reading word by word
+	run("signalkey wait:200");
+	CHECK(strcmp(said, "S9, -95 dBm") == 0);
+	radio_view_t *sv = (radio_view_t *)sim_view();
+	sv->rssi_dbm = -63;
+	run("signalkey wait:200");
+	CHECK(strcmp(said, "S9+30dB, -63 dBm") == 0);
+	sv->state = RS_TX;	// nothing to measure
+	run("signalkey wait:200");
+	CHECK(strcmp(said, "No signal reading") == 0);
+	sv->state = RS_IDLE;
+	sv->rssi_dbm = -95;
+
+	// Prompts as Morse code (14): every pass hands the player the speed and the pitch, and 0 for speech
+	CHECK(morse_wpm == 0);
+	ui_svc_setting_set(UI_SET_VOICE_MORSE, 1);
+	ui_svc_setting_set(UI_SET_MORSE_WPM, 25);
+	ui_svc_setting_set(UI_SET_MORSE_PITCH, 650);
+	ui_voice_tick();
+	CHECK(morse_wpm == 25 && morse_hz == 650);
+	ui_svc_setting_set(UI_SET_VOICE_MORSE, 0);
+	ui_voice_tick();
+	CHECK(morse_wpm == 0);
+	ui_svc_setting_set(UI_SET_MORSE_WPM, 20);
+	ui_svc_setting_set(UI_SET_MORSE_PITCH, 700);
+	said[0] = 0;
 
 	// Dual watch is a scan in the view, but the channel it keeps is still said when it changes
 	run("dualkey wait:200");

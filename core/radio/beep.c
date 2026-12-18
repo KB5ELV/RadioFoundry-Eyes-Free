@@ -12,7 +12,6 @@
 #define STORE(x, v)	__atomic_store_n(&(x), (v), __ATOMIC_RELEASE)
 
 #define RAMP_SAMPLES	16		// 2 ms fade in and out of each tone: no clicks
-#define AMP_PER_LEVEL	160		// level 100 = about half of full scale (room to mix over voice)
 // The own stream routes the speaker silent blocks before the tone (one, or the board's speaker_lead_ms) and holds it
 // for a few after: switching the amplifier and the speaker source while the tone plays pops, and turning the route off
 // drops the audio still queued (the tail and its fade out)
@@ -522,7 +521,7 @@ static bool tone_mix(int16_t *spk)
 			segs = patterns[cb_pattern].segs;
 			count = patterns[cb_pattern].count;
 		}
-		beep_gen_start(&cb_gen, segs, count, (int32_t)req_level * AMP_PER_LEVEL);
+		beep_gen_start(&cb_gen, segs, count, (int32_t)req_level * BEEP_AMP_PER_LEVEL);
 		cb_active = true;
 	}
 	if (!cb_active) {

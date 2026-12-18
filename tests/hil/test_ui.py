@@ -9,6 +9,7 @@ rather than from pixels, so they hold on any display; the screenshots are kept f
 key sequences run on the host in tests/host/uiFlowTest.c (every display class and key map), so a failure here that
 the host test doesn't show points at the radio side (input, link, display), not the UI logic."""
 import os
+import re
 import time
 
 import pytest
@@ -404,6 +405,29 @@ def test_quick_monitor_latch(home):
     r.press("5")
     r.wait_for(lambda x: x.get("monitor") == "0", what="monitor off again")
     leave_quick(r)
+
+
+@pytest.mark.feature("key_assign")
+def test_signal_report(home):
+    """The Signal report key function (ui.md 3.1) on an FM channel: a toast with the S meter (S9 = -93 dBm from 30 MHz up,
+    6 dB an S unit) and the level in dBm the core reports. Receive only: nothing is keyed."""
+    r = fm_home(home)
+    r.press("signal")
+    v = r.wait_for(lambda x: "dBm" in x.get("ui.toast", "") or "reading" in x.get("ui.toast", ""),
+                   sections=("link",), what="the signal report's toast")
+    toast = v.get("ui.toast", "")
+    m = re.fullmatch(r"S([0-9])(?:\+([0-9]+)dB)?, (-?[0-9]+) dBm", toast)
+    assert m, toast
+    dbm = int(m.group(3))
+    core = as_int(r.core().get("rssi_dbm"), 0)
+    assert abs(core - dbm) <= 6, (toast, core)  # read a moment apart
+    s, over, d = int(m.group(1)), int(m.group(2) or 0), dbm + 93
+    if d >= 10:
+        assert s == 9 and over == min(d // 10 * 10, 90), toast
+    elif d >= 0:
+        assert s == 9 and over == 0, toast
+    else:
+        assert over == 0 and s == max(0, 9 - (3 - d) // 6), toast
 
 
 @pytest.mark.feature("vox")

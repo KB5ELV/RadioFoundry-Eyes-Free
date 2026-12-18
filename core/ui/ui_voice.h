@@ -46,10 +46,12 @@ void ui_voice_tick(void);
 
 // The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys
 // (input_raw_keys) every few ms after the splash, until it returns false. The first call returns false at once unless
-// the voice key is held without PTT; then the levels are said in turn, one every UI_VOICE_BOOT_STEP_MS, the one said
-// last is stored when the key is released ("saved"), and PTT cancels. Without a pack each level is a count of beeps.
-// The caller drops the key's events afterwards
+// the voice key is held without PTT; then the levels are said in turn, one every UI_VOICE_BOOT_STEP_MS and never before
+// the last one has been said and UI_VOICE_BOOT_AFTER_MS more have passed (Morse code), the one said last is stored when
+// the key is released ("saved"), and PTT cancels. Without a pack each level is a count of beeps. The caller drops the
+// key's events afterwards
 #define UI_VOICE_BOOT_STEP_MS	2000u
+#define UI_VOICE_BOOT_AFTER_MS	500u
 #define UI_VOICE_BOOT_BEEP_MS	250u
 #define UI_VOICE_BOOT_WAIT_MS	3000u	// at most this long for the pack check before the first level
 bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw);

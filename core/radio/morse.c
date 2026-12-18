@@ -39,6 +39,13 @@ uint8_t morse_code(char c)
 	case '?': return 0x4C;	// ..--..
 	case '.': return 0x55;	// .-.-.-
 	case ',': return 0x73;	// --..--
+	case ':': return 0x78;	// ---...
+	case '\'': return 0x5E;	// .----.
+	case '(': return 0x36;	// -.--.
+	case ')': return 0x6D;	// -.--.-
+	case '"': return 0x52;	// .-..-.
+	case '+': return 0x2A;	// .-.-.
+	case '@': return 0x5A;	// .--.-.
 	default: return 0;
 	}
 }
@@ -77,8 +84,7 @@ static uint8_t next_char(const morse_t *m, uint8_t pos, bool *space)
 	return m->len;
 }
 
-// The next segment: key down or up for units; false when the text is over
-static bool next_segment(morse_t *m, bool *key, uint8_t *units)
+bool morse_next(morse_t *m, bool *key, uint8_t *units)
 {
 	if (m->done) {
 		return false;
@@ -132,7 +138,7 @@ uint32_t morse_units(const char *text, uint8_t len)
 	uint8_t units;
 	uint32_t total = 0;
 	load(&m, text, len);
-	while (next_segment(&m, &key, &units)) {
+	while (morse_next(&m, &key, &units)) {
 		total += units;
 	}
 	return total;
@@ -155,7 +161,7 @@ bool morse_poll(morse_t *m, uint32_t now_ms)
 			// shorten or skip the overdue elements, which is heard as a rush and garbles the text
 			m->until = now_ms;
 		}
-		if (!next_segment(m, &key, &units)) {
+		if (!morse_next(m, &key, &units)) {
 			break;
 		}
 		m->key = key;

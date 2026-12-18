@@ -229,6 +229,9 @@
 #ifndef CONFIG_VOICE
 #define CONFIG_VOICE			0
 #endif
+#ifndef CONFIG_VOICE_CW
+#define CONFIG_VOICE_CW			CONFIG_VOICE
+#endif
 #ifndef CONFIG_DISPLAY_MONO
 #define CONFIG_DISPLAY_MONO		0
 #endif
@@ -523,6 +526,9 @@
 #endif
 #if CONFIG_VOICE && !CONFIG_BEEP
 #error "CONFIG_VOICE needs CONFIG_BEEP (voice prompts play through the beep's stream)"
+#endif
+#if CONFIG_VOICE_CW && !CONFIG_VOICE
+#error "CONFIG_VOICE_CW needs CONFIG_VOICE"
 #endif
 #if CONFIG_VOICE_CAPTURE && !CONFIG_DMR
 #error "CONFIG_VOICE_CAPTURE needs CONFIG_DMR"

@@ -14,6 +14,7 @@
 #include "board.h"
 #include "hal_time.h"
 #include "radio/radio.h"
+#include "radio/smeter.h"	// STRENGTH is dB over S9
 #include "dmr/ipGateway.h"
 #include "debuglink/dl_fmt.h"
 
@@ -29,7 +30,6 @@ _Static_assert(2 * OUT_MAX <= TCP_TXBUF, "an answer in flight must leave room fo
 #define FREQ_HOLD_MS		1000u	// a frequency just set is reported until the radio shows it, at most this long
 #define PTT_MAX_MS		180000u	// a PTT from the network is released after this long, whatever the client does
 #define PTT_GAP_MS		1000u	// and may be keyed again only this long after it was released
-#define S9_DBM			(-93)	// STRENGTH is dB over S9; the IARU's VHF / UHF S9 is -93 dBm
 
 // Hamlib error numbers (answered negated)
 #define RIG_EINVAL		1
@@ -292,7 +292,7 @@ static bool command(int c, char *line)
 	} else if (IS("l", "get_level")) {
 		if ((a1 != NULL) && (strcmp(a1, "STRENGTH") == 0)) {
 			get = true;
-			int s = (view->rssi_dbm != 0) ? (view->rssi_dbm - S9_DBM) : -54;
+			int s = (view->rssi_dbm != 0) ? (view->rssi_dbm - smeter_s9_dbm(view->ch.rx_hz)) : -54;
 
 			dl_text(&ot, ext ? "get_level: STRENGTH\n%d\n" : "%d\n", s);
 		} else if ((a1 != NULL) && (strcmp(a1, "RFPOWER") == 0)) {

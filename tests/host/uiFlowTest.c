@@ -1581,13 +1581,17 @@ static const flow_t flows_k[] = {
 	{ "K top key hold: call back last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=12 shows=Call_back",
 	  1, false },
 #if CONFIG_YSF
-	// (Rooms is the last function in a build with YSF)
-	{ "K top key hold: Rooms last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=23 shows=Rooms",
+	// (Rooms is the last function but one in a build with YSF, Signal report the last)
+	{ "K top key hold: Rooms", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=23 shows=Rooms",
 	  1, false },
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
-	  false },
+	{ "K top key hold: Signal report last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
+	  "set47=24 shows=Signal_report", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0",
+	  1, false },
 #else
-	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
+	{ "K top key hold: Signal report last", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
+	  "set47=24 shows=Signal_report", 1, false },
+	{ "K top key hold wraps to default", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok", "set47=0", 1,
 	  false },
 #endif
 	{ "K top key hold: TG name / number after call back", "ok 7 8 up ok ok ok ok ok ok ok ok ok ok ok ok ok ok ok", "ok",
@@ -1662,6 +1666,12 @@ static const flow_t flows_k[] = {
 	  "split=0 toast=Hotspot_on:_OK_stops_it screen=hotspot", 1, false },
 	{ "K talkaround ends with BACK", "down splitkey wait:3000", "back", "split=0 txhz=147660000", 1, false },
 	{ "K talkaround ends with the channel", "down splitkey", "up down", "split=0 txhz=147660000", 2, false },
+	// Signal report (KEYFN_SIGNAL_REPORT, ui.md 3.1): the level now on the S meter (S9 = -93 dBm) and in dBm, a toast;
+	// over S9 + 10 dB the dB over it
+	{ "K signal report key", "", "signalkey", "toast=S9,_-95_dBm screen=home", 1, false },
+	{ "K signal report key, long press, from a menu", "ok 7", "long:signalkey", "toast=S9,_-95_dBm", 1, false },
+	{ "K signal report key, a strong signal", "rssi:-71", "signalkey", "toast=S9+20dB,_-71_dBm", 1, false },
+	{ "K signal report key, a weak one", "rssi:-120", "signalkey", "toast=S4,_-120_dBm", 1, false },
 	// Dual watch: the selected channel's, wherever the receiver is (ui_dual_view)
 	{ "K talkaround key in dual watch, the receiver on B", "down quick 7", "tune:b splitkey",
 	  "split=1 toast=DIR", 1, false },

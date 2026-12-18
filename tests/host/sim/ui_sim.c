@@ -22,6 +22,7 @@
 //                       radio left it
 //   busy:a|b|none       dual watch: the radio's mark for a signal found on A / B in the wait after a call
 //   dlpos:<n>           another task (the debug link) asks the radio for position n of the zone
+//   rssi:<dbm>          the received level the radio reports (radio_view_t.rssi_dbm)
 //   dldual:<n>          the debug link's scan dual: the radio watches the channel it is on (A) and position n
 //   dlstop              the debug link's scan stop (dual watch: ends on the selected channel, view.dual_stops)
 //   dlsel:a|b           the debug link selects A or B of the dual watch (view.dual_sel); no UI tick after it
@@ -2942,6 +2943,9 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	ui_svc_setting_set(UI_SET_ARS_SERVER, 0);
 	ui_svc_setting_set(UI_SET_IP_GATEWAY, 0);
 	ui_svc_setting_set(UI_SET_PTT_LOCKED, 1);
+	ui_svc_setting_set(UI_SET_VOICE_MORSE, 0);	// as ui_svc_storage.c reads an older record
+	ui_svc_setting_set(UI_SET_MORSE_WPM, 20);
+	ui_svc_setting_set(UI_SET_MORSE_PITCH, 700);
 	for (uint8_t id = UI_SET_CALL_END_TONE; id <= UI_SET_EMERGENCY_TONE; id++)
 		ui_svc_setting_set(id, id != UI_SET_SCAN_TONE);	// as on a new radio: the scan stop tone off, the rest on
 	ui_svc_setting_set(UI_SET_HEAR_ALL_DEFAULT, 0);
@@ -3005,6 +3009,7 @@ static const struct { const char *name; uint8_t action; } keys[] = {
 	{ "splitkey", ACT_SPLIT },
 	{ "volkey", ACT_VOLUME },
 	{ "roomskey", ACT_YSF_ROOMS },
+	{ "signalkey", ACT_SIGNAL_REPORT },
 	{ "0", ACT_DIGIT_0 }, { "1", ACT_DIGIT_1 }, { "2", ACT_DIGIT_2 }, { "3", ACT_DIGIT_3 }, { "4", ACT_DIGIT_4 },
 	{ "5", ACT_DIGIT_5 }, { "6", ACT_DIGIT_6 }, { "7", ACT_DIGIT_7 }, { "8", ACT_DIGIT_8 }, { "9", ACT_DIGIT_9 },
 };
@@ -3013,7 +3018,8 @@ static bool on_map(uint8_t action, bool lng)
 {
 	if ((action >= ACT_POWER && action <= ACT_VOLUME) || action == ACT_VFO_TOGGLE || action == ACT_DUAL_WATCH ||
 	    action == ACT_AB || action == ACT_TALK_TARGET || action == ACT_TALK_LABEL ||
-	    action == ACT_SCAN_SKIP || action == ACT_MONITOR_TOGGLE || action == ACT_SPLIT || action == ACT_YSF_ROOMS)
+	    action == ACT_SCAN_SKIP || action == ACT_MONITOR_TOGGLE || action == ACT_SPLIT || action == ACT_YSF_ROOMS ||
+	    action == ACT_SIGNAL_REPORT)
 		// any side key can be set to send these; the few-key map has none, but a radio with side keys and no QUICK key
 		// is the case the key lock needs on it
 		return board.side_key_count != 0 || cur_map == SIM_MAP_F;
@@ -3431,6 +3437,11 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "wait") == 0) {
 		advance(arg != NULL ? (uint32_t)atoi(arg) : 1000u);
+		return true;
+	}
+	if (strcmp(t, "rssi") == 0 && arg != NULL) {
+		view.rssi_dbm = (int16_t)atoi(arg);
+		changed();
 		return true;
 	}
 	if (strcmp(t, "rx") == 0 || strcmp(t, "call") == 0) {

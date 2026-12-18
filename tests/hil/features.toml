@@ -190,6 +190,23 @@ source = ["core/dmr/trunk", "core/radio/radio_trunk.c", "core/radio/radio_trunk.
 switch = "VOICE_CAPTURE"
 spec = "docs/spec/debuglink.md"
 
+[feature.voice]
+switch = "VOICE"
+spec = "docs/spec/voice-prompts.md"
+source = ["core/radio/voice.c", "core/radio/voice.h", "core/radio/voice_text.c", "core/radio/voice_text.h",
+          "core/ui/ui_voice.c", "core/ui/ui_voice.h"]
+planned_tests = ["tests/hil/test_voice.py::test_pack_reported", "tests/hil/test_voice.py::test_status_key"]
+
+[feature.voice_cw]
+switch = "VOICE_CW"
+spec = "docs/spec/voice-prompts.md"
+source = ["core/radio/voice_morse.c", "core/radio/voice_morse.h", "core/radio/morse.c", "core/radio/voice.c"]
+planned_tests = ["tests/hil/test_voice.py::test_morse_prompts"]
+
+[feature.display_mono]
+switch = "DISPLAY_MONO"
+spec = "docs/spec/voice-prompts.md"
+
 [feature.dmr_signaling]
 switch = "DMR_SIGNALING"
 spec = "docs/spec/dmr-data.md"

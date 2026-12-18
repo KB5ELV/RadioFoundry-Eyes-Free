@@ -78,6 +78,48 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the
 number then the letters ("+7.6M": "plus seven point six M"), and callsigns letter by letter.
 
+## Morse code
+
+If you read Morse code, the radio can send its prompts as Morse code instead of speech. Set **Settings > Sound >
+Prompts as** to **Morse code**. The radio then sends everything it would say, at the same [level](#levels), as a Morse
+tone. Morse code doesn't need a voice pack, so it works with any firmware built with voice prompts, even before you
+install a pack.
+
+| Setting (**Settings > Sound**) | Values | Default |
+|---|---|---|
+| Prompts as | Speech, Morse code | Speech |
+| Morse speed | 5 to 40 WPM | 20 WPM |
+| Morse pitch | 400 to 1000 Hz | 700 Hz |
+
+The radio sends what the screen shows, in capitals, with a few changes that keep it short:
+
+| On the screen or in speech | In Morse code |
+|---|---|
+| Power, Channel, Talkgroup, Timeslot, Color code, Battery | PWR, CH, TG, TS, CC, BAT |
+| Transmit, Receive | TX, RX |
+| Megahertz, kilohertz | MHZ, KHZ |
+| A frequency such as 438.500 | 438.5 |
+| An offset such as plus 5 megahertz | +5 MHZ |
+| A percentage such as 72% | 72 |
+| A letter with an accent, such as É | E |
+| A full stop, comma or colon at the end of a word | Nothing |
+
+For example, the status key's short readout on an FM channel is FM 3 VALLEY PWR HIGH. Any key stops the Morse code,
+just as it stops speech, and the radio answers the new key right away.
+
+When you hold **#** at power-on to choose the level, the levels are sent in Morse code too, and the next level starts
+after the previous one has been sent. With the ready signal set to Voice, the radio sends READY.
+
+## Signal report
+
+To check the signal you receive, set a key to **Signal report** in **Settings > Keys**. Each press shows the level on
+the S meter and in dBm, such as "S9+10dB, -83 dBm" or "S4, -120 dBm". With voice prompts on, the radio reads it out:
+"S 9, plus 10 D B, minus 83 D B M", or S9+10DB -83 DBM in Morse code. From 30 MHz up, S9 is -93 dBm and each S unit
+is 6 dB.
+
+On FM the reading is the signal on the channel at that moment, with the squelch open or closed, so on a quiet channel
+it gives the noise level. While you transmit there is nothing to measure, and the radio shows "No signal reading".
+
 ## Received audio
 
 A prompt plays over a call: the received audio is turned down 12 dB while it speaks and comes back after. On some

@@ -23,6 +23,7 @@ static const uint8_t fn_action[KEYFN_COUNT] = {
 #if CONFIG_YSF
 	[KEYFN_YSF_ROOMS] = ACT_YSF_ROOMS,
 #endif
+	[KEYFN_SIGNAL_REPORT] = ACT_SIGNAL_REPORT,
 };
 
 bool keyassign_allowed(uint8_t fn, bool hold)

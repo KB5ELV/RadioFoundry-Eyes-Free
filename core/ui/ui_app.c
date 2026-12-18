@@ -25,6 +25,7 @@
 #include "i18n.h"
 #include "input/input.h"
 #include "radio/tones.h"
+#include "radio/smeter.h"
 #include "config.h"
 #if CONFIG_VOICE
 #include "ui_voice.h"
@@ -1111,6 +1112,33 @@ static void power_key(void)
 		return;
 	radio_req_power(1);
 	power_toast((uint8_t)((view->power + 1u) % board.power_count));
+}
+
+// A key set to signal report: the received level now, on the S meter and in dBm ("S9+30dB, -63 dBm"), as a toast,
+// which voice prompts say ("S 9 plus 30 D B, minus 63 D B M"). No level while transmitting, nor from a receiver that
+// gives none (0)
+static void signal_report(void)
+{
+	static char msg[24];
+	if (view->state == RS_TX || view->rssi_dbm == 0) {
+		ui_toast(TR(SIGNAL_TOAST_NO_READING, "No signal reading"));
+		return;
+	}
+	uint8_t over;
+	uint8_t s = smeter_units(view->rssi_dbm, view->ch.rx_hz, &over);
+	sbuf_t b;
+	sb_init(&b, msg, sizeof msg);
+	sb_chr(&b, 'S');
+	sb_u32(&b, s, 1);
+	if (over != 0) {
+		sb_chr(&b, '+');
+		sb_u32(&b, over, 1);
+		sb_str(&b, "dB");
+	}
+	sb_str(&b, ", ");
+	sb_i32(&b, view->rssi_dbm);
+	sb_str(&b, " dBm");
+	ui_toast(msg);
 }
 
 static void zone_step(int dir)
@@ -2471,6 +2499,9 @@ void ui_app_key(const input_event_t *ev)
 			return;
 		case ACT_SPLIT:
 			ui_split_key();
+			return;
+		case ACT_SIGNAL_REPORT:
+			signal_report();
 			return;
 #if CONFIG_DUAL_WATCH
 		case ACT_DUAL_WATCH:

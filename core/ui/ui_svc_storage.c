@@ -19,6 +19,7 @@
 #include "radio/radio.h"
 #include "settings/settings.h"
 #include "radio/ref_trim.h"
+#include "radio/morse.h"
 #include "storage/storage.h"
 #include "crash/crash.h"
 #include "codeplug/codeplug.h"
@@ -260,6 +261,17 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_PHONETIC) != 0;
 	case UI_SET_VOICE_READY:
 		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VREADY_MASK) >> SETTINGS_VREADY_SHIFT;
+	case UI_SET_VOICE_MORSE:
+		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_MORSE) != 0;
+	case UI_SET_MORSE_WPM: {
+		uint8_t wpm = SETTINGS_FIELD(voice_cw_wpm);
+		return wpm >= MORSE_WPM_MIN && wpm <= MORSE_WPM_MAX ? wpm : MORSE_WPM_DEFAULT;
+	}
+	case UI_SET_MORSE_PITCH: {
+		uint8_t pitch = SETTINGS_FIELD(voice_cw_pitch);
+		return 10 * (pitch >= SETTINGS_CW_PITCH_MIN && pitch <= SETTINGS_CW_PITCH_MAX ? pitch :
+			     SETTINGS_CW_PITCH_DEFAULT);
+	}
 	case UI_SET_BRIGHTNESS: {
 		uint8_t brightness = SETTINGS_FIELD(brightness);
 		return brightness >= 10 && brightness <= 100 ? brightness : 100;
@@ -618,6 +630,26 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->voice_flags = (uint8_t)(value != 0 ? st->voice_flags | SETTINGS_VOICE_PHONETIC :
 							 st->voice_flags & ~SETTINGS_VOICE_PHONETIC);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_VOICE_MORSE:
+		st = settings_begin();
+		st->voice_flags = (uint8_t)(value != 0 ? st->voice_flags | SETTINGS_VOICE_MORSE :
+							 st->voice_flags & ~SETTINGS_VOICE_MORSE);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_MORSE_WPM:
+		if (value < MORSE_WPM_MIN || value > MORSE_WPM_MAX)
+			return false;
+		st = settings_begin();
+		st->voice_cw_wpm = (uint8_t)value;
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_MORSE_PITCH:
+		if (value < 10 * (int32_t)SETTINGS_CW_PITCH_MIN || value > 10 * (int32_t)SETTINGS_CW_PITCH_MAX)
+			return false;
+		st = settings_begin();
+		st->voice_cw_pitch = (uint8_t)(value / 10);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_HANDSET_SPK:	// ui_svc_apply hands it to radio/speaker_out.h
@@ -1577,10 +1609,13 @@ static void factory_reset_job(void *ctx)
 {
 	(void)ctx;
 	settings_t *st = settings_begin();
-	// The voice prompts survive (docs/spec/voice-prompts.md 8.1): a blind operator isn't left with a silent radio
-	uint8_t voice = st->voice_flags;
+	// The voice prompts survive (docs/spec/voice-prompts.md 8.1): a blind operator isn't left with a silent radio, nor
+	// with Morse code at another speed
+	uint8_t voice = st->voice_flags, cw_wpm = st->voice_cw_wpm, cw_pitch = st->voice_cw_pitch;
 	settings_defaults(st);	// cp_flags too: "Use anyway" doesn't outlive a reset
 	st->voice_flags = voice;
+	st->voice_cw_wpm = cw_wpm;
+	st->voice_cw_pitch = cw_pitch;
 	board_rx_ext_set(false);
 	settings_end(hal_millis());
 	codeplug_accept(false);

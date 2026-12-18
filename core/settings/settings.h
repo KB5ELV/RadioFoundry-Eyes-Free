@@ -263,6 +263,11 @@ typedef struct {
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
+	// Voice prompts keyed as Morse code (SETTINGS_VOICE_MORSE; docs/spec/voice-prompts.md 14; appended: an older record
+	// reads 0, the defaults). Not the hotspot's CW ID (cw_wpm, cw_tone_hz). Kept by a factory reset, with voice_flags
+	uint8_t voice_cw_wpm;		// words per minute, MORSE_WPM_MIN..MAX; 0 = MORSE_WPM_DEFAULT
+	uint8_t voice_cw_pitch;		// the tone in 10 Hz, SETTINGS_CW_PITCH_MIN..MAX; 0 = SETTINGS_CW_PITCH_DEFAULT
+	uint8_t reserved12[2];
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -426,6 +431,11 @@ static inline uint8_t settings_tones_off(const settings_t *s)
 #define SETTINGS_VREADY_TONE		0u	// two rising notes; an error tone when the pack is missing or damaged
 #define SETTINGS_VREADY_OFF		1u
 #define SETTINGS_VREADY_VOICE		2u	// "ready", the tone without a pack
+#define SETTINGS_VOICE_MORSE		0x20u	// keyed as Morse code (voice_cw_*), not said from the voice pack
+// voice_cw_pitch, in 10 Hz
+#define SETTINGS_CW_PITCH_MIN		40u
+#define SETTINGS_CW_PITCH_MAX		100u
+#define SETTINGS_CW_PITCH_DEFAULT	70u
 static inline uint8_t settings_voice_level(const settings_t *s)
 {
 	return (uint8_t)(s->voice_flags & SETTINGS_VOICE_LEVEL_MASK);

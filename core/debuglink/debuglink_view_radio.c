@@ -79,6 +79,9 @@ void debuglink_view_audio(dl_text_t *t)
 		(unsigned)v.said, (unsigned)v.entries, (unsigned)v.missing);
 	dl_text(t, "voice.frames=%u\nvoice.underruns=%u\nvoice.stops=%u\nvoice.last=%08x\nvoice.busy=%u\n",
 		(unsigned)v.frames, (unsigned)v.underruns, (unsigned)v.stops, (unsigned)v.last_hash, voice_busy() ? 1u : 0u);
+#if CONFIG_VOICE_CW
+	dl_text(t, "voice.morse=%u\nvoice.morse_chars=%u\n", v.morse, (unsigned)v.morse_chars);
+#endif
 #endif
 	const hal_audio_t *a = board.audio;
 	if (a != NULL && a->stream_stats != NULL) {

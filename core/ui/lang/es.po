@@ -372,6 +372,11 @@ msgctxt "QUICK_TOAST_POWER"
 msgid "Power "
 msgstr "Potencia "
 
+#: core/ui/ui_app.c
+msgctxt "SIGNAL_TOAST_NO_READING"
+msgid "No signal reading"
+msgstr "Sin lectura de señal"
+
 #: core/ui/ui_app.c core/ui/ui_dual.c
 msgctxt "ZONE_TOAST_ONLY_ONE"
 msgid "Only one zone"
@@ -3832,6 +3837,11 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "Nombre / número TG"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_SIGNAL_REPORT"
+msgid "Signal report"
+msgstr "Reporte de señal"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -3917,6 +3927,16 @@ msgctxt "VOICE_READY_VOICE"
 msgid "Voice"
 msgstr "Voz"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_SPEECH"
+msgid "Speech"
+msgstr "Voz"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MORSE_CODE"
+msgid "Morse code"
+msgstr "Código Morse"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -3981,6 +4001,21 @@ msgstr "Deletreo fonético"
 msgctxt "SET_LABEL_READY_SIGNAL"
 msgid "Ready signal"
 msgstr "Señal de listo"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PROMPTS_AS"
+msgid "Prompts as"
+msgstr "Avisos como"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_MORSE_SPEED"
+msgid "Morse speed"
+msgstr "Velocidad Morse"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_MORSE_PITCH"
+msgid "Morse pitch"
+msgstr "Tono Morse"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"

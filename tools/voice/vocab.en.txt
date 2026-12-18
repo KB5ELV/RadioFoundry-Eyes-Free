@@ -223,6 +223,8 @@ kHz | kilohertz
 Hz | hertz
 km | kilometers
 dBm | D B M
+dB | D B
+WPM | words per minute
 ms | milliseconds
 ppm | P P M
 4800 bit/s | forty eight hundred bits per second

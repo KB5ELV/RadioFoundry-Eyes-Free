@@ -1820,16 +1820,25 @@ TESTS   += voiceTextTest
 voiceTextTest: voiceTextTest.c $(CORE)/radio/voice_text.c $(CORE)/radio/voice_text.h
 	$(CC) $(CFLAGS) -Wshadow -o $@ voiceTextTest.c $(CORE)/radio/voice_text.c
 
+# Voice prompts keyed as Morse code (docs/spec/voice-prompts.md 14): the text as Morse characters
+TESTS   += voiceMorseTest
+voiceMorseTest: voiceMorseTest.c $(CORE)/radio/voice_morse.c $(CORE)/radio/voice_morse.h $(CORE)/radio/morse.c \
+		$(CORE)/radio/voice_text.c $(CORE)/radio/smeter.h
+	$(CC) $(CFLAGS) -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voiceMorseTest.c $(CORE)/radio/voice_morse.c \
+		$(CORE)/radio/morse.c $(CORE)/radio/voice_text.c
+
 TESTS   += voicePlayerTest
-VOICE_PLAYER := $(CORE)/radio/voice.c $(CORE)/radio/voice_text.c $(CORE)/storage/storage.c sim/sim_flash.c \
+VOICE_PLAYER := $(CORE)/radio/voice.c $(CORE)/radio/voice_text.c $(CORE)/radio/voice_morse.c $(CORE)/radio/morse.c \
+	$(CORE)/storage/storage.c sim/sim_flash.c \
 	$(wildcard $(CORE)/mbe/imbe*.c) $(wildcard $(CORE)/mbe/mbe_*.c)
 voicePlayerTest: voicePlayerTest.c $(VOICE_PLAYER) $(wildcard $(CORE)/radio/voice*.h $(CORE)/mbe/*.h) sim/sim_flash.h
 	$(CC) $(CFLAGS) -I$(ROOT)/hal -I. -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voicePlayerTest.c $(VOICE_PLAYER) -lm
 
 # The voice prompts (docs/spec/voice-prompts.md 10): the text resolver and the player; the menu readout is in run-ui
 run: run-voice
-run-voice: voiceTextTest voicePlayerTest
+run-voice: voiceTextTest voiceMorseTest voicePlayerTest
 	./voiceTextTest
+	./voiceMorseTest
 	./voicePlayerTest
 .PHONY: run-voice
 
