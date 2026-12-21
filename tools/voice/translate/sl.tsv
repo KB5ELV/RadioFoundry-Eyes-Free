@@ -1489,3 +1489,66 @@ Morse speed	Hitrost Morseja
 Morse pitch	Višina tona Morseja
 dB	de be
 WPM	besed na minuto
+# Added for mainline's texts of 2026-12-20, mostly Bluetooth, which these radios don't have (machine-drafted): a native speaker should check them
+Do Not Power Off	Ne izklapljajte radia
+Exit with the PC	Izhod prek računalnika
+The SFR role sets the timeslot	Časovni slot določa vloga enofrekvenčnega repetitorja
+Receiving update	Prejemanje posodobitve
+Verifying update	Preverjanje posodobitve
+Restarting to install	Ponovni zagon za namestitev
+Device	Naprava
+PTT button	Tipka pe te te
+Headset	Slušalke z mikrofonom
+Car kit	Avtomobilski komplet
+Headphones	Slušalke
+Speaker mic	Mikrofon z zvočnikom
+Phone or computer	Telefon ali računalnik
+Turn Bluetooth on first	Najprej vklopite blutut
+Connect from the phone or computer	Povežite se s telefona ali računalnika
+No device connected	Nobena naprava ni povezana
+No paired devices	Ni seznanjenih naprav
+Bluetooth is still starting	Blutut se še zaganja
+Pair a device	Seznanite napravo
+Pair a PTT button	Seznanite tipko pe te te
+Paired devices	Seznanjene naprave
+Disconnect all	Prekini vse povezave
+Forget all devices	Pozabi vse naprave
+Pairing PIN	Pin za seznanjanje
+PTT button press	Pritisk tipke pe te te
+Headset mic level	Raven mikrofona slušalk
+Headset volume	Glasnost slušalk
+Radio speaker too	Tudi zvočnik radia
+Computer link	Povezava z računalnikom
+Toggles	Preklaplja
+Hold	Držanje
+Bluetooth is off	Blutut je izklopljen
+Starting	Zaganjanje
+Ready, nothing connected	Pripravljeno, nič ni povezano
+1 device connected	Povezana je ena naprava
+devices connected	povezanih naprav
+A PIN is 4 or 6 digits	Pin ima štiri ali šest števk
+Busy: try again	Zasedeno: poskusite znova
+Press the PTT button to pair	Za seznanjanje pritisnite tipko pe te te
+Disconnecting	Prekinjanje povezave
+Connected	Povezano
+Searching. Put the device in pairing mode.	Iskanje. Napravo preklopite v način seznanjanja.
+No devices found. OK searches again.	Ni najdenih naprav. Okej išče znova.
+Connecting	Povezovanje
+No, keep them	Ne, obdrži jih
+Yes, forget all	Da, pozabi vse
+All devices forgotten	Vse naprave so pozabljene
+Forget every paired device and end every Bluetooth connection?	Želite pozabiti vse seznanjene naprave in prekiniti vse povezave blutut?
+Forget All	Pozabi vse
+Auto connect	Samodejno povezovanje
+Forget	Pozabi
+Audio	Zvok
+PTT and keys	Pe te te in tipke
+n/a	Ni na voljo
+Device forgotten	Naprava je pozabljena
+This kind of device can't do that	Ta vrsta naprave tega ne zmore
+Pair	Seznani
+Don't pair	Ne seznani
+wants to connect	se želi povezati
+Paired	Seznanjeno
+Bluetooth Pairing	Seznanjanje blutut
+OK choose  Back no	Okej izbere, nazaj ne

@@ -1492,3 +1492,66 @@ Morse speed	Prędkość Morse'a
 Morse pitch	Wysokość tonu Morse'a
 dB	de be
 WPM	słów na minutę
+# Added for mainline's texts of 2026-12-20, mostly Bluetooth, which these radios don't have (machine-drafted): a native speaker should check them
+Do Not Power Off	Nie wyłączaj radia
+Exit with the PC	Zakończ z poziomu komputera
+The SFR role sets the timeslot	Szczelinę czasową wyznacza rola przemiennika jednoczęstotliwościowego
+Receiving update	Odbieranie aktualizacji
+Verifying update	Sprawdzanie aktualizacji
+Restarting to install	Ponowne uruchamianie w celu instalacji
+Device	Urządzenie
+PTT button	Przycisk pe te te
+Headset	Zestaw słuchawkowy
+Car kit	Zestaw samochodowy
+Headphones	Słuchawki
+Speaker mic	Mikrofonogłośnik
+Phone or computer	Telefon lub komputer
+Turn Bluetooth on first	Najpierw włącz blutut
+Connect from the phone or computer	Połącz się z telefonu lub komputera
+No device connected	Brak połączonego urządzenia
+No paired devices	Brak sparowanych urządzeń
+Bluetooth is still starting	Blutut jeszcze się uruchamia
+Pair a device	Sparuj urządzenie
+Pair a PTT button	Sparuj przycisk pe te te
+Paired devices	Sparowane urządzenia
+Disconnect all	Rozłącz wszystkie
+Forget all devices	Zapomnij wszystkie urządzenia
+Pairing PIN	Pin parowania
+PTT button press	Naciśnięcie przycisku pe te te
+Headset mic level	Poziom mikrofonu zestawu słuchawkowego
+Headset volume	Głośność zestawu słuchawkowego
+Radio speaker too	Także głośnik radia
+Computer link	Połączenie z komputerem
+Toggles	Przełącza
+Hold	Przytrzymanie
+Bluetooth is off	Blutut jest wyłączony
+Starting	Uruchamianie
+Ready, nothing connected	Gotowe, nic nie połączono
+1 device connected	Połączono jedno urządzenie
+devices connected	połączonych urządzeń
+A PIN is 4 or 6 digits	Pin ma cztery lub sześć cyfr
+Busy: try again	Zajęte: spróbuj ponownie
+Press the PTT button to pair	Naciśnij przycisk pe te te, aby sparować
+Disconnecting	Rozłączanie
+Connected	Połączono
+Searching. Put the device in pairing mode.	Wyszukiwanie. Przełącz urządzenie w tryb parowania.
+No devices found. OK searches again.	Nie znaleziono urządzeń. OK szuka ponownie.
+Connecting	Łączenie
+No, keep them	Nie, zachowaj je
+Yes, forget all	Tak, zapomnij wszystkie
+All devices forgotten	Zapomniano wszystkie urządzenia
+Forget every paired device and end every Bluetooth connection?	Zapomnieć wszystkie sparowane urządzenia i zakończyć wszystkie połączenia blutut?
+Forget All	Zapomnij wszystkie
+Auto connect	Automatyczne łączenie
+Forget	Zapomnij
+Audio	Dźwięk
+PTT and keys	Pe te te i przyciski
+n/a	Nie dotyczy
+Device forgotten	Zapomniano urządzenie
+This kind of device can't do that	Ten rodzaj urządzenia tego nie potrafi
+Pair	Sparuj
+Don't pair	Nie paruj
+wants to connect	chce się połączyć
+Paired	Sparowane
+Bluetooth Pairing	Parowanie blutut
+OK choose  Back no	OK wybiera, wstecz nie

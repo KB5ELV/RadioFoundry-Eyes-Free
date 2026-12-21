@@ -1735,3 +1735,66 @@ Morse speed	Брзина на Морзе
 Morse pitch	Висина на тонот на Морзе
 dB	де бе
 WPM	зборови во минута
+# Added for mainline's texts of 2026-12-20, mostly Bluetooth, which these radios don't have (machine-drafted): a native speaker should check them
+Do Not Power Off	Не го исклучувајте радиото
+Exit with the PC	Излезете преку компјутерот
+The SFR role sets the timeslot	Улогата на едноканален репетитор го одредува временскиот слот
+Receiving update	Се прима ажурирање
+Verifying update	Се проверува ажурирањето
+Restarting to install	Повторно вклучување за инсталација
+Device	Уред
+PTT button	Копче пе те те
+Headset	Слушалки со микрофон
+Car kit	Комплет за автомобил
+Headphones	Слушалки
+Speaker mic	Микрофон со звучник
+Phone or computer	Телефон или компјутер
+Turn Bluetooth on first	Прво вклучете го блутут
+Connect from the phone or computer	Поврзете се од телефонот или компјутерот
+No device connected	Нема поврзан уред
+No paired devices	Нема спарени уреди
+Bluetooth is still starting	Блутут се уште се вклучува
+Pair a device	Спарете уред
+Pair a PTT button	Спарете копче пе те те
+Paired devices	Спарени уреди
+Disconnect all	Исклучи ги сите
+Forget all devices	Заборави ги сите уреди
+Pairing PIN	Пин за спарување
+PTT button press	Притисок на копчето пе те те
+Headset mic level	Ниво на микрофонот на слушалките
+Headset volume	Јачина на слушалките
+Radio speaker too	И звучникот на радиото
+Computer link	Врска со компјутер
+Toggles	Префрла
+Hold	Држење
+Bluetooth is off	Блутут е исклучен
+Starting	Се вклучува
+Ready, nothing connected	Подготвено, ништо не е поврзано
+1 device connected	Поврзан е еден уред
+devices connected	поврзани уреди
+A PIN is 4 or 6 digits	Пинот има четири или шест цифри
+Busy: try again	Зафатено: обидете се повторно
+Press the PTT button to pair	Притиснете го копчето пе те те за спарување
+Disconnecting	Се исклучува
+Connected	Поврзано
+Searching. Put the device in pairing mode.	Се бара. Ставете го уредот во режим на спарување.
+No devices found. OK searches again.	Не се пронајдени уреди. Океј бара повторно.
+Connecting	Се поврзува
+No, keep them	Не, задржи ги
+Yes, forget all	Да, заборави ги сите
+All devices forgotten	Сите уреди се заборавени
+Forget every paired device and end every Bluetooth connection?	Да се заборават сите спарени уреди и да се прекинат сите блутут врски?
+Forget All	Заборави ги сите
+Auto connect	Автоматско поврзување
+Forget	Заборави
+Audio	Звук
+PTT and keys	Пе те те и копчиња
+n/a	Не важи
+Device forgotten	Уредот е заборавен
+This kind of device can't do that	Овој вид уред не може да го направи тоа
+Pair	Спари
+Don't pair	Не спарувај
+wants to connect	сака да се поврзе
+Paired	Спарен
+Bluetooth Pairing	Блутут спарување
+OK choose  Back no	Океј избира, назад не
