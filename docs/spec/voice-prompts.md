@@ -383,7 +383,7 @@ Details:
 - The same setting can be written from a computer: `rfoundry voice level menus`, and the CPS's settings page.
 
 As written: the level is `settings_t.voice_flags` bits 0-1 (`SETTINGS_VOICE_*`), phonetic spelling bit 2 and the
-ready signal bits 3-4, in the byte that was `reserved11`, which older records have as 0 (Off, the tone). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
+ready signal bits 3-4, in a byte appended to page 1 (offset 414), which older records have as 0 (Off, the tone). Builds from before Bluetooth's `bt_flags` kept it at offset 407; a build without Bluetooth moves it at load ([settings-store.md](settings-store.md) 3). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
 ready, rather than before the input engine; the key's events are dropped with the splash's. It waits up to 3 s for
 the pack check before the first level, so a radio with a pack speaks rather than beeps. The voice key is the keymap
 entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page

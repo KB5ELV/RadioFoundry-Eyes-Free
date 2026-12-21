@@ -239,11 +239,27 @@ settings_load_t settings_init(void)
 	}
 	uint8_t levels = live.power_levels;	// as loaded (settings_power_levels_loaded reads it from saved)
 	power_levels_check(&live);	// the defaults hold the board's count: nothing to do
+	uint8_t at407 = live.bt_flags;
+	bool voice_moved = false;
+#if !CONFIG_BT
+	// voice_flags was at offset 407 until Bluetooth took that byte for bt_flags (settings-store.md 3). A build without
+	// Bluetooth never sets bt_flags, so a value there with voice_flags 0 is the prompts' setting from such a record.
+	// Moved, so an update doesn't leave a blind operator with a silent radio
+	voice_moved = live.voice_flags == 0 && at407 != 0;
+	if (voice_moved) {
+		live.voice_flags = (uint8_t)(at407 & SETTINGS_VOICE_BITS);
+		live.bt_flags = 0;
+	}
+#endif
 	storage_unlock();
 	saved = live;
 	// The board's count goes into the next save: until then each start would read the record as of the old count
 	saved.power_levels = levels;
-	dirty = levels != live.power_levels;
+	if (voice_moved) {	// the same for the prompts' byte
+		saved.voice_flags = 0;
+		saved.bt_flags = at407;
+	}
+	dirty = levels != live.power_levels || voice_moved;
 	return (settings_load_t)stats.load;
 }
 

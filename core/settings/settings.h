@@ -256,10 +256,10 @@ typedef struct {
 	// copy 60 bytes
 	uint8_t sig_dmr[3];
 	uint8_t sig_fm[3];
-	uint8_t bt_off;			// Settings > Connections > Bluetooth off (board_bt_enable; was reserved11[0]: an
+	uint8_t bt_off;			// Settings > Connections > Bluetooth off (bt_apply; was reserved11[0]: an
 					// older record reads 0, on, as before)
-	uint8_t voice_flags;		// voice prompts: SETTINGS_VOICE_* (was reserved11: an older record reads 0, prompts off
-					// and the ready tone)
+	uint8_t bt_flags;		// Bluetooth's levels and options (core/bt/bt.h BT_FLAG_*; was reserved11: an older
+					// record reads the defaults)
 	// DMR AES: the end of the MI positions reserved for our overs (dmrAesSeq_t, dmr-voice.md 5.1; appended: an older
 	// record reads 0, no position yet). A restart starts here, past every position sent
 	uint32_t aes_mi_res;
@@ -267,7 +267,10 @@ typedef struct {
 	// reads 0, the defaults). Not the hotspot's CW ID (cw_wpm, cw_tone_hz). Kept by a factory reset, with voice_flags
 	uint8_t voice_cw_wpm;		// words per minute, MORSE_WPM_MIN..MAX; 0 = MORSE_WPM_DEFAULT
 	uint8_t voice_cw_pitch;		// the tone in 10 Hz, SETTINGS_CW_PITCH_MIN..MAX; 0 = SETTINGS_CW_PITCH_DEFAULT
-	uint8_t reserved12[2];
+	// Voice prompts: SETTINGS_VOICE_* (appended: an older record reads 0, prompts off and the ready tone). Builds
+	// before bt_flags kept this byte at offset 407; a build without Bluetooth moves it here at load (settings.c)
+	uint8_t voice_flags;
+	uint8_t reserved12;
 } settings_t;
 
 // Pages: settings_t is stored as records of SETTINGS_PAGE_BYTES each (settings-store.md 2.1). Only the pages its size
@@ -432,6 +435,7 @@ static inline uint8_t settings_tones_off(const settings_t *s)
 #define SETTINGS_VREADY_OFF		1u
 #define SETTINGS_VREADY_VOICE		2u	// "ready", the tone without a pack
 #define SETTINGS_VOICE_MORSE		0x20u	// keyed as Morse code (voice_cw_*), not said from the voice pack
+#define SETTINGS_VOICE_BITS		0x3Fu	// the bits above; 6-7 reserved (0)
 // voice_cw_pitch, in 10 Hz
 #define SETTINGS_CW_PITCH_MIN		40u
 #define SETTINGS_CW_PITCH_MAX		100u

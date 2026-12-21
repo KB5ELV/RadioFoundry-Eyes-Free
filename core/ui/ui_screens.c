@@ -490,8 +490,14 @@ static int draw_top_as(const radio_view_t *v, radio_state_t st, const ui_state_t
 		int bh = f->ascent - 2 < 5 ? 5 : f->ascent - 2;
 		int bw = bh * 2;
 		if (!s->no_battery) {
+			// Charging: a longer battery, so the bolt through it leaves the level readable on both sides
+			if (RFOUNDRY_CHARGE && s->charging)
+				bw = bh * 5 / 2;
 			rx -= bw + 2;
-			gfx_icon_battery(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, bc);
+			if (RFOUNDRY_CHARGE && s->charging)
+				gfx_icon_battery_charging(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, bc, sbg);
+			else
+				gfx_icon_battery(rx, ty + f->ascent - bh, bw, bh, s->battery_pct, sfg, bc);
 		}
 		int sw = bh + 4;
 		rx -= sw + f->w / 2;
@@ -1145,7 +1151,9 @@ static void draw_talk(const radio_view_t *v, bool label_first)
 		// the control channel, a system that can't transmit (blocked, or set to listen only) says "RX only", as a
 		// conventional RX-only channel does; a call still reads "Following TG n"
 		bool txs = (v->p25.flags & RADIO_P25_TRUNK_TX) != 0 && v->p25.treg != P25_REG_BLOCKED;
-		if (v->p25.trunk == RADIO_P25_TRUNK_HUNT) {
+		// Before its identity is checked (nothing is sent until then), a system still reads as being found
+		if (v->p25.trunk == RADIO_P25_TRUNK_HUNT ||
+		    (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && !v->p25.tsys_ok)) {
 			sb_str(&b, TR(HOME_STATE_P25T_HUNT, "Finding system"));
 			c = ui_col.dim;
 		} else if (v->p25.trunk == RADIO_P25_TRUNK_CONTROL && txs && v->p25.treq == P25_REQ_WAIT) {

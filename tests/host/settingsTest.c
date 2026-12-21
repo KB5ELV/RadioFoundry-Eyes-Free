@@ -859,6 +859,59 @@ static void test_sound_flags(void)
 	CHECK(settings_tones_off(&s) == 0 && s.sound_flags == SETTINGS_KNOB_LOCK);
 }
 
+// voice_flags was at offset 407 until bt_flags took that byte: a build without Bluetooth loads the prompts' setting
+// from there, so an update keeps them on. The next save stores it in its place, and a 407 that stays 0 moves nothing
+static void test_settings_voice_moved(void)
+{
+	settings_t s, old;
+	settings_stats_t st;
+	uint8_t voice = (uint8_t)(SETTINGS_VOICE_MENUS | SETTINGS_VOICE_PHONETIC |
+				  (SETTINGS_VREADY_VOICE << SETTINGS_VREADY_SHIFT) | SETTINGS_VOICE_MORSE);
+
+	CHECK(!CONFIG_BT);
+	settings_defaults(&old);
+	old.squelch = 5;
+	old.bt_flags = voice;		// offset 407, where those builds kept voice_flags
+	old.voice_cw_wpm = 18;
+	sim_flash_create(FLASH_SIZE, &map);
+	put_record(&map, 0, 0, 1, SETTINGS_LAYOUT | (1u << SETTINGS_PAGE_SHIFT),
+		   (uint16_t)(sizeof(settings_t) - SETTINGS_PAGE_BYTES), (const uint8_t *)&old + SETTINGS_PAGE_BYTES, true,
+		   true);
+	put_record(&map, 0, 1, 2, SETTINGS_LAYOUT, SETTINGS_PAGE_BYTES, &old, true, true);
+	boot();
+	settings_read(&s);
+	settings_get_stats(&st);
+	CHECK(st.load == SETTINGS_LOADED && st.dirty && s.squelch == 5 && s.voice_flags == voice && s.bt_flags == 0 &&
+	      s.voice_cw_wpm == 18);
+	CHECK(settings_voice_level(&s) == SETTINGS_VOICE_MENUS && settings_voice_ready(&s) == SETTINGS_VREADY_VOICE);
+	CHECK(settings_flush());
+	boot();
+	settings_read(&s);
+	settings_get_stats(&st);
+	CHECK(st.load == SETTINGS_LOADED && !st.dirty && s.voice_flags == voice && s.bt_flags == 0);
+	// The prompts turned off later: nothing comes back from 407
+	settings_begin()->voice_flags = 0;
+	settings_end(1);
+	CHECK(settings_flush());
+	boot();
+	settings_read(&s);
+	settings_get_stats(&st);
+	CHECK(!st.dirty && s.voice_flags == 0 && s.bt_flags == 0);
+	// A record with the prompts' byte in its place keeps 407 as it is
+	settings_defaults(&old);
+	old.voice_flags = SETTINGS_VOICE_STATUS;
+	old.bt_flags = 0x2Au;
+	sim_flash_create(FLASH_SIZE, &map);
+	put_record(&map, 0, 0, 1, SETTINGS_LAYOUT | (1u << SETTINGS_PAGE_SHIFT),
+		   (uint16_t)(sizeof(settings_t) - SETTINGS_PAGE_BYTES), (const uint8_t *)&old + SETTINGS_PAGE_BYTES, true,
+		   true);
+	put_record(&map, 0, 1, 2, SETTINGS_LAYOUT, SETTINGS_PAGE_BYTES, &old, true, true);
+	boot();
+	settings_read(&s);
+	settings_get_stats(&st);
+	CHECK(!st.dirty && s.voice_flags == SETTINGS_VOICE_STATUS && s.bt_flags == 0x2Au);
+}
+
 // The last dual watch B in beeps bits 1-7 and mic_gain bits 4-7: every code reads back, beeps and the mic gain stay
 // Two pages: both load; a save of page 0 alone (an older firmware's) keeps page 1 from before; a page 1 newer than
 // page 0 (its save cut before page 0) isn't the set's; a set without page 1 loads page 1's defaults
@@ -1034,10 +1087,11 @@ static void test_settings_layout(void)
 		{ offsetof(settings_t, sig_dmr), 400 },
 		{ offsetof(settings_t, sig_fm), 403 },
 		{ offsetof(settings_t, bt_off), 406 },
-		{ offsetof(settings_t, voice_flags), 407 },
+		{ offsetof(settings_t, bt_flags), 407 },
 		{ offsetof(settings_t, aes_mi_res), 408 },
 		{ offsetof(settings_t, voice_cw_wpm), 412 },
 		{ offsetof(settings_t, voice_cw_pitch), 413 },
+		{ offsetof(settings_t, voice_flags), 414 },
 	};
 	CHECK(sizeof(settings_t) == 416);
 	for (unsigned i = 0; i < sizeof(offs) / sizeof(offs[0]); i++) {
@@ -1378,6 +1432,7 @@ int main(void)
 	test_settings_pages();
 	test_settings_gateway_upgrade();
 	test_settings_power_levels();
+	test_settings_voice_moved();
 	test_settings_bad_records();
 	test_settings_worn_sector();
 	test_write_across_sectors();
