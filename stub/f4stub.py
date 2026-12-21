@@ -2492,7 +2492,7 @@ def self_test():
     r = F4Radio(fake, log=quiet)            # the state is read before any step that can fail
     r.hello()
     r.configure("dm1701")
-    r.check_board = lambda: (_ for _ in ()).throw(F4Error("the board check failed"))
+    r.check_board = lambda *board: (_ for _ in ()).throw(F4Error("the board check failed"))   # write_image passes its own
     try:
         r.write_image("dm1701", segs, backup_dir=tmp)
         check(False, "a failed board check stops the install")

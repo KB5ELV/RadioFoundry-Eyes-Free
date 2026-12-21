@@ -4994,11 +4994,11 @@
      "idle": []
     },
     "spi_nand": null,
+    "ram_end": 537001984,
     "voice": [
      12582912,
      14680064
-    ],
-    "ram_end": 537001984
+    ]
    },
    "variants": {},
    "anytone_models": {},
@@ -6136,11 +6136,11 @@
      ]
     },
     "spi_nand": null,
+    "ram_end": 537001984,
     "voice": [
      12582912,
      14680064
-    ],
-    "ram_end": 537001984
+    ]
    },
    "variants": {},
    "anytone_models": {},
@@ -6341,11 +6341,11 @@
      "idle": []
     },
     "spi_nand": null,
+    "ram_end": 537001984,
     "voice": [
      12582912,
      14680064
-    ],
-    "ram_end": 537001984
+    ]
    },
    "variants": {},
    "anytone_models": {},
