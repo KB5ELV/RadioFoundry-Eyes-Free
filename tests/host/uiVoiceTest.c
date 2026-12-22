@@ -429,6 +429,35 @@ int main(void)
 	CHECK(said[0] != 0 && strchr(said, ',') == NULL);
 	run("back back");
 
+	// The Tone tile: tones that differ are said by side in words, not as shown ("T100.0 R67.0" would be spelled)
+	{
+		channel_t *ch = &((radio_view_t *)sim_view())->ch;
+		const channel_t was = *ch;
+		const subtone_t none = { TONE_NONE, 0 }, t100 = { TONE_CTCSS, 1000 }, t67 = { TONE_CTCSS, 670 },
+			d023 = { TONE_DCS, 023 };
+		CHECK(ch->mode == RADIO_MODE_FM);
+		ch->tx_tone = t100;
+		ch->rx_tone = t67;
+		run("quick down down");
+		CHECK(strcmp(said, "3, Tone|transmit 100.0 receive 67.0") == 0);
+		run("ok");	// the editor: the TX tone alone, then both again once it closes
+		CHECK(strstr(said, "100.0") != NULL && strstr(said, "receive") == NULL);
+		run("ok");
+		CHECK(strstr(said, "transmit 100.0 receive 67.0") != NULL);
+		ch->tx_tone = none;
+		run("up down");
+		CHECK(strcmp(said, "3, Tone|receive 67.0") == 0);
+		ch->tx_tone = d023;
+		ch->rx_tone = none;
+		run("up down");
+		CHECK(strcmp(said, "3, Tone|transmit D023N") == 0);
+		ch->tx_tone = ch->rx_tone = t100;	// the same both ways: the tone alone, as shown
+		run("up down");
+		CHECK(strcmp(said, "3, Tone|100.0") == 0);
+		*ch = was;
+		run("back back");
+	}
+
 	// The text editor: the mode and the text on opening, then each character, a deletion and a new mode
 	run("back back back ok 5 ok ok");	// Channels, the channel, its Name row
 	CHECK(strcmp(screen(), "text") == 0);

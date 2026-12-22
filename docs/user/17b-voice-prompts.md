@@ -63,7 +63,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 |---|---|
 | A menu or list | On opening: the title, then the focused row ("Display, Brightness, 100%"). Up / Down: the row, its label then its value. A change: the new value. A dimmed row adds "unavailable"; an empty list says so |
 | Home | "home" when you come back to it. A new channel, from a key or the channel knob: its place in the zone and its name ("3, Valley"); a new zone first says "zone" and its name. The VFO: "VFO" and the frequency |
-| Quick settings (**\***) | "Quick", then the focused tile with its key's digit, name and value ("5, Power, High"). A tile you change says the new value, or the tile's confirmation ("VFO: YSF") |
+| Quick settings (**\***) | "Quick", then the focused tile with its key's digit, name and value ("5, Power, High"). When the transmit and receive tones differ, the Tone tile says both ("transmit 100, receive 67"). A tile you change says the new value, or the tile's confirmation ("VFO: YSF") |
 | Typing a name or message | On opening: the mode and the text so far. Each key: the character it typed, or the next one in its place as you press the key again. Back: "deleted" and the character. **#**: the new mode ("numbers") |
 | Typing a frequency | Each digit, and "deleted" for Back. OK: the new frequency |
 | Confirmations | The short messages the screen shows ("Saved to channel", "Save busy: try again"), after what the key said |

@@ -24,7 +24,7 @@ static const char *const pack[] = {
 	"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19",
 	"20", "30", "40", "50", "60", "70", "80", "90",
 	"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v",
-	"w", "x", "y", "z", "kilo", "bravo", "echo", "lima", "victor", "p25", "c4fm", "for now",
+	"w", "x", "y", "z", "kilo", "bravo", "echo", "lima", "victor", "p25", "c4fm", "for now", "transmit", "receive",
 };
 #define PACK_N	(sizeof pack / sizeof pack[0])
 
@@ -130,6 +130,7 @@ static void test_numbers(void)
 	SAYS("3100", "3|1|0|0");			// an ID or a talkgroup: digit by digit
 	SAYS("438.500", "4|3|8|point|5");		// a frequency: the whole part by digit, the zeros dropped
 	SAYS("103.5", "1|0|3|point|5");
+	SAYS("transmit 88.5 receive 67.0", "transmit|8|8|point|5|receive|6|7");	// the Tone tile, a tone each side
 	SAYS("446.0", "4|4|6");
 	SAYS("-5", "minus|5");
 	SAYS("+5", "plus|5");

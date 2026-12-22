@@ -18,6 +18,7 @@
 #include "radio/voice.h"
 #include "radio/voice_text.h"
 #include "radio/scan.h"
+#include "radio/tones.h"
 #include "settings/settings.h"
 #include "board.h"
 #include "hal_input.h"
@@ -605,6 +606,23 @@ static bool entry_key_done(bool speak)
 
 static uint8_t follow;	// UI passes left to watch the focused row's value after a key (ui_voice_tick)
 
+// The Tone tile when the sides' tones differ: it shows "T100.0 R67.0", which has no entry and would be spelled
+// without its points, so each side that has a tone is named by its word ("transmit 100.0 receive 67.0"; Morse code
+// sends TX and RX)
+static void tone_sides(const channel_t *ch, char *out, size_t cap)
+{
+	sbuf_t b;
+	sb_init(&b, out, cap);
+	if (ch->tx_tone.type != TONE_NONE) {
+		sb_str(&b, "transmit ");
+		sb_tone(&b, &ch->tx_tone);
+	}
+	if (ch->rx_tone.type != TONE_NONE) {
+		sb_str(&b, ch->tx_tone.type != TONE_NONE ? " receive " : "receive ");
+		sb_tone(&b, &ch->rx_tone);
+	}
+}
+
 // The screen's focused row: true for a list (Quick settings' tiles count as one), with its row count, the focus and
 // the row; the row is empty when there is none
 static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_view_t *v, uint16_t *n_out,
@@ -622,6 +640,9 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 		char label[sizeof it->label - 2];
 		if (!ui_quick_tile(focus, v, &ui_st, label, sizeof label, it->value, sizeof it->value)) {
 			it->flags |= UI_ITEM_DIM;
+		}
+		if (ui_quick_kind(focus, v) == QT_TONE && !ui_st.quick_edit && !tones_same(&v->ch.tx_tone, &v->ch.rx_tone)) {
+			tone_sides(&v->ch, it->value, sizeof it->value);	// editing, it shows the one tone
 		}
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);

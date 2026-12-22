@@ -175,7 +175,9 @@ for `UI_VOICE_DUAL_PASSES` passes, and never while the receiver's own view shows
 channels, or the selected one not seen yet): on the radio at Verbose every hop was said, and keys could hardly get a
 word in (2026-12-11). With voice on (Status and above, a pack) a key acts
 with the screen dark rather than only waking it (`ui_voice_keys_live`): the operator can't see that it was eaten. Quick settings, drawn as tiles, is read as a list of them: "Quick", then the focused tile as its key's digit, name
-and value ("5, Power, High"); editing one says only the new value. The text editor says its mode and the text so far when it
+and value ("5, Power, High"); editing one says only the new value. A Tone tile whose transmit and receive tones differ
+is read by side ("3, Tone, transmit 100, receive 67"), since the value it shows ("T100.0 R67.0") would be spelled
+without its decimal points (`tone_sides`). The text editor says its mode and the text so far when it
 opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by
 name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
 frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or

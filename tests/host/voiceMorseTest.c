@@ -81,6 +81,7 @@ static void test_abbreviations(void)
 	CHECK(strcmp(mt("battery low"), "BAT LOW") == 0);
 	CHECK(strcmp(mt("percent"), "") == 0);
 	CHECK(strcmp(mt("transmit 146.52"), "TX 146.52") == 0);
+	CHECK(strcmp(mt("transmit 88.5 receive 67.0"), "TX 88.5 RX 67") == 0);	// the Tone tile, a tone each side
 	CHECK(strcmp(mt("Powerful"), "POWERFUL") == 0);		// a word that starts like one is not it
 	// A sign joins its number: an offset, the dB over S9
 	CHECK(strcmp(mt("plus 5 megahertz"), "+5 MHZ") == 0);
