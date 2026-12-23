@@ -1555,3 +1555,6 @@ wants to connect	želi se povezati
 Paired	Uparen
 Bluetooth Pairing	Uparivanje blutut
 OK choose  Back no	OK odabire, natrag ne
+# Added for mainline's texts of 2026-12-23 (machine-drafted): a native speaker should check them
+Deg min	Stupnjevi i minute
+-500 to 9999 m	Od minus petsto do devet tisuća devetsto devedeset devet metara

@@ -1552,3 +1552,6 @@ wants to connect	se želi povezati
 Paired	Seznanjeno
 Bluetooth Pairing	Seznanjanje blutut
 OK choose  Back no	Okej izbere, nazaj ne
+# Added for mainline's texts of 2026-12-23 (machine-drafted): a native speaker should check them
+Deg min	Stopinje in minute
+-500 to 9999 m	Od minus petsto do devet tisoč devetsto devetindevetdeset metrov
