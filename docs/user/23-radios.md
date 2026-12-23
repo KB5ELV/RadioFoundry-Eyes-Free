@@ -87,7 +87,7 @@ yet, and the core doesn't use them.
 | DM-1701 | Pseudo, one receiver. The core's alternation between two channels of one zone is checked on air; the new dual watch (any zone, the VFO, the screens) is not yet | **\***, **7**, or hold **SK2** | **SK2** (a press), **#**, **1** |
 | MD-380 | Pseudo, one receiver. Not checked on air | **\***, **7**, or hold **SK2** | **SK2** (a press), **#**, **1** |
 | MD-UV380 | Pseudo, one receiver (one AT1846S for both bands). Not checked on air | **\***, **7**, or hold **SK2** | **SK2** (a press), **#**, **1** |
-| DM-32UV | Pseudo, one receiver. Not checked on air (scan isn't checked on this radio yet) | **\***, **7**, or hold **SK2** | **SK2** (a press), **#**, **1** |
+| DM-32UV | Pseudo, one receiver. Not checked on air (scan isn't checked on this radio yet) | **\***, **7**, or hold **SK2** (in a build with voice prompts only **\***, **7**) | **SK2** (a press), **#**, **1** |
 | DB25-D PRO | Pseudo, one receiver. Not checked on air. Its second BK4819 chip is a local oscillator for the receive chain, not a second receiver | Hold the **TONE/T.SEL** key | A press of **TONE/T.SEL** |
 | DM-1801 Pro | Pseudo, one receiver. Not checked on air | Hold the **A/B** key, **\***, **7**, or hold **SK2** | The **A/B** key or **SK2** (a press), **#**, **1** |
 
@@ -506,12 +506,17 @@ Follow [Installing](02-installing.md) with these values. To keep the stock codep
 | Up, Down | **Up**, **Down** |
 | P1, P2 (left and right on the 4-way key) | On Home, press or hold: **Previous zone**, **Next zone**, or what Settings > Keys sets for them. Left and right in the menus |
 | SK1 (the side key below **PTT**) | **Monitor**. Held with **PTT** at power-on, it starts the bootloader |
-| SK2 | **A/B** |
+| SK2 | **A/B**; hold: in a build with voice prompts, speaks the status |
 | **PTT** | **PTT** |
 | Channel knob | Channel knob |
 
 No **Power level** key and no emergency key by default. Give them to P1 or P2 in Settings > Keys (emergency on a
 hold), or change the power with **\***, **1**.
+
+With voice prompts ([Voice prompts](17b-voice-prompts.md)): received FM is muted while a prompt speaks, rather than
+turned down, and comes back after. The voice firmware keeps the color screen and everything else the standard firmware
+has. Voice packs follow the English screen, so leave the screen in English. The pack goes in over the programming
+cable. Voice prompts have not been tested on this radio yet.
 
 ### DM-32UV power levels
 

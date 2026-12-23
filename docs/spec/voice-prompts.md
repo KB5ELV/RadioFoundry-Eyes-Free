@@ -7,7 +7,8 @@ Status: steps 1 and 2 written (section 11): the pack tools (section 7), the voic
 player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu readout (5.1) for list
 screens and Home's channel, heard 2026-12-08. The settings (8) and the power-on key (8.1) are written, untested on a
 radio; "Speak on power-up" isn't. Prompts keyed as Morse code (14) and the signal report (6.1): written 2026-12-18, host
-tested, untested on a radio.
+tested, untested on a radio. Writing the pack through the HR_C7000 stub (7.3): written 2026-12-23, host tested,
+untested on a radio.
 
 ## 1. Goals
 
@@ -343,6 +344,20 @@ index of increasing unique hashes, nonempty frame ranges, the file end and the s
 Comparison and writing require confirmation and use the reviewed pack bytes. Both operations restart the radio.
 The editor disables cancellation during transfer. See [Windows build and test instructions](../dev/voice-languages.md#building-the-app).
 
+### 7.3 Writing the pack
+
+`rfoundry voice write` loads the platform's stub into the radio's RAM over the debug link, and the stub writes the
+board's voice row (`[flash.stub] voice`): the 4 KB sectors that differ, each checked by CRC. The rest of the row is
+erased, so nothing of a longer pack stays behind. Then the radio restarts.
+
+| Radio | Port | What the tool may write |
+|---|---|---|
+| With its own USB | found by its USB ID | anything but the protected regions (`stubtool.py --write-q128`) |
+| On a serial programming cable | the only USB-serial cable, or `--port` | the voice row alone. Any other data flash address is refused before the stub is loaded, because the radio's own data and calibration share the chip |
+
+A write that stops part way leaves the firmware as it was and the stub running: the same command finishes it. A pack
+left incomplete fails the radio's CRC check, so the radio doesn't speak from it.
+
 ## 8. Settings
 
 | Setting (Settings > Sound) | Values | Default |
@@ -455,6 +470,8 @@ GPS. Each board's measured figures and choices go on its hardware page.
 
 GPS goes in this profile because its room is better spent on speech for the people it is built for. An operator who
 wants it builds the profile with `CONFIG_GPS=y CONFIG_GPS_SKY=y`; it costs flash, not RAM.
+
+A board with the room for the player needs no profile: its voice build is `CONFIG_VOICE=y` and nothing else changes.
 
 As written: GPS stays (satellite passes and positions are useful without the screen); the profile takes the room
 from what a voice operator can't use: the screen in another language than the pack's (`CONFIG_LANG_*=n`), the GPS sky

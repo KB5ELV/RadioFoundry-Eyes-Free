@@ -264,7 +264,7 @@ class RadioTest(FileTest):
         # already running and replace all serial access, including port discovery during a restart.
         stub = builder.cli.serialflash.tool("stubtool")
         import f4stub
-        board = self.board
+        board = next(b for b in builder.radios() if b.stub["tool"] == "f4stub")
         lo, hi = board.stub["voice"]
         fake = f4stub.FakeF4(bytes(1024 * 1024), spi=b"\xff" * (hi + f4stub.BLOCK),
                              target=f4stub.BOARDS[board.id]["target"])
@@ -284,6 +284,47 @@ class RadioTest(FileTest):
                 self.pack.transfer(board, "COM7", "compare", io.StringIO())
             self.assertNotEqual(fake.spi[lo], self.pack.data[0])
             self.assertEqual(fake.resets, 3)
+
+    def test_writer_and_readback_on_simulated_cable_radio(self):
+        # The same through stubtool's own radio (a loader that already runs), for each radio written over its
+        # programming cable: only the voice row changes
+        stub = builder.cli.serialflash.tool("stubtool")
+        radios = [b for b in builder.radios() if b.stub["tool"] == "stubtool"]
+        self.assertTrue(radios)
+        for board in radios:
+            with self.subTest(board=board.id):
+                lo, hi = board.stub["voice"]
+                mark = bytes(range(256)) * 16
+                data = b"\xff" * (lo - len(mark)) + mark + b"\xff" * (hi - lo) + mark
+                before = data + b"\xff" * (0x1000000 - len(data))
+                fake = stub.FakeRadio({"progmem": bytes(range(1, 256)) * 4113 + b"\0" * 361, "q128": before})
+                fake.out.clear()
+                fake.running = fake.write_op = True
+                fake.univ = {"run": 0x30000, "end": stub.univ_layout(stub.stub_univ_image())[1], "board": 0, "flags": 0,
+                             "honor": True}
+                program = fake.images["progmem"]
+                resets = []
+                with patch.dict(sys.modules, {"serial": SimpleNamespace()}), \
+                        patch.object(stub, "open_port", return_value=fake), patch.object(stub, "settle"), \
+                        patch.object(stub, "BAUD_CACHE", str(self.folder / "baud.json")), \
+                        patch.object(stub.Radio, "reset_chip", lambda r: resets.append(1)), \
+                        patch.object(builder.cli.serialflash, "find_cable", return_value="COM5") as cable, \
+                        patch.object(builder.cli.debuglink, "probe", side_effect=AssertionError("no probe")):
+                    self.pack.transfer(board, "", "write", io.StringIO())    # the port left blank: the only cable
+                    cable.assert_called_once_with()
+                    self.assertEqual(fake.images["q128"][lo:hi], self.pack.data.ljust(hi - lo, b"\xff"))
+                    self.assertEqual(fake.images["q128"][:lo] + fake.images["q128"][hi:], before[:lo] + before[hi:])
+                    self.assertEqual(fake.images["progmem"], program)
+                    writes = len(fake.writes)
+                    self.pack.transfer(board, "COM5", "compare", io.StringIO())
+                    self.pack.transfer(board, "COM5", "write", io.StringIO())    # there already: nothing to write
+                    self.assertEqual(len(fake.writes), writes)
+                    q = bytearray(fake.images["q128"])
+                    q[lo] ^= 1
+                    fake.images["q128"] = bytes(q)
+                    with self.assertRaisesRegex(RuntimeError, "DIFFERS"):
+                        self.pack.transfer(board, "COM5", "compare", io.StringIO())
+                self.assertEqual(len(resets), 4)
 
 
 class DesktopTest(unittest.TestCase):

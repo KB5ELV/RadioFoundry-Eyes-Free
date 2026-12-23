@@ -21,7 +21,8 @@ speech synthesizer. Nothing is synthesized on the radio. The design is in
    rfoundry voice write voice-en.rfvp --board <your radio>
    ```
 
-   The radio restarts when the write is done.
+   The radio restarts when the write is done. A radio programmed over a serial cable is found when that is the only
+   USB-serial cable on the computer. With more than one, add `--port` and the cable's port.
 3. Voice prompts start **Off**. Hold **#** while switching the radio on. After about a second the radio says "Voice
    prompts, menus". Let go: it says "saved" and starts talking.
 

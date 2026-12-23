@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 The RadioFoundry Authors
+// The status readout (docs/spec/voice-prompts.md 6) is long USER_3, a key this radio lacks: in a voice build it takes
+// SK2's long press. Dual watch (SK2's hold otherwise) stays in the quick settings and Settings > Keys
+#if CONFIG_VOICE
+#define SK2_LONG	ACT_USER_3
+#else
+#define SK2_LONG	ACT_USER_2
+#endif
+
 // docs/ux/information-architecture.md 7.1 (the DM-32 has no top key; SK1 / SK2 are the side keys below the PTT)
 static const keymap_entry_t keymap[] = {
 	{ KEY_GREEN, ACT_SELECT, ACT_SELECT, false, false, 0 },
@@ -21,7 +29,7 @@ static const keymap_entry_t keymap[] = {
 	{ KEY_8, ACT_DIGIT_8, ACT_DIGIT_8, false, false, 0 },
 	{ KEY_9, ACT_DIGIT_9, ACT_DIGIT_9, false, false, 0 },
 	{ KEY_SK1, ACT_MONITOR, ACT_MONITOR, true, false, 0 },
-	{ KEY_SK2, ACT_AB, ACT_USER_2, false, false, 0 },
+	{ KEY_SK2, ACT_AB, SK2_LONG, false, false, 0 },
 	{ KEY_PTT, ACT_PTT, ACT_PTT, true, false, 0 },
 };
 

@@ -42,6 +42,12 @@ FM and DMR voice both ways, CTCSS/DCS, APRS both ways, GPS, the hotspot and each
 Open: both slots through a duplex hotspot."""
 release = "stable"
 
+# Voice prompts (docs/spec/voice-prompts.md 12): this radio has the room, so the voice build keeps every other feature
+[ci]
+extra = [
+	{ name = "voice", make = ["CONFIG_VOICE=y"] },
+]
+
 # The Baofeng serial updater erases the whole application area before it writes (hardware-dm32.md 13.2 step 7), so
 # the codec can't be kept across an update: every flash merges it again. The platform's two "sectors", the application
 # and the codec slot (boards/dm32/memory.ld), let manifests say where the codec goes
@@ -93,6 +99,10 @@ calibration = { area = 0xC9000, page_id = 2 }
 # The last two sectors before the open-firmware flash image; the first three are satellite inventory when enabled
 write_test = 0x71E000
 write_test_size = 0x2000
+# The voice pack (CONFIG_VOICE, docs/spec/voice-prompts.md 3): the flash map's voice area, the open-firmware area's
+# top 2 MB in a voice build (board.c). tools/voicepack.py build writes the pack and `rfoundry voice write` burns it here
+voice = 0xD00000
+voice_size = 0x200000
 
 # The codec slot and windows come from boards/dm32/memory.ld (__codec_*); profile is the id rfoundry gives a merged codec
 [codec]

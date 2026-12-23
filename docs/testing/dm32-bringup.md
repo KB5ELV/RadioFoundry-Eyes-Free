@@ -307,6 +307,10 @@ Weak signal, -86 to -90 dBm, 3 calls each way (267 frames):
   loader's divisor. The UART set-up now retries until the divisor sticks
   ([hardware-dm32.md](../spec/hardware-dm32.md) 3.1), and the link answered after 3 of 3 resets with the host polling,
   about 1.3 s after each (no flash write before the reset). No power cycle is needed.
+- Voice prompts ([hardware-dm32.md](../spec/hardware-dm32.md) 17.4): untested on a radio. In order: `rfoundry voice write`
+  over the programming cable (time, and `--check` after it), the ready signal at power-on, `#` held at power-on, a
+  menu read out, SK2 held, a prompt over received FM (muted, then back) and over a DMR call (turned down), PTT during a
+  prompt, and `voice.pack` and `voice.underruns` in the debug link's `audio` section.
 - Boot stub LED: after a write finished and was verified by CRC, with no tool on the port, the LED kept blinking fast
   (the "data moving, don't power off" pattern) for minutes (2026-10-16). The pattern should follow the stub's state.
 - DMR receive degraded after hours of uptime (2026-10-16): one, later two, of the three AMBE frames in every voice

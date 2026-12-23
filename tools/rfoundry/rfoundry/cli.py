@@ -1449,11 +1449,17 @@ def _write_row(b, what, image, check, port, dry_run):
     # stubtool's port is its one positional argument, and without it it stops with "give PORT". The port is looked for
     # here the way every other command finds a running radio: a radio in network mode has no COM port at all
     if not port and not dry_run:
-        found = debuglink.probe(log=None)
-        if found is None:
-            raise UsageError("no radio running RadioFoundry answered, and the %s row is written through it: switch "
-                             "the radio on (not in its bootloader), connect the cable, and try again" % what)
-        port = found["port"]
+        # A radio with no USB of its own is on its programming cable, which is no RadioFoundry USB device: the one
+        # USB-serial cable there is, as cmd_flash_serial finds it. No radio is asked first there: stubtool does, and it
+        # also finds a loader an earlier write that stopped left running
+        if b.family == "serial-loader":
+            port = serialflash.find_cable()
+        else:
+            found = debuglink.probe(log=None)
+            if found is None:
+                raise UsageError("no radio running RadioFoundry answered, and the %s row is written through it: switch "
+                                 "the radio on (not in its bootloader), connect the cable, and try again" % what)
+            port = found["port"]
     if port:
         argv.insert(0, port)
     if dry_run:
@@ -1744,7 +1750,8 @@ def build_parser():
     vw = vsub.add_parser("write", help="write the pack, only the sectors that differ, each verified by CRC")
     vw.add_argument("pack", help="the voice pack tools/voicepack.py build wrote (voice-en.rfvp)")
     vw.add_argument("--board", help="the radio (its board.toml names the voice row)")
-    vw.add_argument("--port", help="serial port of the radio running RadioFoundry")
+    vw.add_argument("--port", help="serial port of the radio running RadioFoundry, or of its programming cable (found "
+                                   "when it is the only one)")
     vw.add_argument("--check", action="store_true",
                     help="read the row back and compare it with the pack, writing nothing: says whether the radio has "
                          "this pack")
