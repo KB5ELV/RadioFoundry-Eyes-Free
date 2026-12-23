@@ -517,6 +517,9 @@ typedef enum {
 	// Our position sent in YSF DN calls 0 / 1 (Settings > Location and quick settings, CONFIG_YSF; the position
 	// service's, as UI_SET_POS_DMR_CALLS)
 	UI_SET_POS_YSF_CALLS,
+	// The fixed position's altitude in meters, POSITION_ALT_NONE = not set (Settings > Location > Fixed position;
+	// position_cfg_t.fix_alt_m). Satellite passes need it
+	UI_SET_POS_FIXED_ALT,
 	// Phonetic spelling of the voice prompts 0 / 1 (Settings > Sound, CONFIG_VOICE; settings_t.voice_flags). The
 	// level itself is UI_SET_VOICE_PROMPTS: SETTINGS_VOICE_OFF..VERBOSE. Last, so the ids before keep their numbers
 	UI_SET_VOICE_PHONETIC,
