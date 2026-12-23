@@ -367,6 +367,16 @@ msgctxt "ZONE_TOAST_ZONE"
 msgid "Zone: "
 msgstr "Zona: "
 
+#: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_POWER"
+msgid "Power "
+msgstr "Potência "
+
+#: core/ui/ui_app.c
+msgctxt "SIGNAL_TOAST_NO_READING"
+msgid "No signal reading"
+msgstr "Sem leitura de sinal"
+
 #: core/ui/ui_app.c core/ui/ui_dual.c
 msgctxt "ZONE_TOAST_ONLY_ONE"
 msgid "Only one zone"
@@ -548,6 +558,11 @@ msgid "FM only in the broadcast band"
 msgstr "Só FM na banda comercial"
 
 #: core/ui/ui_app.c
+msgctxt "QUICK_TOAST_MODE_FOR_NOW"
+msgid "for now"
+msgstr "por enquanto"
+
+#: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_VOX_OFF"
 msgid "VOX off"
 msgstr "VOX desligado"
@@ -606,11 +621,6 @@ msgstr "Privacidade desligada"
 msgctxt "QUICK_WHY_NO_PRIVACY_KEY"
 msgid "No privacy key: set one in Settings > Privacy"
 msgstr "Sem chave: defina em Ajustes > Privacidade"
-
-#: core/ui/ui_app.c
-msgctxt "QUICK_TOAST_POWER"
-msgid "Power "
-msgstr "Potência "
 
 #: core/ui/ui_app.c
 msgctxt "QUICK_TOAST_ALL_DIGITS_TYPED"
@@ -4177,6 +4187,11 @@ msgctxt "KEYFN_VALUE_TG_NAME_NUMBER"
 msgid "TG name / number"
 msgstr "Nome / número TG"
 
+#: core/ui/ui_menus.c
+msgctxt "KEYFN_VALUE_SIGNAL_REPORT"
+msgid "Signal report"
+msgstr "Reportagem de sinal"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_EMERGENCY"
 msgid "Emergency"
@@ -4237,6 +4252,41 @@ msgctxt "SIG_VALUE_SPEAKER_AIR"
 msgid "Speaker + air"
 msgstr "Alto-falante + ar"
 
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_STATUS"
+msgid "Status"
+msgstr "Estado"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MENUS"
+msgid "Menus"
+msgstr "Menus"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_VERBOSE"
+msgid "Verbose"
+msgstr "Detalhado"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_TONE"
+msgid "Tone"
+msgstr "Tom"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_READY_VOICE"
+msgid "Voice"
+msgstr "Voz"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_SPEECH"
+msgid "Speech"
+msgstr "Fala"
+
+#: core/ui/ui_menus.c
+msgctxt "VOICE_VALUE_MORSE_CODE"
+msgid "Morse code"
+msgstr "Código Morse"
+
 #: core/ui/ui_menus.c core/ui/ui_screens.c
 msgctxt "TITLE_VOLUME"
 msgid "Volume"
@@ -4291,6 +4341,31 @@ msgstr "Tom de emergência"
 msgctxt "SET_LABEL_VOICE_PROMPTS"
 msgid "Voice prompts"
 msgstr "Avisos de voz"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PHONETIC_SPELLING"
+msgid "Phonetic spelling"
+msgstr "Soletração fonética"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_READY_SIGNAL"
+msgid "Ready signal"
+msgstr "Sinal de pronto"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_PROMPTS_AS"
+msgid "Prompts as"
+msgstr "Avisos em"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_MORSE_SPEED"
+msgid "Morse speed"
+msgstr "Velocidade Morse"
+
+#: core/ui/ui_menus.c
+msgctxt "SET_LABEL_MORSE_PITCH"
+msgid "Morse pitch"
+msgstr "Tom Morse"
 
 #: core/ui/ui_menus.c
 msgctxt "SET_LABEL_MESSAGE_TONE"
@@ -5962,7 +6037,7 @@ msgctxt "ACTIVITY_BODY_NO_TIME_LIMIT"
 msgid "No time limit"
 msgstr "Sem limite de tempo"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "ACTIVITY_STATE_CANT_TRANSMIT"
 msgid "Can't transmit"
 msgstr "Não transmite"
@@ -6282,7 +6357,7 @@ msgctxt "QUICK_HINT_OK_SETS"
 msgid "  OK sets"
 msgstr "  OK define"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "QUICK_TITLE"
 msgid "Quick"
 msgstr "Rápido"
