@@ -237,6 +237,16 @@ static uint32_t hash(const char *s)
 // Say text as the screen shows it: the first of its text alternates (font.h), control codes and icons left out
 static void say_shown(const char *text)
 {
+	const char *q = text;
+	while ((unsigned char)*q >= 0x20u && !((unsigned char)*q >= 0x80u && (unsigned char)*q < 0xA0u)) {
+		q++;
+	}
+	if (*q == 0) {		// nothing to leave out: said as it is, however long (a question is longer than buf)
+		if (q != text) {
+			(void)voice_say(text);
+		}
+		return;
+	}
 	char buf[48];
 	size_t n = 0;
 	bool alt = false;

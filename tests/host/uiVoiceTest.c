@@ -709,6 +709,17 @@ int main(void)
 	ui_voice_tick();
 	CHECK(said[0] == 0);
 
+	// A question longer than a row is said whole, as its recording is keyed: cut short, it would be spelled
+	run("back back back wait:9000");
+	{
+		static const char ask[] = "Restore factory defaults? Channels stay. This can't be undone.";
+		said[0] = 0;
+		ui_toast(ask);
+		ui_voice_tick();
+		CHECK(strcmp(said, ask) == 0);
+		run("wait:9000");
+	}
+
 	test_messages();
 	test_boot_key();
 

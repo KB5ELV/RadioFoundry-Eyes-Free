@@ -163,7 +163,9 @@ place, after the key has been handled:
 | Nothing | nothing (a redraw from a radio event never speaks) |
 
 Any key press flushes the queue first (barge-in), so a fast operator is never behind the speech. The list's `empty`
-text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmation screen speaks its body.
+text is spoken for an empty list. Dimmed rows add "unavailable", and a confirmation screen speaks its body. A text
+with nothing to leave out goes to the player whole, however long it is, because a cut text would miss its recording and
+be spelled.
 
 As written (`core/ui/ui_voice.c`): the comparison runs after each press, long press and repeat, against what was said
 last (the screen, its argument and depth, the focus, and hashes of the focused row's label and value). Text is said as
