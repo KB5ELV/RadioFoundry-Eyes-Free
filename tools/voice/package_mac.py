@@ -39,7 +39,7 @@ def main():
 		"--paths", "tools", "--paths", "tools/rfoundry", "--paths", "stub",
 		"--add-binary", f"{vp.imbe_tool()}:tools/voice"]
 	# Foundation and AppKit are imported inside functions (App Nap, VoiceOver announcements), out of the analysis' sight
-	for module in ("stubtool", "f4stub", "serial.tools.list_ports", "Foundation", "AppKit"):
+	for module in ("stubtool", "f4stub", "serial_loader", "serial.tools.list_ports", "Foundation", "AppKit"):
 		args.extend(["--hidden-import", module])
 	# The builder uses the serial voice command and macOS's own voices. Omit the other engines and DFU dependencies.
 	for module in ("kokoro", "usb", "libusb_package", "certifi", "serial.tools.list_ports_windows"):

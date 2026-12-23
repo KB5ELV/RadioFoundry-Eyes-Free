@@ -80,7 +80,7 @@ def main():
 		"--name", NAME, "--distpath", str(OUT), "--workpath", str(work), "--specpath", str(work),
 		"--paths", "tools", "--paths", "tools/rfoundry", "--paths", "stub",
 		"--add-binary", f"{vp.imbe_tool()}:tools/voice"]
-	for module in ("stubtool", "f4stub", "serial.tools.list_ports", "win32com.client", "pythoncom", "pywintypes"):
+	for module in ("stubtool", "f4stub", "serial_loader", "serial.tools.list_ports", "win32com.client", "pythoncom", "pywintypes"):
 		args.extend(["--hidden-import", module])
 	# The builder uses the serial voice command only. Omit the other TTS engines and DFU dependencies.
 	for module in ("kokoro", "usb", "libusb_package", "certifi", "serial.tools.list_ports_osx"):

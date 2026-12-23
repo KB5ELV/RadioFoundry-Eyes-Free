@@ -615,11 +615,14 @@ def self_test(report):
 				if (desktop.WINDOWS and not wx.adv.Sound().CreateFromData(wav)) or not any(wav[44:]):
 					raise RuntimeError("The decoded preview is empty or invalid.")
 				print(frame.pack.summary, file=log)
-				out = io.StringIO()
-				frame.pack.transfer(frame.boards[0], "", "validate", out)
-				print(out.getvalue(), file=log)
+				for board in frame.boards:
+					out = io.StringIO()
+					frame.pack.transfer(board, "", "validate", out)
+					print(out.getvalue(), file=log)
 			# A dry run loads stubtool but stops before these imports on the real serial path.
 			import f4stub, serial.tools.list_ports
+			# The tool that finds a programming cable when the port is left blank. This only lists the ports.
+			builder.cli.serialflash.tool("serial_loader").list_cables()
 			frame.Destroy()
 			print("PASS", file=log)
 		except (Exception, SystemExit):
