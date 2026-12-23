@@ -884,7 +884,7 @@ No, keep settings	Ne, obdrži nastavitve
 Yes, reset	Da, ponastavi
 Factory settings restored	Tovarniške nastavitve obnovljene
 Reset: not in this build	Ponastavitev: ni v tej različici
-Reset all settings to factory defaults? Channels stay. This can't be undone.	Želite vse nastavitve ponastaviti na tovarniške? Kanali ostanejo. Tega ni mogoče razveljaviti.
+Restore factory defaults? Channels stay. This can't be undone.	Želite nastavitve ponastaviti na tovarniške? Kanali ostanejo. Tega ni mogoče razveljaviti.
 Set them with qdmr	Nastavite jih v ku de em er
 Current	Trenutno
 Reply	Odgovori
@@ -903,7 +903,7 @@ Start new	Začni novega
 Use anyway	Vseeno uporabi
 New codeplug started	Nov kodplag začet
 Old codeplug kept: edit again	Stari kodplag ohranjen: uredite znova
-Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Kodplag druge vdelane programske opreme? Začni novega izbriše stike, klicni znak in aj di de em er. Najprej naredite varnostno kopijo.
+Back up first. Start new erases contacts, callsign and DMR ID.	Najprej naredite varnostno kopijo. Začni novega izbriše stike, klicni znak in aj di de em er.
 Old codeplug	Stari kodplag
 Latitude	Zemljepisna širina
 Longitude	Zemljepisna dolžina
@@ -1555,3 +1555,20 @@ OK choose  Back no	Okej izbere, nazaj ne
 # Added for mainline's texts of 2026-12-23 (machine-drafted): a native speaker should check them
 Deg min	Stopinje in minute
 -500 to 9999 m	Od minus petsto do devet tisoč devetsto devetindevetdeset metrov
+No frequencies	Ni frekvenc
+Scan on	Skeniranje vklopljeno
+Hotspot on	Hotspot vklopljen
+# A satellite's pass, 2026-12-23 (machine-drafted): a native speaker should check them
+in	čez
+hour	uro
+hours	ur
+minute	minuto
+day	dan
+days	dni
+degree	stopinja
+degrees	stopinj
+elevation	elevacija
+maximum elevation	največja elevacija
+azimuth	azimut
+rises in	vzide čez
+sets in	zaide čez

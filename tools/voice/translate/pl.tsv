@@ -884,7 +884,7 @@ No, keep settings	Nie, zachowaj ustawienia
 Yes, reset	Tak, przywróć
 Factory settings restored	Przywrócono ustawienia fabryczne
 Reset: not in this build	Przywracanie: brak w tej wersji
-Reset all settings to factory defaults? Channels stay. This can't be undone.	Przywrócić wszystkie ustawienia fabryczne? Kanały zostaną. Tego nie można cofnąć.
+Restore factory defaults? Channels stay. This can't be undone.	Przywrócić ustawienia fabryczne? Kanały zostaną. Tego nie można cofnąć.
 Set them with qdmr	Ustaw je w ku de em er
 Current	Bieżące
 Reply	Odpowiedz
@@ -903,7 +903,7 @@ Start new	Zacznij nowy
 Use anyway	Użyj mimo to
 New codeplug started	Rozpoczęto nowy kodplug
 Old codeplug kept: edit again	Zachowano stary kodplug: edytuj ponownie
-Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Kodplug innego oprogramowania? Zacznij nowy usuwa kontakty, znak wywoławczy i aj di de em er. Najpierw zrób kopię zapasową.
+Back up first. Start new erases contacts, callsign and DMR ID.	Najpierw zrób kopię zapasową. Zacznij nowy usuwa kontakty, znak wywoławczy i aj di de em er.
 Old codeplug	Stary kodplug
 Latitude	Szerokość geograficzna
 Longitude	Długość geograficzna
@@ -1558,3 +1558,20 @@ OK choose  Back no	OK wybiera, wstecz nie
 # Added for mainline's texts of 2026-12-23 (machine-drafted): a native speaker should check them
 Deg min	Stopnie i minuty
 -500 to 9999 m	Od minus pięciuset do dziewięciu tysięcy dziewięciuset dziewięćdziesięciu dziewięciu metrów
+No frequencies	Brak częstotliwości
+Scan on	Skanowanie włączone
+Hotspot on	Hotspot włączony
+# A satellite's pass, 2026-12-23 (machine-drafted): a native speaker should check them
+in	za
+hour	godzinę
+hours	godzin
+minute	minutę
+day	dzień
+days	dni
+degree	stopień
+degrees	stopni
+elevation	elewacja
+maximum elevation	maksymalna elewacja
+azimuth	azymut
+rises in	wschód za
+sets in	zachód za

@@ -884,7 +884,7 @@ No, keep settings	Не, задржи ги поставките
 Yes, reset	Да, ресетирај
 Factory settings restored	Фабричките поставки се вратени
 Reset: not in this build	Ресетирање: не е во оваа верзија
-Reset all settings to factory defaults? Channels stay. This can't be undone.	Да се ресетираат сите поставки на фабрички? Каналите остануваат. Ова не може да се врати.
+Restore factory defaults? Channels stay. This can't be undone.	Да се ресетираат поставките на фабрички? Каналите остануваат. Ова не може да се врати.
 Set them with qdmr	Поставете ги со кју де ем ер
 Current	Тековно
 Reply	Одговори
@@ -903,7 +903,7 @@ Start new	Започни нов
 Use anyway	Сепак користи
 New codeplug started	Започнат е нов кодплаг
 Old codeplug kept: edit again	Стариот кодплаг е задржан: уредете повторно
-Another firmware's codeplug? Start new erases contacts, callsign and DMR ID. Back up first.	Кодплаг од друг фирмвер? Започни нов ги брише контактите, повикувачкиот знак и де ем ер ај ди. Прво направете резервна копија.
+Back up first. Start new erases contacts, callsign and DMR ID.	Прво направете резервна копија. Започни нов ги брише контактите, повикувачкиот знак и де ем ер ај ди.
 Old codeplug	Стар кодплаг
 Latitude	Географска ширина
 Longitude	Географска должина
@@ -1801,3 +1801,20 @@ OK choose  Back no	Океј избира, назад не
 # Added for mainline's texts of 2026-12-23 (machine-drafted): a native speaker should check them
 Deg min	Степени и минути
 -500 to 9999 m	Од минус петстотини до девет илјади деветстотини деведесет и девет метри
+No frequencies	Нема фреквенции
+Scan on	Скенирањето е вклучено
+Hotspot on	Хотспот вклучен
+# A satellite's pass, 2026-12-23 (machine-drafted): a native speaker should check them
+in	за
+hour	час
+hours	часа
+minute	минута
+day	ден
+days	дена
+degree	степен
+degrees	степени
+elevation	елевација
+maximum elevation	најголема елевација
+azimuth	азимут
+rises in	изгрева за
+sets in	заоѓа за
