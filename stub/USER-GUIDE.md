@@ -104,6 +104,18 @@ area) is never tried again: the tool stops with the reason at once. A build for 
 tested this way **[confirm on the DM-32UV, which also keeps codec data in the program flash]**. Use a raw RadioFoundry `.bin`
 (linked for 0x0300C000), not a stock firmware file.
 
+## Write a voice pack [confirm]
+
+`rfoundry voice write` does this for you ([Voice prompts](../docs/user/17b-voice-prompts.md)). By hand, with the radio
+running RadioFoundry and the row its `board.toml` gives (`[flash.stub]` `voice`, `voice_size`):
+
+```
+python3 stubtool.py PORT --rfoundry-enter --write-q128 voice.rfvp --q128-range 0xD00000:0xF00000 --boot reset
+```
+
+The tool writes only the 4 KB blocks that differ and checks them all. On an HR_C7000 radio it refuses every address
+outside that row, so this command can't put back a whole `--q128` backup.
+
 ## Factory calibration (STM32 radios: the DM-1701 family) [confirm]
 
 These radios keep their factory calibration and flags in three small "security registers" of the data memory chip

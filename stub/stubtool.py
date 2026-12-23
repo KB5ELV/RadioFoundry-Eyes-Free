@@ -10,6 +10,7 @@ stub/USER-GUIDE.md in the RadioFoundry repository.
     stubtool.py PORT --verify-q128 q128.bin                      compare flash with a file by CRC, no data transferred
     (radio on and running RadioFoundry, or a loader left running: found by itself; radio off: the boot ROM at power-on)
     stubtool.py PORT --write-app rfoundry_dm1801pro.bin   install a RadioFoundry build (changed sectors only), then restart into it
+    stubtool.py PORT --rfoundry-enter --write-q128 pack.bin --q128-range 0xD00000:0xF00000   the voice pack's row
     stubtool.py PORT --boot reset                         leave a loader left running: restart into the firmware, no power cycle
     stubtool.py PORT --probe                                    chip IDs and a few registers, no files
     stubtool.py PORT --peek 0x14020000:16                       read radio memory (registers, SRAM, flash window)
@@ -17,8 +18,9 @@ stub/USER-GUIDE.md in the RadioFoundry repository.
     stubtool.py --self-test                                     against a simulated radio, no hardware
 
 Radio OFF, cable in, run the script, then switch the radio ON within --wait seconds (or --rfoundry-enter with the radio running RadioFoundry).
-Reads never write. Only --write-app (the application area from 0xC000, never the bootloader) and --write-test (reserved
-test sectors: the program flash's, and the data flash's the board names in board.toml [flash.stub] write_test) write flash. The monitor the script loads into the radio's RAM is embedded below (source: the stub's own repository folder), so this file
+Reads never write. Only --write-app (the application area from 0xC000, never the bootloader), --write-q128 (the voice
+pack's row, board.toml [flash.stub] voice) and --write-test (reserved test sectors: the program flash's, and the data
+flash's the board names in [flash.stub] write_test) write flash. The monitor the script loads into the radio's RAM is embedded below (source: the stub's own repository folder), so this file
 needs only Python 3 and pyserial.
 """
 import argparse
@@ -28,6 +30,7 @@ import io
 import os
 import re
 import sys
+import tempfile
 import time
 import zlib
 
@@ -438,8 +441,8 @@ NAND_FLAG = 4
 
 
 # Writes are only allowed here (chosen from the dumps: blank in every dump, away from RadioFoundry). The data flash has
-# no fixed region: each board's map differs, so its profile names one ([flash.stub] write_test, start and end from the
-# registry, checked by tools/boards.py against the map) and a radio without one gets no data flash writes
+# no fixed region: each board's map differs, so its profile names them ([flash.stub] write_test and voice, start and end
+# from the registry, checked by tools/boards.py against the map) and a radio without any gets no data flash writes
 WRITE_OK = {"progmem": [(0xF0000, 0xF4000)]}
 PAGE = 256
 # The application area of the program flash: an RadioFoundry image is linked for 0x0300C000, which is flash offset 0xC000. The
@@ -766,13 +769,14 @@ _PAIRED = {getattr(b, "part_of", None) for b in rfoundryboards.BOARDS.values()} 
 C7_BOARDS = {b.id: dict({"id": b.stub["id"], "name": b.model, "names": tuple(b.debuglink_names), "latch": b.stub["latch"],
                          "key": b.stub["key"], "nand": b.stub["nand"], "progmem": b.stub["progmem"],
                          "rom_entry": b.stub.get("rom_entry"), "led": b.stub.get("led") or {"red": LED_RED, "green": LED_GREEN},
-                         "protect": b.protect, "write_test": b.stub.get("write_test"), "part_of": getattr(b, "part_of", None),
+                         "protect": b.protect, "write_test": b.stub.get("write_test"),
+                         "voice": b.stub.get("voice"), "part_of": getattr(b, "part_of", None),
                          "bl2": b.bl2,
                          "pair": getattr(b, "part_of", None) is not None or b.id in _PAIRED},
                         **{k: v for k, v in b.stub.items() if k in ("uart", "bridge")})
              for b in rfoundryboards.BOARDS.values() if b.stub and b.stub["tool"] == "stubtool"}
 GENERIC = {"id": 0, "name": "HR_C7000 radio", "names": (), "latch": 255, "key": 255, "nand": False, "progmem": 0x100000,
-           "rom_entry": None, "bl2": None, "led": {"red": 255, "green": 255}, "protect": [], "write_test": None}   # an unknown radio: no pin driven as an LED
+           "rom_entry": None, "bl2": None, "led": {"red": 255, "green": 255}, "protect": [], "write_test": None, "voice": None}   # an unknown radio: no pin driven as an LED
 # The tool installs at one application start, which every board must use: a radio whose bootloader ends elsewhere has to
 # give this tool and the web flasher a per-board start first, or an install would overwrite the end of that bootloader
 for _b in rfoundryboards.BOARDS.values():
@@ -1820,15 +1824,22 @@ class Radio:
         if not any(a <= start and end <= b for a, b in ok):
             raise Refusal("%s 0x%X-0x%X is outside the allowed write regions: %s" %
                             (MEM[mem][4], start, end, ", ".join("0x%X-0x%X" % r for r in self.write_ok(mem))
-                             or "none for the %s (board.toml [flash.stub] write_test)" % self.profile["name"]))
+                             or "none for the %s (board.toml [flash.stub] write_test, voice)" % self.profile["name"]))
 
     def write_ok(self, mem):
-        """The regions a write or erase may touch besides the application: the program flash's test sectors, and the data
-        flash's the board profile names (none on a radio without one)."""
+        """The regions a write or erase may touch besides the application: the test region, and in the data flash the
+        voice pack's row, where the board profile names them (none on a radio without either)."""
+        test = self.test_region(mem)
+        row = self.profile.get("voice") if mem == "q128" else None
+        return [test] * (test is not None) + ([tuple(row)] if row else [])
+
+    def test_region(self, mem):
+        """--write-test's region, which it erases, or None: the program flash's test sectors, or the data flash's the
+        board profile names. Never the voice pack's row"""
         if mem == "q128":
             wt = self.profile.get("write_test")
-            return [tuple(wt)] if wt is not None else []
-        return list(WRITE_OK.get(mem, []))
+            return tuple(wt) if wt else None
+        return WRITE_OK[mem][0] if mem in WRITE_OK else None
 
     def erase_sectors(self, mem, start, end):
         self.check_writable()
@@ -2070,6 +2081,23 @@ class Radio:
         bad = self.verify(mem, data, start)
         if bad:
             raise DumpError("verify after write: sectors differ at %s" % ", ".join("0x%X" % x for x in bad))
+
+    def write_row(self, data, start, progress=None):
+        """Put `data` (a whole number of sectors) into the data flash from `start`: only the sectors that differ are erased
+        and programmed, then all of them are checked by CRC. Returns (sectors written, sectors left alone)."""
+        mem, end = "q128", start + len(data)
+        self.check_writable()
+        self.check_write_range(mem, start, end)
+        self.check_id(mem, end)
+        todo = self.verify(mem, data, start)
+        if todo and not self.link_checked:
+            self.check_link()                   # nothing erased yet: a link that damages frames stops here
+            self.link_checked = True
+        self.write_sectors(mem, data, start, todo, progress)
+        bad = self.verify(mem, data, start) if todo else []
+        if bad:
+            raise DumpError("verify after write: sectors differ at %s" % ", ".join("0x%X" % x for x in bad))
+        return len(todo), len(data) // SECTOR - len(todo)
 
     def sums(self, mem, addr, count):
         """[(crc32, blank)] for `count` sectors from addr, computed by the radio."""
@@ -3605,6 +3633,62 @@ def self_test():
             check(False, "write outside the test regions refused %s" % (bad_args[:2],))
         except DumpError:
             pass
+    # the voice pack's row: a second region of the data flash, never --write-test's
+    vlo, vhi = 0xD00000, 0xD08000
+    r.profile = dict(GENERIC, voice=[vlo, vhi])
+    check(r.write_ok("q128") == [(vlo, vhi)] and r.test_region("q128") is None,
+          "a radio with a voice row and no test region: --write-test has nothing to erase")
+    r.profile = dict(GENERIC, write_test=[0x71C000, 0x720000], voice=[vlo, vhi])
+    check(r.write_ok("q128") == [(0x71C000, 0x720000), (vlo, vhi)] and r.test_region("q128") == (0x71C000, 0x720000)
+          and r.test_region("progmem") == WRITE_OK["progmem"][0], "the test region is not the voice row")
+    beside = bytes(range(256)) * (SECTOR // 256)
+    radio.images["q128"] = (radio.images["q128"][:vlo - SECTOR] + beside + radio.images["q128"][vlo:vhi] + beside
+                            + radio.images["q128"][vhi + SECTOR:])
+    radio.writes.clear()
+    row = bytes((i * 5 + 2) & 0xFF for i in range(3 * SECTOR)) + b"\xff" * (vhi - vlo - 3 * SECTOR)
+    linked, real_link, r.link_checked = [], r.check_link, False
+    r.check_link = lambda: linked.append(len(radio.writes))
+    check(r.write_row(row, vlo) == (3, 5) and radio.images["q128"][vlo:vhi] == row, "write_row: only the sectors that differ")
+    check(linked == [0], "write_row checks the link before its first erase")
+    check(radio.images["q128"][vlo - SECTOR:vlo] == beside and radio.images["q128"][vhi:vhi + SECTOR] == beside,
+          "write_row leaves the sectors beside the row alone")
+    radio.writes.clear()
+    check(r.write_row(row, vlo) == (0, 8) and radio.writes == [], "write_row: a row already there is not written again")
+    for what, start, n in (("before", vlo - SECTOR, 2), ("past", vhi - SECTOR, 2), ("in the calibration", 0x1000, 1)):
+        try:
+            r.write_row(b"\0" * (n * SECTOR), start)
+            check(False, "write_row %s the row refused" % what)
+        except Refusal as e:
+            check("outside the allowed write regions" in str(e) and radio.writes == [], "write_row %s the row refused" % what)
+    r.check_link = real_link
+    r.profile = dict(GENERIC, write_test=[0x71C000, 0x720000])
+    # --write-q128's file and range, checked before the stub goes in
+    voiced = sorted(k for k, b in C7_BOARDS.items() if b["voice"])
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "row.bin")
+
+        def asked(board, rng, n):
+            with open(path, "wb") as f:
+                f.write(b"\x5a" * n)
+            return voice_row(argparse.Namespace(board=board, q128_range=rng, write_q128=path))
+        for bid in voiced:
+            a0, a1 = C7_BOARDS[bid]["voice"]
+            check(asked(bid, "0x%X:0x%X" % (a0, a1), 5000) == (b"\x5a" * 5000 + b"\xff" * (2 * SECTOR - 5000), a0),
+                  "%s: a voice pack padded to whole sectors at the row's start" % bid)
+            for what, rng, n in (("without a range", None, SECTOR), ("over the calibration", "0x1000:0x2000", SECTOR),
+                                 ("before the row", "0x%X:" % (a0 - SECTOR), SECTOR), ("too long", "0x%X:" % a0, a1 - a0 + 1),
+                                 ("off a sector", "0x%X:" % (a0 + 1), 16), ("empty", "0x%X:" % a0, 0)):
+                try:
+                    asked(bid, rng, n)
+                    check(False, "%s: --write-q128 %s refused" % (bid, what))
+                except Refusal as e:
+                    check("voice pack row" in str(e), "%s: --write-q128 %s refused (%s)" % (bid, what, e))
+        for bid in [None] + sorted(set(C7_BOARDS) - set(voiced))[:1]:
+            try:
+                asked(bid, "0xD00000:", SECTOR)
+                check(False, "--write-q128 on a radio without a voice row refused")
+            except Refusal as e:
+                check("has none" in str(e), "--write-q128 on a radio without a voice row refused (%s)" % e)
     appimg = bytes((i * 7 + 3) & 0xFF for i in range(5 * SECTOR + 100))
     nw, nk = r.write_image(appimg)
     check(radio.images["progmem"][APP_START:APP_START + len(appimg)] == appimg and nw == 6, "write_image programs an app image (%d sectors)" % nw)
@@ -4695,7 +4779,6 @@ def self_test():
     # that stops holding is given up by silence alone, because the stub goes home when its link goes quiet
     import io
     import shutil
-    import tempfile
     saved = {k: globals()[k] for k in ("LINK_WINDOW", "PROOF_ROUNDS", "BAUD_CACHE")}
     tmp = tempfile.mkdtemp()
     globals().update(LINK_WINDOW=0.2, PROOF_ROUNDS=1, BAUD_CACHE=os.path.join(tmp, "baud.json"))
@@ -5041,6 +5124,25 @@ def prepare_app(raw, model, radio, bl2, install=None, name="radio", board_id="<b
     return stamp_app(with_bl2(raw, bl2, install, name=name, board_id=board_id, log=log), model, radio, log)
 
 
+def voice_row(a):
+    """(data, start) for --write-q128 on an HR_C7000 radio: the file padded to whole sectors, inside the board's voice
+    pack row. Every other part of the data flash is refused here, before anything is sent: the radio's own data and
+    factory calibration, the codeplug and the settings are never this tool's to replace."""
+    prof = C7_BOARDS.get(a.board) or GENERIC
+    if not prof["voice"]:
+        raise Refusal("--write-q128 writes only the voice pack's row on an HR_C7000 radio, and the %s has none (board.toml "
+                      "[flash.stub] voice; --board names the radio)" % prof["name"])
+    lo, hi = prof["voice"]
+    with open(a.write_q128, "rb") as f:
+        data = f.read()
+    data += b"\xff" * (-len(data) % SECTOR)
+    start = parse_range(a.q128_range, MEM["q128"][3])[0] if a.q128_range else 0
+    if start % SECTOR or not data or not lo <= start or start + len(data) > hi:
+        raise Refusal("--write-q128: 0x%X-0x%X is outside the %s's voice pack row, 0x%X-0x%X (--q128-range gives the start): "
+                      "nothing was written" % (start, start + len(data), prof["name"], lo, hi))
+    return data, start
+
+
 def find_running_radio():
     """The one radio running RadioFoundry: its serial port (1FC9:0094), else udp:ADDR of the one in USB network mode.
     None when there isn't exactly one."""
@@ -5100,8 +5202,9 @@ def main(argv=None, raise_errors=False):
     ap.add_argument("--end", type=lambda s: int(s, 0), help="old form: end (exclusive)")
     ap.add_argument("--verify-progmem", metavar="FILE", help="compare the program flash with FILE by CRC (no data transfer)")
     ap.add_argument("--verify-q128", metavar="FILE", help="compare the data flash with FILE by CRC")
-    ap.add_argument("--write-q128", metavar="FILE", help="STM32 radios: write FILE into the SPI flash from --q128-range's "
-                    "start (default 0), changed 4 KB sectors only, each verified by CRC")
+    ap.add_argument("--write-q128", metavar="FILE", help="write FILE into the data flash from --q128-range's start, changed "
+                    "4 KB sectors only, each verified by CRC. STM32 radios: anywhere but the protected regions (default 0). "
+                    "HR_C7000 radios: only inside the voice pack's row (board.toml [flash.stub] voice)")
     ap.add_argument("--secreg", metavar="FILE", help="STM32 radios: read the SPI flash's three 256-byte security registers "
                     "(the DM-1701 family's factory calibration and flags) into FILE (768 bytes), and print their lock bits")
     ap.add_argument("--write-secreg", metavar="FILE", help="STM32 radios: write FILE (768 bytes, registers 1-3) into the "
@@ -5251,8 +5354,7 @@ def main(argv=None, raise_errors=False):
                 raise DumpError(why + ": wrong image or wrong port? Nothing was sent (--force writes it anyway)")
             if why:
                 print("warning: %s; writing it anyway (--force)" % why)
-        if a.write_q128:
-            raise DumpError("--write-q128 is for the STM32 radios (DM-1701, MD-380)")
+        row, row_at = voice_row(a) if a.write_q128 else (None, 0)   # refused before the stub goes in
         if a.secreg or a.write_secreg:
             raise DumpError("--secreg and --write-secreg are for the STM32 radios (DM-1701, MD-380); the HR_C7000 stub has "
                             "no security register ops")
@@ -5302,7 +5404,7 @@ def main(argv=None, raise_errors=False):
             print("SPI NAND %s: %d MB" % (radio.jedec("nand").hex(), radio.mem_size("nand") >> 20))
         if a.baud == "off" or bridged:
             pass
-        elif radio.sector_op and (a.baud == "auto" or (a.baud is None and (jobs or a.write_app))):
+        elif radio.sector_op and (a.baud == "auto" or (a.baud is None and (jobs or a.write_app or a.write_q128))):
             b = radio.auto_baud()               # protocol 7: proven both ways, and it falls back by itself if it stops holding
             print("serial link at %d baud" % b)
         elif a.baud == "auto":                  # an older stub: no way back from a raised rate that stops holding
@@ -5358,14 +5460,28 @@ def main(argv=None, raise_errors=False):
                 print("both SoCs stay in their stubs: power-cycle the radio to start the new firmware (or give --boot reset)")
             elif not a.boot:
                 print(restart_hint(a.board))
+        if a.write_q128:
+            t0 = time.monotonic()
+            try:
+                nw, nk = radio.write_row(row, row_at, lambda i, n: print(
+                    "\rwriting: %d of %d sectors written" % (i, n), end="", flush=True))
+            except (LinkError, Refusal):
+                leave_untouched(radio, a.board)     # nothing written: back into the firmware as it was
+                raise
+            except DumpError as e:
+                raise DumpError("%s. The voice pack may be incomplete; the radio's firmware was not touched. Leave the radio "
+                                "on and run the same command again to finish the pack, or, %s"
+                                % (str(e).rstrip("."), restart_hint(a.board)))
+            print("\n%s: data flash from 0x%06X, %d sector(s) written, %d unchanged, verified by CRC, %.0f s"
+                  % (a.write_q128, row_at, nw, nk, time.monotonic() - t0))
         if a.write_test:
             regions = {}
             for mem in (("progmem", "q128") if a.write_test == "both" else (a.write_test,)):
-                ok = radio.write_ok(mem)        # every memory's region before the first write, so "both" writes all or none
-                if not ok:
+                ok = radio.test_region(mem)     # every memory's region before the first write, so "both" writes all or none
+                if ok is None:
                     raise DumpError("the %s has no %s test region (board.toml [flash.stub] write_test; --board names the "
                                     "radio): nothing written" % (radio.profile["name"], MEM[mem][4]))
-                lo, hi = regions[mem] = ok[0]
+                lo, hi = regions[mem] = ok
                 radio.check_write_range(mem, lo, hi)
                 radio.check_id(mem, hi)                     # the chip's size, before anything is read there
                 before = b"".join(radio.read_flash(mem, x, CHUNK) for x in range(lo, hi, CHUNK))
