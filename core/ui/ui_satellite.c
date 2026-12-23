@@ -11,6 +11,7 @@
 
 #if CONFIG_SATELLITE_TLE
 #include "satellite/tracking.h"
+#include "ui_voice.h"
 
 static uint8_t selected;
 static satellite_tle_lines_t edit_lines;
@@ -37,6 +38,26 @@ static void satellite_copy_record_name(char name[SATELLITE_RECORD_BRIEF_NAME_MAX
 {
 	memcpy(name, pass_record.name, sizeof(pass_record.name));
 	name[sizeof(pass_record.name)] = '\0';
+}
+
+// The selected satellite's record in pass_record, read again after a new selection or a new TLE set. False: no record
+static bool satellite_have_record(void)
+{
+	uint32_t generation = ui_svc_satellite_generation();
+	if (generation != pass_tle_age_generation) {
+		pass_tle_age_generation = generation;
+		pass_tle_age_available = false;
+		pass_record.catalog_id = 0u;
+	}
+	uint8_t count = ui_svc_satellite_count();
+	if (selected >= count && count != 0u)
+		selected = 0u;
+	if (count != 0u && pass_record.catalog_id == 0u) {
+		satellite_record_brief_t summary;
+		if (ui_svc_satellite_summary(selected, &summary))
+			satellite_cache_record(&summary);
+	}
+	return count != 0u && pass_record.catalog_id != 0u;
 }
 
 static void satellite_warn_stale_tle(uint8_t record_index)
@@ -190,16 +211,23 @@ static const char *satellite_refusal(const radio_satellite_tracking_view_t *sate
 	}
 }
 
+// What tracking does for the selected satellite, or why it could not start
+static const char *satellite_state(const radio_satellite_tracking_view_t *satellite)
+{
+	const char *refusal = satellite_refusal(satellite);
+	return refusal != NULL ? refusal : !satellite->tracking ? TR(VALUE_OFF, "Off") :
+		satellite->index != selected ? TR(OTHER_SATELLITE_2, "Other satellite") :
+		satellite->status == SATELLITE_TRACKING_VISIBLE ? TR(VISIBLE_2, "Visible") :
+		satellite->status == SATELLITE_TRACKING_BELOW_HORIZON ? TR(BELOW_HORIZON_2, "Below horizon") :
+		TR(WAITING_FOR_POSITION_TIME_2, "Waiting for position/time");
+}
+
 static void satellite_small_status_row(int *y, const radio_satellite_tracking_view_t *satellite,
 				       bool selected_tracking)
 {
 	char status_fit[40];
 	const char *refusal = satellite_refusal(satellite);
-	const char *status = refusal != NULL ? refusal : !satellite->tracking ? TR(VALUE_OFF, "Off") :
-		!selected_tracking ? TR(OTHER_SATELLITE_2, "Other satellite") :
-		satellite->status == SATELLITE_TRACKING_VISIBLE ? TR(VISIBLE_2, "Visible") :
-		satellite->status == SATELLITE_TRACKING_BELOW_HORIZON ? TR(BELOW_HORIZON_2, "Below horizon") :
-		TR(WAITING_FOR_POSITION_TIME_2, "Waiting for position/time");
+	const char *status = satellite_state(satellite);
 	gfx_text_fit(ui_layout.small, status, gfx_width() - ui_layout.small->w,
 		     status_fit, sizeof(status_fit));
 	color_t status_color = selected_tracking && satellite->status == SATELLITE_TRACKING_VISIBLE ?
@@ -484,8 +512,34 @@ static void satellite_update_pass_tle_age(void)
 	}
 }
 
-static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
+#if CONFIG_VOICE
+static void spoken_count(sbuf_t *b, uint32_t n, const char *one, const char *more)
 {
+	sb_u32(b, n, 1);
+	sb_chr(b, ' ');
+	sb_str(b, n == 1u ? one : more);
+}
+
+// "1 hour 23 minutes": the screen's 1:23 would be said as two bare numbers
+static void spoken_minutes(sbuf_t *b, uint32_t minutes)
+{
+	if (minutes >= 60u) {
+		spoken_count(b, minutes / 60u, "hour", "hours");
+		minutes %= 60u;
+		if (minutes == 0u)
+			return;
+		sb_chr(b, ' ');
+	}
+	spoken_count(b, minutes, "minute", "minutes");
+}
+#endif
+
+// A row of the pass list, its value as the screen shows it, or in words for the voice readout
+static void satellite_pass_row(uint16_t row_index, ui_item_t *item, bool spoken)
+{
+#if !CONFIG_VOICE
+	(void)spoken;
+#endif
 	uint8_t status, completed, total, passes;
 	ui_svc_satellite_scan_state(NULL, NULL, &total, NULL);
 	if (total == 0u) {
@@ -498,6 +552,17 @@ static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
 		item->flags = UI_ITEM_INFO;
 		str_copy(item->label, sizeof(item->label), TR(SATELLITE_TLE_AGE, "TLE age"));
 		satellite_update_pass_tle_age();
+#if CONFIG_VOICE
+		if (spoken) {
+			sbuf_t b;
+			sb_init(&b, item->value, sizeof(item->value));
+			if (pass_tle_age_available)
+				spoken_count(&b, pass_tle_age_days, "day", "days");
+			else
+				sb_str(&b, "unavailable");
+			return;
+		}
+#endif
 		if (pass_tle_age_available) {
 			sbuf_t b;
 			sb_init(&b, item->value, sizeof(item->value));
@@ -515,6 +580,10 @@ static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
 			str_copy(item->label, sizeof(item->label), TR(GPS_TIME_UNAVAILABLE, "GPS/time unavailable"));
 		} else {
 			str_copy(item->label, sizeof(item->label), TR(PREDICTING_PASSES_2, "Predicting passes"));
+#if CONFIG_VOICE
+			if (spoken)
+				return;
+#endif
 			sbuf_t b;
 			sb_init(&b, item->value, sizeof(item->value));
 			sb_u32(&b, completed, 1);
@@ -540,6 +609,19 @@ static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
 	str_copy(item->label, sizeof(item->label), name);
 	sbuf_t b;
 	sb_init(&b, item->value, sizeof(item->value));
+#if CONFIG_VOICE
+	if (spoken) {	// "in 1 hour 23 minutes elevation 45 degrees"
+		if (pass.visible_now) {
+			sb_str(&b, TR(NOW, "Now"));
+		} else {
+			sb_str(&b, "in ");
+			spoken_minutes(&b, pass.aos_minutes);
+		}
+		sb_str(&b, " elevation ");
+		spoken_count(&b, pass.maximum_elevation_deg, "degree", "degrees");
+		return;
+	}
+#endif
 	if (pass.visible_now) {
 		sb_str(&b, TR(NOW, "Now"));
 	} else {
@@ -548,6 +630,11 @@ static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
 	sb_chr(&b, ' ');
 	sb_u32(&b, pass.maximum_elevation_deg, 1);
 	sb_str(&b, GLYPH_DEGREE);
+}
+
+static void satellite_pass_item(uint16_t row_index, ui_item_t *item)
+{
+	satellite_pass_row(row_index, item, false);
 }
 
 static void satellite_pass_select(uint16_t row_index, bool hold)
@@ -597,21 +684,7 @@ static void satellite_draw(void)
 	char value[40];
 	sbuf_t b;
 	bool compact = gfx_height() < 150;
-	uint32_t generation = ui_svc_satellite_generation();
-	if (generation != pass_tle_age_generation) {
-		pass_tle_age_generation = generation;
-		pass_tle_age_available = false;
-		pass_record.catalog_id = 0u;
-	}
-	uint8_t count = ui_svc_satellite_count();
-	if (selected >= count && count != 0u)
-		selected = 0u;
-	if (count != 0u && pass_record.catalog_id == 0u) {
-		satellite_record_brief_t summary;
-		if (ui_svc_satellite_summary(selected, &summary))
-			satellite_cache_record(&summary);
-	}
-	bool have_record = count != 0u && pass_record.catalog_id != 0u;
+	bool have_record = satellite_have_record();
 	char record_name[SATELLITE_RECORD_BRIEF_NAME_MAX + 1u];
 	satellite_copy_record_name(record_name);
 	const radio_view_t *view = ui_view();
@@ -677,8 +750,7 @@ static void satellite_draw(void)
 			draw_path(y, &satellite, &path);
 		} else {
 			const char *refusal = satellite_refusal(&satellite.tracking);
-			row(&y, TR(TRACKING_4, "Tracking"), refusal != NULL ? refusal :
-			    satellite.tracking.tracking ? TR(OTHER_SATELLITE_2, "Other satellite") : TR(VALUE_OFF, "Off"),
+			row(&y, TR(TRACKING_4, "Tracking"), satellite_state(&satellite.tracking),
 			    refusal != NULL ? ui_col.warn : ui_col.dim);
 		}
 	}
@@ -718,6 +790,8 @@ static bool satellite_key(const input_event_t *ev)
 			bool active = satellite.tracking.tracking && satellite.tracking.index == selected;
 			if (!ui_svc_satellite_track(!active, selected))
 				ui_toast(TR(SATELLITE_UNAVAILABLE_4, "Satellite unavailable"));
+			else
+				ui_voice_answer();	// a second refusal shows the same row: said again
 			ui_dirty();
 			return true;
 		}
@@ -754,7 +828,120 @@ static void satellite_leave(void)
 }
 
 const ui_scr_def_t ui_satellite_screen = {
-	.name = "satellite", .flags = SF_FIELD, .draw = satellite_draw, .key = satellite_key, .enter = satellite_enter,
-	.leave = satellite_leave,
+	.name = "satellite", .flags = SF_FIELD, .prefix = TRN(SATELLITE_2, "Satellite"),
+	.empty = TRN(SATELLITE_NO_TLE_LOAD_SITE, "No TLEs: load from site"),	// both for the voice readout
+	.draw = satellite_draw, .key = satellite_key, .enter = satellite_enter, .leave = satellite_leave,
 };
+
+#if CONFIG_VOICE
+// --- for the voice readout (ui_voice.c, docs/spec/voice-prompts.md 5.3): this screen draws itself ---
+
+void ui_satellite_pass_spoken(uint16_t row_index, ui_item_t *item)
+{
+	satellite_pass_row(row_index, item, true);
+}
+
+bool ui_satellite_tracking(void)
+{
+	radio_satellite_view_t satellite = {0};
+	ui_svc_satellite_view(&satellite);
+	return satellite.tracking.tracking;
+}
+
+uint16_t ui_satellite_spoken(uint16_t *place, ui_item_t *item)
+{
+	if (!satellite_have_record())
+		return 0u;
+	*place = selected;
+	satellite_copy_record_name(item->label);
+	radio_satellite_view_t satellite = {0};
+	ui_svc_satellite_view(&satellite);
+	const radio_satellite_tracking_view_t *t = &satellite.tracking;
+	sbuf_t b;
+	sb_init(&b, item->value, sizeof(item->value));
+	if (satellite_refusal(t) == NULL && (!t->tracking || t->index != selected)) {
+		sb_str(&b, TR(TRACKING_4, "Tracking"));	// "Off" and "Other satellite" need the row's label
+		sb_chr(&b, ' ');
+	}
+	sb_str(&b, satellite_state(t));
+	return ui_svc_satellite_count();
+}
+
+static void say_degrees(void (*say)(const char *text), const char *what, uint32_t degrees)
+{
+	char text[40];
+	sbuf_t b;
+	sb_init(&b, text, sizeof(text));
+	sb_str(&b, what);
+	sb_chr(&b, ' ');
+	spoken_count(&b, degrees, "degree", "degrees");
+	say(text);
+}
+
+static void say_time(void (*say)(const char *text), const char *what, uint32_t seconds)
+{
+	char text[40];
+	sbuf_t b;
+	sb_init(&b, text, sizeof(text));
+	sb_str(&b, what);
+	sb_chr(&b, ' ');
+	spoken_minutes(&b, satellite_eta_minutes_from_seconds(seconds));
+	say(text);
+}
+
+static void say_mhz(void (*say)(const char *text), const char *what, uint32_t nominal_hz, int64_t offset_hz)
+{
+	if (nominal_hz == 0u)
+		return;		// a satellite with one direction only
+	char text[24];
+	sbuf_t b;
+	sb_init(&b, text, sizeof(text));
+	sb_str(&b, what);
+	sb_chr(&b, ' ');
+	sb_freq(&b, satellite_target_hz(nominal_hz, offset_hz));
+	say(text);
+}
+
+bool ui_satellite_status(void (*say)(const char *text))
+{
+	ui_item_t item;
+	uint16_t place;
+	if (ui_satellite_spoken(&place, &item) == 0u)
+		return false;
+	say(item.label);
+	radio_satellite_view_t satellite = {0};
+	ui_svc_satellite_view(&satellite);
+	const radio_satellite_tracking_view_t *t = &satellite.tracking;
+	if (!t->tracking || t->index != selected) {
+		say(item.value);
+		return true;
+	}
+	if (!satellite.valid) {
+		say(item.value);
+		if (t->status != SATELLITE_TRACKING_UNAVAILABLE)
+			say(TR(PREDICTING_PASSES_2, "Predicting passes"));
+	} else {
+		satellite_path_view_t path = {0};
+		bool have_path = ui_svc_satellite_path(&path) && path.count != 0u;
+		if (satellite.visible_now) {
+			// Where to point the antenna now
+			say_degrees(say, "elevation", satellite.elevation_tenths > 0 ?
+				    ((uint32_t)satellite.elevation_tenths + 5u) / 10u : 0u);
+			if (have_path)
+				say_degrees(say, "azimuth", path.azimuth_deg);
+		} else {
+			// When and where it comes up, and how high it gets
+			say_time(say, "rises in", satellite.aos_in_s);
+			if (have_path)
+				say_degrees(say, "azimuth", satellite_path_azimuth(path.points[0]));
+			say_degrees(say, "maximum elevation", (satellite.maximum_elevation_tenths + 5u) / 10u);
+		}
+		if (satellite.los_known && !satellite.horizon_clipped)
+			say_time(say, "sets in", satellite.los_in_s);
+	}
+	say_mhz(say, "receive", t->nominal_rx_hz, t->rx_offset_hz);
+	say_mhz(say, "transmit", t->nominal_tx_hz, t->tx_offset_hz);
+	return true;
+}
+#endif
 #endif

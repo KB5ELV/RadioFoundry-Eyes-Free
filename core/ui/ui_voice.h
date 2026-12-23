@@ -11,7 +11,8 @@
 // Say what the radio is set to. Full: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color
 // code, power, scan, battery. Not full (the status key): the brief one, mode, channel and power, unless it was said
 // within UI_VOICE_MORE_PASSES quiet UI passes, so the key again goes on to the full one. What was being said stops
-// first. False with no usable voice pack, or at level Off
+// first. On a satellite's screen, not full is that satellite's status (ui_satellite_status), each time. False with no
+// usable voice pack, or at level Off
 #define UI_VOICE_MORE_PASSES	50u
 bool ui_voice_status(bool full);
 
@@ -32,11 +33,18 @@ void ui_voice_key_done(void);
 // only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
 #if CONFIG_VOICE
 bool ui_voice_keys_live(void);
+// A screen's key handler: the key asked the radio core for something, and the row shows the answer. It is said even when
+// it is the one already said (a satellite whose tracking is refused twice)
+void ui_voice_answer(void);
+// How long after a key a satellite's tracking state is said: the radio core takes the key a pass or more later, and the
+// state shown until then is the old one
+#define UI_VOICE_ANSWER_MS	400u
 // The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
 // 1 123, 2 abc, 3 pinyin. False on any other screen
 bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
 #else
 static inline bool ui_voice_keys_live(void) { return false; }
+static inline void ui_voice_answer(void) { }
 #endif
 
 // Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and

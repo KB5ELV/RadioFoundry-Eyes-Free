@@ -166,10 +166,24 @@ static void test_smeter(void)
 	CHECK(smeter_s9_dbm(SMETER_HF_END_HZ - 1u) == SMETER_S9_HF_DBM && smeter_s9_dbm(SMETER_HF_END_HZ) == SMETER_S9_DBM);
 }
 
+// A satellite's pass (ui_satellite.c) as operators send one: AOS and LOS, EL and AZ
+static void test_pass(void)
+{
+	CHECK(strcmp(mt("in 1 hour 23 minutes elevation 45 degrees"), "IN 1 H 23 MIN EL 45 DEG") == 0);
+	CHECK(strcmp(mt("rises in 14 minutes"), "AOS 14 MIN") == 0);
+	CHECK(strcmp(mt("sets in 1 minute"), "LOS 1 MIN") == 0);
+	CHECK(strcmp(mt("elevation 33 degrees"), "EL 33 DEG") == 0);
+	CHECK(strcmp(mt("maximum elevation 36 degrees"), "MAX EL 36 DEG") == 0);
+	CHECK(strcmp(mt("azimuth 180 degrees"), "AZ 180 DEG") == 0);
+	CHECK(strcmp(mt("receive 144.9988"), "RX 144.9988") == 0);
+	CHECK(strcmp(mt("SO-50"), "SO-50") == 0);
+}
+
 int main(void)
 {
 	test_text();
 	test_abbreviations();
+	test_pass();
 	test_cut();
 	test_codes();
 	test_smeter();

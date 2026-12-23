@@ -31,6 +31,11 @@ static const abbr_t words[] = {
 	{ "CHANNEL", "CH" }, { "TALKGROUP", "TG" }, { "TIMESLOT", "TS" }, { "COLOR CODE", "CC" }, { "PRIVATE", "PC" },
 	{ "POWER", "PWR" }, { "BATTERY", "BAT" }, { "PERCENT", "" }, { "MEGAHERTZ", "MHZ" }, { "KILOHERTZ", "KHZ" },
 	{ "TRANSMIT", "TX" }, { "RECEIVE", "RX" }, { "PLUS", "+" }, { "MINUS", "-" },
+	{ "HOUR", "H" }, { "HOURS", "H" }, { "MINUTE", "MIN" }, { "MINUTES", "MIN" },
+#if CONFIG_SATELLITE_TLE	// a pass (ui_satellite.c): AOS and LOS, acquisition and loss of signal
+	{ "DEGREE", "DEG" }, { "DEGREES", "DEG" }, { "ELEVATION", "EL" }, { "MAXIMUM ELEVATION", "MAX EL" },
+	{ "AZIMUTH", "AZ" }, { "RISES IN", "AOS" }, { "SETS IN", "LOS" },
+#endif
 };
 
 // A character as Morse has it: an upper case letter, a digit or punctuation morse_code knows; ' ' for what parts

@@ -216,7 +216,12 @@ bool ui_voice_boot_step(uint32_t now_ms, uint32_t raw)
 // --- the screens (5.1) ---
 
 static uint8_t toast_seen;	// the last toast said (ui_st.toast_seq)
+static bool answer;	// the key handled last asked the radio core for something (ui_voice_answer)
 static void follow_value(void);
+#if CONFIG_SATELLITE_TLE
+static bool satellite_tunes(const radio_view_t *v);
+static bool satellite_row(void);
+#endif
 static void events(const radio_view_t *v);
 static void banner_say(const radio_view_t *v);
 static void ready_signal(void);
@@ -354,6 +359,13 @@ void ui_voice_tick(void)
 	if (ui_dual_view_off_sel()) {
 		// Dual watch, the receiver on its way between the channels: not the operator's channel (Verbose read every
 		// hop, and a key could hardly get a word in)
+		follow_value();
+		toast_say();
+		return;
+	}
+#endif
+#if CONFIG_SATELLITE_TLE
+	if (satellite_tunes(v)) {	// after a satellite: not a new channel
 		follow_value();
 		toast_say();
 		return;
@@ -645,6 +657,20 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 	it->label[0] = it->value[0] = 0;
 	it->num = 0;
 	it->flags = 0;
+#if CONFIG_SATELLITE_TLE
+	if (f->scr == SCR_SATELLITE) {	// draws itself: read as a list of the satellites
+		focus = 0;
+		*n_out = ui_satellite_spoken(&focus, it);
+		*focus_out = focus;
+		return true;
+	}
+	if (f->scr == SCR_SATELLITE_PASSES && focus < n) {
+		ui_satellite_pass_spoken(focus, it);
+		*n_out = n;
+		*focus_out = focus;
+		return true;
+	}
+#endif
 	if (quick && focus < n) {
 		// The tile's label is its key's digit and its name ("5Power"): said "5, Power" so the key is heard too
 		char label[sizeof it->label - 2];
@@ -667,6 +693,105 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 	return list;
 }
 
+void ui_voice_answer(void)
+{
+	answer = true;
+}
+
+#if CONFIG_SATELLITE_TLE
+// --- the satellites (5.3) ---
+
+static struct {
+	uint8_t tuned;		// UI passes left in which the frequency is still a satellite's
+	bool home;		// Home was reached meanwhile: its channel is said once it is back
+	bool due;		// the tracking state is said at at_ms, for a key
+	uint32_t at_ms;
+} sat;
+
+// While a satellite is tracked its Doppler shift moves the VFO's frequency every few seconds, and stopping puts the old
+// one back a pass or more later: none of it is a new channel. Then the channel is compared with the one from before
+static bool satellite_tunes(const radio_view_t *v)
+{
+	if (ui_satellite_tracking()) {
+		sat.tuned = UI_VOICE_DUAL_PASSES;
+		return true;
+	}
+	if (sat.tuned != 0) {
+		sat.tuned--;
+		return true;
+	}
+	if (sat.home) {
+		sat.home = false;
+		if (ui_depth() == 0 && voice_ready() && level() >= SETTINGS_VOICE_MENUS) {
+			say_home(v, false);
+			chan.valid = true;
+			chan.id = home_id(v);
+			chan.zone = v->zone_index;
+		}
+	}
+	return false;
+}
+
+// After a key on the detail screen: the name is said now, the tracking state when the radio core has taken the key
+// (satellite_row). Returns what to keep as the value said
+static uint32_t satellite_key_done(bool moved, bool speak, uint32_t value)
+{
+	if (answer || (moved && speak)) {
+		sat.due = true;
+		sat.at_ms = ui_st.now_ms + UI_VOICE_ANSWER_MS;
+		return 0;
+	}
+	return moved ? value : said.value;	// else a change not said yet is still news
+}
+
+// Every UI pass on a satellite screen, what changed with no key. Detail: the tracking state ("Visible": it came up), at
+// Status and above, as an event. Pass list: how the prediction goes, then the first pass, which gets the focus when it
+// is done. True on either screen
+static bool satellite_row(void)
+{
+	const ui_frame_t *f = ui_frame();
+	bool detail = f->scr == SCR_SATELLITE;
+	if (!detail && f->scr != SCR_SATELLITE_PASSES) {
+		return false;
+	}
+	if (!said.valid || f->scr != said.scr || ui_depth() != said.depth || f->arg != said.arg) {
+		return true;	// the key that opened it hasn't been answered yet
+	}
+	ui_item_t it;
+	it.label[0] = it.value[0] = 0;
+	it.flags = 0;
+	if (!detail) {
+		ui_satellite_pass_spoken(f->focus != 0 ? f->focus : 1u, &it);	// row 0 is the elements' age
+		uint32_t row = hash(it.label);
+		if (it.label[0] != 0 && row != said.row) {	// none while the passes are being replaced
+			said.row = row;
+			said.value = hash(it.value);
+			said.focus = f->focus;
+			if (voice_ready() && level() >= SETTINGS_VOICE_MENUS) {
+				say_row(&it, true);
+			}
+		}
+		return true;
+	}
+	uint16_t place;
+	if (ui_satellite_spoken(&place, &it) == 0 || (sat.due && (int32_t)(ui_st.now_ms - sat.at_ms) < 0)) {
+		return true;
+	}
+	uint32_t value = hash(it.value);
+	if (value != said.value) {
+		said.value = value;
+		if (voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
+			if (!sat.due) {
+				voice_stop();
+			}
+			say_row(&it, false);
+		}
+	}
+	sat.due = false;
+	return true;
+}
+#endif
+
 void ui_voice_key_done(void)
 {
 	const radio_view_t *v = ui_view();
@@ -686,17 +811,25 @@ void ui_voice_key_done(void)
 	said.depth = depth;
 	said.arg = f->arg;
 	if (text_key_done(screen, speak) || entry_key_done(speak)) {
+		answer = false;
 		return;
 	}
 	if (depth == 0 || d == NULL) {
 		uint32_t id = v != NULL ? home_id(v) : 0;
 		if (speak && v != NULL && screen) {
 			(void)voice_say("home");	// a new channel without a new screen: ui_voice_tick says it
-			say_home(v, false);
-			chan.valid = true;
-			chan.id = id;
-			chan.zone = v->zone_index;
+#if CONFIG_SATELLITE_TLE
+			sat.home = sat.tuned != 0;	// still the satellite's frequency
+			if (!sat.home)
+#endif
+			{
+				say_home(v, false);
+				chan.valid = true;
+				chan.id = id;
+				chan.zone = v->zone_index;
+			}
 		}
+		answer = false;
 		said.focus = 0;
 		said.row = id;
 		said.value = 0;
@@ -707,6 +840,13 @@ void ui_voice_key_done(void)
 	ui_item_t it;
 	bool list = focused_row(f, d, v, &n, &focus, &it);
 	uint32_t row = hash(it.label), value = hash(it.value);
+#if CONFIG_SATELLITE_TLE
+	if (f->scr == SCR_SATELLITE) {
+		value = satellite_key_done(screen || row != said.row, speak, value);
+		it.value[0] = 0;
+	}
+#endif
+	answer = false;
 	if (speak) {
 		if (screen) {
 			if (quick) {
@@ -754,6 +894,12 @@ void ui_voice_key_done(void)
 // ui_voice_tick: the focused row's value changed after the key, without another: said now
 static void follow_value(void)
 {
+#if CONFIG_SATELLITE_TLE
+	if (satellite_row()) {
+		follow = 0;
+		return;
+	}
+#endif
 	if (follow == 0) {
 		return;
 	}
@@ -792,6 +938,12 @@ bool ui_voice_status(bool full)
 		return false;
 	}
 	voice_stop();
+#if CONFIG_SATELLITE_TLE
+	if (!full && ui_frame()->scr == SCR_SATELLITE && ui_satellite_status(say_shown)) {
+		more_window = 0;
+		return true;	// each time: the key again gives the antenna's next direction, not the channel
+	}
+#endif
 	const channel_t *ch = &v->ch;
 	if (!full && more_window == 0) {
 		// Brief: the mode, the channel ("3, Valley", or "VFO" and the frequency) and the power; the key again while

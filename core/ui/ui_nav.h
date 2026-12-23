@@ -95,6 +95,19 @@ bool ui_bt_tick(void);
 #if CONFIG_SATELLITE_TLE
 void ui_menus_satellite_text(char *target, uint8_t line, void (*done)(void));
 void ui_satellite_passes_tick(void);
+#if CONFIG_VOICE
+// The satellite screens for the voice readout (ui_voice.c). The detail screen, which draws itself, as a row: the
+// selected satellite's name and what tracking does. Returns how many satellites there are, its place among them in place;
+// 0 with none
+uint16_t ui_satellite_spoken(uint16_t *place, ui_item_t *it);
+// A pass list row with its time and elevation in words
+void ui_satellite_pass_spoken(uint16_t row, ui_item_t *it);
+// Say the selected satellite's status, each part with say: where it is or when it comes, then its frequencies. False
+// with no satellite
+bool ui_satellite_status(void (*say)(const char *text));
+// A satellite is tracked: the radio tunes the VFO or the channel after it
+bool ui_satellite_tracking(void);
+#endif
 #endif
 
 // A filtered list's raw row and its label (NULL: empty); false stops the pass

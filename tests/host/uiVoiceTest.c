@@ -79,6 +79,16 @@ static void run(const char *script)
 	}
 }
 
+// As run, without forgetting what was said so far
+static void run_keep(const char *script)
+{
+	char kept[sizeof said];
+	strcpy(kept, said);
+	run(script);
+	CHECK(said[0] == 0);	// no key in it
+	strcpy(said, kept);
+}
+
 static const char *screen(void);
 
 // An event from the radio, and the UI pass that takes it
@@ -197,6 +207,161 @@ static void test_messages(void)
 	CHECK(said[0] == 0);
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 	run("back wait:9000");
+}
+
+// UI passes with no key, as the radio's: ms of them, 100 ms apart
+static void passes(unsigned ms)
+{
+	for (unsigned t = 0; t < ms; t += 100) {
+		run_keep("wait:100");
+		ui_voice_tick();
+	}
+}
+
+// The satellite screens (5.3): the pass list in words, the detail screen, which draws itself, and no chatter from Doppler
+static void test_satellites(void)
+{
+	radio_view_t *v = (radio_view_t *)sim_view();
+
+	// The list while the passes are predicted: how that goes, then the first pass once it is done, with no key
+	run("back back back wait:9000 satpredict");
+	run("ok 6 9");
+	CHECK(strcmp(screen(), "satellite-passes") == 0);
+	CHECK(strncmp(said, "Next passes|TLE age|1 day|Predicting passes", 43) == 0);
+	passes(500);
+	CHECK(strcmp(said, "Next passes|TLE age|1 day|Predicting passes") == 0);	// once, not at each step of it
+	run("satdone");
+	ui_voice_tick();
+	CHECK(strcmp(said, "ISS|in 14 minutes elevation 36 degrees") == 0);
+	passes(500);
+	CHECK(strcmp(said, "ISS|in 14 minutes elevation 36 degrees") == 0);
+	run("down down down");
+	CHECK(strcmp(said, "AO-91|in 1 hour 11 minutes elevation 41 degrees") == 0);
+	run("up up up");
+	CHECK(strcmp(said, "ISS|in 14 minutes elevation 36 degrees") == 0);
+
+	// No pass, and no satellites at all
+	run("back satnopasses");
+	run("9");
+	CHECK(strstr(said, "|No passes in next 24h") != NULL);
+	run("back back back");
+	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	run("satempty ok 6 9");
+	CHECK(strcmp(said, "Next passes|No TLEs: load from site") == 0);
+	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	// The detail screen: its title and the satellite at once, the tracking state when the radio core has taken the key
+	v = (radio_view_t *)sim_view();
+	run("vfokey satfuturepass ok 6 9");
+	passes(1000);
+	run("ok");
+	CHECK(strcmp(screen(), "satellite") == 0);
+	CHECK(strcmp(said, "Satellite|ISS") == 0);
+	passes(600);
+	CHECK(strcmp(said, "Satellite|ISS|Below horizon") == 0);
+	passes(1000);
+	CHECK(strcmp(said, "Satellite|ISS|Below horizon") == 0);
+
+	// The status key before the pass: when and where it comes up; the key again gives the same, not the channel
+	CHECK(ui_voice_status(false));
+	CHECK(strcmp(said, "ISS|rises in 2 minutes|azimuth 180 degrees|maximum elevation 36 degrees|sets in 3 minutes|"
+		     "receive 144.9988|transmit 435.0036") == 0);
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strncmp(said, "ISS|rises in", 12) == 0);
+
+	// Doppler moves the VFO: not a new channel
+	CHECK(v->vfo);
+	const uint32_t vfo_hz = v->ch.rx_hz;
+	said[0] = 0;
+	v->ch.rx_hz = 144998800;
+	passes(300);
+	v->ch.rx_hz = 144998700;
+	passes(1000);
+	CHECK(said[0] == 0);
+
+	// It comes up: said with no key, once. The status key then gives the antenna's direction
+	run("satrise");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Visible") == 0);
+	passes(500);
+	CHECK(strcmp(said, "Visible") == 0);
+	CHECK(ui_voice_status(false));
+	CHECK(strcmp(said, "ISS|elevation 33 degrees|azimuth 60 degrees|sets in 1 hour 32 minutes|receive 144.9988|"
+		     "transmit 435.0036") == 0);
+	run("satset");
+	ui_voice_tick();
+	CHECK(strcmp(said, "Below horizon") == 0);
+
+	// Another satellite while this one is tracked, then back
+	run("down");
+	CHECK(strcmp(said, "NOAA 19") == 0);
+	passes(600);
+	CHECK(strcmp(said, "NOAA 19|Tracking Other satellite") == 0);
+	run("up");
+	passes(600);
+	CHECK(strcmp(said, "ISS|Below horizon") == 0);
+
+	// OK stops it, and starts it
+	run("ok");
+	CHECK(said[0] == 0);
+	v->ch.rx_hz = vfo_hz;	// as the radio core puts it back
+	passes(1000);
+	CHECK(strcmp(said, "Tracking Off") == 0);
+	CHECK(ui_voice_status(false) && strcmp(said, "ISS|Tracking Off") == 0);
+	run("ok");
+	v->ch.rx_hz = 144998700;
+	passes(600);
+	CHECK(strcmp(said, "Below horizon") == 0);
+
+	// Back: tracking stops with its toast, and the VFO's old frequency coming back isn't said as a new channel
+	run("back");
+	v->ch.rx_hz = vfo_hz;
+	passes(1000);
+	CHECK(strstr(said, "|Tracking stopped") != NULL && strstr(said, "VFO") == NULL);
+
+	// Straight to Home: its frequency is said once it is the VFO's own again
+	run("ok");
+	passes(600);
+	v->ch.rx_hz = 144998800;
+	run("long:back");
+	CHECK(strcmp(screen(), "home") == 0);
+	CHECK(strcmp(said, "home|Tracking stopped") == 0);
+	v->ch.rx_hz = vfo_hz;
+	passes(1000);
+	CHECK(strncmp(said, "home|Tracking stopped|VFO|146.52", 32) == 0);
+	passes(500);
+	CHECK(strstr(strstr(said, "VFO") + 1, "VFO") == NULL);	// once
+
+	// Tracking refused: why, and again when OK is pressed again
+	run("satnofreq ok 6 9");
+	passes(300);
+	run("ok");
+	passes(600);
+	CHECK(strcmp(said, "Satellite|ISS|No frequencies") == 0);
+	run("ok");
+	passes(600);
+	CHECK(strcmp(said, "No frequencies") == 0);
+	CHECK(ui_voice_status(false) && strcmp(said, "ISS|No frequencies") == 0);
+	said[0] = 0;
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);	// the answer to OK is said at Status too
+	run("ok");
+	passes(600);
+	CHECK(strcmp(said, "No frequencies") == 0);
+	run("down");
+	passes(600);
+	CHECK(said[0] == 0);	// but not a move
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_VERBOSE);
+	run("down");
+	CHECK(strcmp(said, "SO-50|3 of 5") == 0);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+
+	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	run("wait:100");
+	ui_voice_key_done();
+	said[0] = 0;
 }
 
 static const char *screen(void)
@@ -721,6 +886,7 @@ int main(void)
 	}
 
 	test_messages();
+	test_satellites();
 	test_boot_key();
 
 	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);

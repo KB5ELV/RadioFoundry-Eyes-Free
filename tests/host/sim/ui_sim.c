@@ -88,6 +88,7 @@
 #include "ui_sim.h"
 #if CONFIG_SATELLITE_TLE
 #include "satellite/store.h"
+#include "satellite/tracking.h"
 #endif
 // The board is changed at run time here (display, key map): this file defines it writable, the UI sees it const
 #define board board_as_declared
@@ -2667,6 +2668,7 @@ static bool sim_satellite_stop_fails;
 static bool sim_satellite_path_pending;
 static bool sim_satellite_los_pending;
 static bool sim_satellite_future_pass;
+static uint8_t sim_satellite_refusal;	// satellite_tracking_status_t: why a start is refused, 0 not refused
 static bool sim_satellite_empty;
 static uint16_t sim_satellite_tle_age_days;
 static uint32_t sim_satellite_test_id_offset;
@@ -2754,6 +2756,12 @@ bool ui_svc_satellite_track(bool enabled, uint8_t index)
 		return false;
 	if (enabled)
 		sim_satellite_selected = index;
+	if (enabled && sim_satellite_refusal != 0u) {
+		satellite_view.tracking.tracking = false;
+		satellite_view.tracking.index = index;
+		satellite_view.tracking.status = sim_satellite_refusal;
+		return true;
+	}
 	satellite_view.tracking.tracking = enabled;
 	satellite_view.tracking.index = index;
 	satellite_view.tracking.status = enabled ? (sim_satellite_path_pending || sim_satellite_future_pass ? 2u : 3u) : 0u;
@@ -3064,6 +3072,7 @@ void sim_reset(const sim_geom_t *g, sim_map_t map)
 	sim_satellite_path_pending = false;
 	sim_satellite_los_pending = false;
 	sim_satellite_future_pass = false;
+	sim_satellite_refusal = 0u;
 	sim_satellite_empty = false;
 	sim_satellite_tle_age_days = 1u;
 	memset(&satellite_view, 0, sizeof satellite_view);
@@ -4544,6 +4553,17 @@ static bool run_token(char *t, char *err, size_t len)
 	}
 	if (strcmp(t, "satfuturepass") == 0) {
 		sim_satellite_future_pass = true;
+		return true;
+	}
+	if (strcmp(t, "satrise") == 0 || strcmp(t, "satset") == 0) {	// the tracked satellite comes up, or goes down
+		sim_satellite_future_pass = strcmp(t, "satset") == 0;
+		satellite_view.tracking.status = sim_satellite_future_pass ? SATELLITE_TRACKING_BELOW_HORIZON :
+			SATELLITE_TRACKING_VISIBLE;
+		advance(200);
+		return true;
+	}
+	if (strcmp(t, "satnofreq") == 0) {
+		sim_satellite_refusal = SATELLITE_TRACKING_NO_FREQUENCIES;
 		return true;
 	}
 #endif

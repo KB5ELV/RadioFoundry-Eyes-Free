@@ -1043,7 +1043,8 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 # fake player
 TESTS   += uiVoiceTest
 uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_text.c
-	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ uiVoiceTest.c $(UIAPP) $(CORE)/ui/ui_voice.c \
+	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiVoiceTest.c $(UIAPP) \
+		$(CORE)/ui/ui_voice.c \
 		$(CORE)/radio/voice_text.c -lz
 
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
@@ -2001,7 +2002,7 @@ voiceTextTest: voiceTextTest.c $(CORE)/radio/voice_text.c $(CORE)/radio/voice_te
 TESTS   += voiceMorseTest
 voiceMorseTest: voiceMorseTest.c $(CORE)/radio/voice_morse.c $(CORE)/radio/voice_morse.h $(CORE)/radio/morse.c \
 		$(CORE)/radio/voice_text.c $(CORE)/radio/smeter.h
-	$(CC) $(CFLAGS) -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -o $@ voiceMorseTest.c $(CORE)/radio/voice_morse.c \
+	$(CC) $(CFLAGS) -Wshadow -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -DCONFIG_DEBUGLINK=1 -DCONFIG_SATELLITE_TLE=1 -o $@ voiceMorseTest.c $(CORE)/radio/voice_morse.c \
 		$(CORE)/radio/morse.c $(CORE)/radio/voice_text.c
 
 TESTS   += voicePlayerTest

@@ -183,6 +183,21 @@ empty
 battery low
 battery critical
 
+# A satellite's pass: when it comes and where it is (core/ui/ui_satellite.c)
+in
+hour
+hours
+minute
+day
+days
+degree
+degrees
+elevation
+maximum elevation
+azimuth
+rises in
+sets in
+
 # Text the screen shows that its catalog doesn't hold: texts never translated (TRX), messages written in the code, and
 # the abbreviations and units of values. Without an entry the radio spells them
 In Zones | in zones

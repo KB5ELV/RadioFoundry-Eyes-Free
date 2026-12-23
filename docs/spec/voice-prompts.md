@@ -184,7 +184,7 @@ without its decimal points (`tone_sides`). The text editor says its mode and the
 opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by
 name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
 frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or
-frequency is said as above. The other screens with their own drawing say their title only. A toast ("Saved to channel", "Save busy: try again") is
+frequency is said as above. The satellite screens are in 5.3. The other screens with their own drawing say their title only. A toast ("Saved to channel", "Save busy: try again") is
 said after what the key said, at Status and above. A key that changed the focused row's value and toasted is answered
 by the toast alone: the radio core applies a change like the Mode tile's a pass later, so the row still showed the old
 value when the key was done and the readout said the old mode, then the toast the new one. One with no toast (a quick tile's TX frequency) is watched for
@@ -230,6 +230,28 @@ The HR_C6000 FM path is the one to prove on a radio: the receive RAM is document
 The decoder state is ~140 B kept plus 2 KB scratch. On radios with RAM to spare the player gets its own scratch; on a
 tight one (a build with ~100 B free) it borrows the mode area while no MBE mode is decoding.
 
+### 5.3 The satellite screens
+
+The pass list shows times and angles short (`1:23 45°`), and the detail screen draws itself, so both have a spoken form
+of their own (`ui_satellite_spoken`, `ui_satellite_pass_spoken` in `core/ui/ui_satellite.c`).
+
+| Where | What is said |
+|---|---|
+| Pass list, on opening | "Next passes", then the first pass, or the age of the elements ("TLE age, 1 day") while there is none to focus |
+| Pass list, with no key | At Menus and above, how the prediction goes when that changes: "Predicting passes", then the first pass, "No passes in next 24h" or "GPS/time unavailable". The count of satellites done isn't said |
+| A pass | The name, the time and the highest elevation: "ISS, in 1 hour 23 minutes elevation 45 degrees" |
+| Detail, on opening and on Up / Down | "Satellite" on opening, the name, then the tracking state |
+| Detail, OK | The tracking state: "Waiting for position/time", "Below horizon", "Visible", "Tracking Off", or why tracking could not start ("No frequencies", "Scan on", "Hotspot on") |
+| Detail, with no key | At Status and above, a new tracking state: "Visible" when the satellite comes up, "Below horizon" when it sets |
+| Detail, the status key | The satellite's status (6.2) |
+
+- The radio core takes a key a pass or more after the UI, and the screen shows the old state until then. The state is
+  therefore said `UI_VOICE_ANSWER_MS` after the key. `ui_voice_answer` marks a key whose answer is said even when it is
+  the same as before, so a second OK on a satellite that can't be tracked isn't met with silence.
+- While a satellite is tracked, its Doppler shift moves the frequency every few seconds. That isn't a new channel, so the
+  channel readout (5.1) waits until tracking has ended and the old frequency is back (`satellite_tunes`). When Home is
+  reached meanwhile, "home" is said at once and the channel follows.
+
 ## 6. The status readout
 
 Long USER_3 (and the Actions row) reads the current state in a fixed order and skips what doesn't apply:
@@ -259,6 +281,20 @@ A key set to Signal report ([ui.md](ui.md) 3.1) shows the received level as a to
 -73 dBm", "S4, -120 dBm". The toast is said as any toast is (5.1), at Status and above, word by word from the
 vocabulary (section 4): "S 9, plus 20 D B, minus 73 D B M". No recording is needed for the readings. In Morse code
 (14) it is keyed S9+20DB -73 DBM.
+
+### 6.2 A satellite's status
+
+On the satellite detail screen the status key reads the satellite instead of the channel, every time it is pressed, so
+an operator can follow a pass with a directional antenna by ear (`ui_satellite_status`):
+
+| Satellite | What is said |
+|---|---|
+| Up | The name, "elevation 33 degrees", "azimuth 60 degrees", "sets in 8 minutes", then the receive and transmit frequencies with their Doppler shift |
+| Below the horizon | The name, "rises in 14 minutes", the azimuth where it rises, "maximum elevation 36 degrees", when it sets, then the frequencies |
+| Tracked, its next pass not predicted yet | The name, the tracking state, "Predicting passes", then the frequencies |
+| Not tracked | The name and the tracking state |
+
+Azimuth is in degrees from true north, clockwise. The setting time is left out while it isn't known.
 
 ## 7. Making packs
 
@@ -527,7 +563,8 @@ Each text a prompt says (`voice_say`) becomes Morse text (`voice_morse_text`, `c
 | A Latin-1 letter without its accent; any other character left out, while control codes, icons and a Chinese catalog's characters part words | Café: CAFE; 100%: 100 |
 | A number's zeros at the end of its decimals dropped, as an operator reads a frequency | 438.500000: 438.5 |
 | The `.`, `,` and `:` the screen ends a word with dropped, long characters in Morse | Saved.: SAVED |
-| The radio's own words as operators abbreviate them, and as the screen shows some | power PWR, channel CH, talkgroup TG, timeslot TS, color code CC, private PC, battery BAT, transmit TX, receive RX, megahertz MHZ, kilohertz KHZ; percent left out |
+| The radio's own words as operators abbreviate them, and as the screen shows some | power PWR, channel CH, talkgroup TG, timeslot TS, color code CC, private PC, battery BAT, transmit TX, receive RX, megahertz MHZ, kilohertz KHZ, hour H, minute MIN; percent left out |
+| A satellite's pass (5.3, 6.2) in the terms satellite operators use | rises in AOS, sets in LOS, elevation EL, maximum elevation MAX EL, azimuth AZ, degrees DEG |
 | Plus and minus as `+` and `-`, joined to the number after them | plus 5 megahertz: +5 MHZ |
 | The names the text editor says for the characters it types, as the characters | comma `,`, question mark `?`, at `@` |
 
