@@ -14,6 +14,7 @@
 #include "hal_time.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "app/rtos_static.h"
 #include "ui.h"
 #include "ui_app.h"
 #include "ui_screens.h"
@@ -296,5 +297,5 @@ void ui_boot_splash(void)
 
 void ui_start(void)
 {
-	xTaskCreate(ui_task, "ui", UI_TASK_STACK_WORDS, NULL, UI_TASK_PRIORITY, &ui_handle);
+	RTOS_TASK(ui_task, "ui", UI_TASK_STACK_WORDS, NULL, UI_TASK_PRIORITY, &ui_handle);
 }
