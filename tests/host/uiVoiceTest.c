@@ -27,7 +27,7 @@ static int checks, failures;
 	} while (0)
 
 // --- the fake player: what was queued since the last key, "|" between texts ---
-static char said[1024];
+static char said[2048];	// a page of diagnostics on the tallest screen
 static bool ready = true, busy, talking;
 
 static bool phonetic;
@@ -613,6 +613,35 @@ static void test_drawn(void)
 	CHECK(strcmp(screen(), "about") == 0 && strncmp(said, "About|", 6) == 0);
 	run("down");
 	CHECK(said[0] != 0 && strstr(said, "About|") == NULL);
+
+	// Diagnostics: a page's lines, each whole to its last character, are the ones the screen shows, however many rows
+	// a line takes, and paging says every line once. With the version warning above them there are fewer
+	for (int g = 0; g < 2 * sim_geom_count; g++) {
+		sim_reset(&sim_geoms[g / 2], SIM_MAP_K);
+		ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+		run(g % 2 != 0 ? "variant diaglines ok 6 7" : "diaglines ok 6 7");
+		CHECK(strcmp(screen(), "diag") == 0 && strncmp(said, "Diagnostics|", 12) == 0);
+		int line = 0;
+		for (int page = 0; line < SIM_DIAG_LINES && page < SIM_DIAG_LINES; page++) {
+			char tag[16], script[40], err[300];
+			int first = line;
+			for (; line < SIM_DIAG_LINES; line++) {
+				snprintf(tag, sizeof tag, "L%02d", line);
+				if (strstr(said, tag) == NULL)
+					break;
+			}
+			snprintf(tag, sizeof tag, "L%02d", first > 0 ? first - 1 : SIM_DIAG_LINES);
+			CHECK(line > first && strstr(said, tag) == NULL);
+			// The screen shows the last line said, and not the one after it. Below the warning a 64 pixel screen has
+			// one row left and cuts the line there: said whole all the same
+			snprintf(script, sizeof script, "expect:shows=L%02d", line - 1);
+			CHECK((g % 2 != 0 && line - first == 1) || sim_run(script, err, sizeof err));
+			snprintf(script, sizeof script, "expect:hides=L%02d", line);
+			CHECK(sim_run(script, err, sizeof err));
+			run("quick");
+		}
+		CHECK(line == SIM_DIAG_LINES);
+	}
 
 	// A message is read whole, a long one in pieces cut between words
 	(void)fresh(SETTINGS_VOICE_MENUS);

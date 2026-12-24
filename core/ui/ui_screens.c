@@ -4387,11 +4387,22 @@ uint8_t ui_diag_next_page(uint8_t first_line)
 }
 
 #if CONFIG_VOICE
+// Said before the page is drawn, so the lines it will hold are measured here as ui_draw_diag places them: below the
+// title, the version warning, the keys and the signal
 void ui_say_diag(uint8_t first_line, void (*say)(const char *text))
 {
-	char buf[40];
-	for (uint8_t i = 0; i < (diag_lines_per_page != 0 ? diag_lines_per_page : 8u); i++) {
-		if (board.diag_line == NULL || !board.diag_line((uint8_t)(first_line + i), buf, sizeof buf))
+	const font_t *f = ui_layout.tiny != NULL ? ui_layout.tiny : ui_layout.small;
+	char buf[64];	// as ui_draw_diag's
+	int y = 3 * f->h;
+	if (board_variant_mismatch())
+		y = wrap_text(f, TR(DIAG_VARIANT_MISMATCH, "This firmware may be for another version of this radio"), y,
+			y + 2 * f->h, false, 0);
+	const int y_end = gfx_height() - f->h;
+	for (uint8_t i = first_line; board.diag_line != NULL && y + f->h <= y_end; i++) {
+		if (!board.diag_line(i, buf, sizeof buf))
+			break;
+		y = wrap_text(f, buf, y, INT16_MAX, false, 0);
+		if (i != first_line && y > y_end)
 			break;
 		say(buf);
 	}
