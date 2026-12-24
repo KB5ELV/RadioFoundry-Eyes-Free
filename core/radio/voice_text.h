@@ -23,14 +23,18 @@ uint32_t voice_key(const char *s);
 // no such entry
 typedef bool (*voice_lookup_t)(uint32_t hash, uint32_t *word, void *ctx);
 
+// A Latin-1 letter without its accent, in upper case ('\xF3' is 'O'); 0 for one with no plain letter; any other
+// character as it is
+char voice_unaccent(char c);
+
 typedef struct {
 	bool phonetic;		// letters spelled with the phonetic alphabet (Alfa, Bravo) where the pack has it
 } voice_text_opts_t;
 
 // The entries that say s, in order, into out (up to max); the count written. A text the pack has whole is one entry;
 // otherwise each word: a number read as a number ("72": seventy two, "438.500": four three eight point five), a word
-// the pack has, a letter-digit mix (a callsign) or an unknown word spelled character by character. Characters with
-// no entry are skipped
+// the pack has, a letter-digit mix (a callsign) or an unknown word spelled character by character, an accented letter as
+// the plain one. Characters with no entry are skipped
 size_t voice_text_resolve(const char *s, const voice_text_opts_t *o, voice_lookup_t lookup, void *ctx, uint32_t *out,
 			  size_t max);
 

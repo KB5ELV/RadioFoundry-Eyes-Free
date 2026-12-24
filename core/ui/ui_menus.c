@@ -848,7 +848,7 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 		sb_str(&b, ": ");
 		sb_str(&b, m.text);
 		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - m.ms);
-		it->flags |= UI_ITEM_PREVIEW;
+		it->flags |= UI_ITEM_PREVIEW | UI_ITEM_LIVE;
 		if (!m.read)
 			it->flags |= UI_ITEM_WARN;
 		return;
@@ -867,7 +867,7 @@ static void msgs_item(uint16_t i, ui_item_t *it)
 	sb_str(&b, ": ");
 	sb_str(&b, m.text);
 	ui_sb_age(it->value, sizeof it->value, m.age_ms);
-	it->flags |= UI_ITEM_PREVIEW;	// the start of the message: cut at its end
+	it->flags |= UI_ITEM_PREVIEW | UI_ITEM_LIVE;	// the start of the message: cut at its end
 	if (m.unread)
 		it->flags |= UI_ITEM_WARN;
 }
@@ -1126,12 +1126,24 @@ static bool msg_read_key(const input_event_t *ev)
 	return text_page_key(ev, &msg_read_first, msg_read_max);
 }
 
+#if CONFIG_VOICE
+static uint32_t msg_read_speak(void (*say)(const char *text), bool opened)
+{
+	if (say != NULL)
+		ui_say_text_page(msg_body(), msg_read_first, opened, say);
+	return msg_read_first;
+}
+#endif
+
 // One "row", so PTT calls the sender as on the message screen
 static uint16_t msg_read_count(void) { return 1; }
 
 static const ui_scr_def_t message_read_screen = {
 	.name = "message-read", .flags = SF_FIELD | SF_NO_STRIP, .key = msg_read_key, .draw = msg_read_draw,
 	.enter = msg_read_enter, .count = msg_read_count, .target = msg_target,
+#if CONFIG_VOICE
+	.prefix = TRN(WORD_MESSAGE, "Message"), .speak = msg_read_speak,
+#endif
 };
 
 // ======================= Recent =======================
@@ -1200,6 +1212,7 @@ static void recent_item(uint16_t i, ui_item_t *it)
 		}
 	}
 	sb_age(&vb, ui_st.now_ms - r->ms);
+	it->flags |= UI_ITEM_LIVE;
 	if (r->to_us)
 		it->flags |= UI_ITEM_WARN;
 }
@@ -5712,8 +5725,30 @@ static void trim_enter(void)
 	trim_typing = false;
 }
 
+#if CONFIG_VOICE
+static uint32_t trim_speak(void (*say)(const char *text), bool opened)
+{
+	(void)opened;
+	bool minus = trim_typing && trim_neg;
+	int32_t ppb = trim_now();
+	if (say != NULL) {
+		char buf[16];
+		sbuf_t b;
+		sb_init(&b, buf, sizeof buf);
+		sb_ppm_num(&b, ppb, minus && ppb == 0);
+		if (!trim_typing)
+			sb_str(&b, " ppm");
+		say(buf);
+	}
+	return ((uint32_t)ppb << 2) | (uint32_t)trim_typing << 1 | (uint32_t)minus;
+}
+#endif
+
 static const ui_scr_def_t trim_screen = {
 	.name = "freq-trim", .flags = SF_FIELD, .key = trim_key, .draw = trim_draw, .enter = trim_enter,
+#if CONFIG_VOICE
+	.prefix = TRN(TRIM_TITLE, "Freq Trim"), .hint = TRN(TRIM_HINT, "Up Down  # +/-  OK done"), .speak = trim_speak,
+#endif
 };
 #endif
 
@@ -5886,8 +5921,20 @@ static bool about_key(const input_event_t *ev)
 	return text_page_key(ev, &about_first, about_max);
 }
 
+#if CONFIG_VOICE
+static uint32_t about_speak(void (*say)(const char *text), bool opened)
+{
+	if (say != NULL)
+		ui_say_text_page(about_text(), about_first, opened, say);
+	return about_first;
+}
+#endif
+
 static const ui_scr_def_t about_screen = {
 	.name = "about", .flags = SF_FIELD | SF_NO_STRIP, .key = about_key, .draw = about_draw, .enter = about_enter,
+#if CONFIG_VOICE
+	.prefix = TRN(TITLE_ABOUT, "About"), .speak = about_speak,
+#endif
 };
 
 // ======================= Backlight tests (Settings > Advanced > Backlight tests) =======================
@@ -7135,6 +7182,7 @@ static const set_item_t s_sound[] = {
 	LIST(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS, v_voice, n_voice),
 #if CONFIG_VOICE
 	TOGGLE(TRN(SET_LABEL_PHONETIC_SPELLING, "Phonetic spelling"), "alpha bravo", UI_SET_VOICE_PHONETIC),
+	TOGGLE(TRN(SET_LABEL_SAY_CALLERS, "Say callers"), "voice who called last caller name", UI_SET_VOICE_CALLER),
 	LIST(TRN(SET_LABEL_READY_SIGNAL, "Ready signal"), "ready start", UI_SET_VOICE_READY, v_vready, n_vready),
 #endif
 #if CONFIG_VOICE_CW
@@ -8550,17 +8598,30 @@ static const ui_scr_def_t quick_screen = {
 };
 static const ui_scr_def_t diag_screen = {
 	.name = "diag", .flags = 0, .key = ui_diag_key, .draw = ui_diag_draw,
+#if CONFIG_VOICE && CONFIG_DIAG
+	.prefix = TRN(TITLE_DIAGNOSTICS, "Diagnostics"), .speak = ui_diag_speak,
+#endif
 };
 static const ui_scr_def_t volume_screen = {
 	.name = "volume", .flags = SF_FIELD, .key = ui_volume_key, .draw = ui_volume_draw,
+#if CONFIG_VOICE
+	.prefix = TRN(TITLE_VOLUME, "Volume"), .hint = TRN(VOL_HINT, "Up Down change  OK done"), .speak = ui_volume_speak,
+#endif
 };
 #if CONFIG_DMR_TRUNK
 static const ui_scr_def_t incoming_call_screen = {
 	.name = "incoming-call", .flags = SF_FIELD, .key = ui_incoming_call_key, .draw = ui_incoming_call_draw,
+#if CONFIG_VOICE
+	.prefix = TRN(TRUNK_TITLE_INCOMING_CALL, "Incoming private call"), .speak = ui_incoming_call_speak,
+#endif
 };
 #endif
 static const ui_scr_def_t emergency_screen = {
 	.name = "emergency", .flags = SF_FIELD, .key = ui_emergency_key, .draw = ui_emergency_draw,
+#if CONFIG_VOICE
+	.prefix = TRN(TITLE_EMERGENCY, "Emergency"), .hint = TRN(EMERG_HINT, "OK acknowledge  Back hide"),
+	.speak = ui_emergency_speak,
+#endif
 };
 
 // ======================= Settings > Display > Language =======================

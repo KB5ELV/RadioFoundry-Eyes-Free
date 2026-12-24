@@ -25,6 +25,24 @@ static char lower(char c)
 	return c >= 'A' && c <= 'Z' ? (char)(c - 'A' + 'a') : c;
 }
 
+char voice_unaccent(char c)
+{
+	static const char latin1[] = "AAAAAAACEEEEIIIIDNOOOOO\0OUUUUY\0S" "AAAAAAACEEEEIIIIDNOOOOO\0OUUUUY\0Y";
+	return (uint8_t)c >= 0xC0u ? latin1[(uint8_t)c - 0xC0u] : c;
+}
+
+// A three-byte UTF-8 character at p (a Chinese catalog's or name's), told from Latin-1 as the text layer does (gfx.c)
+static bool is_wide(const char *p)
+{
+	return ((uint8_t)p[0] & 0xF0u) == 0xE0u && ((uint8_t)p[1] & 0xC0u) == 0x80u && ((uint8_t)p[2] & 0xC0u) == 0x80u;
+}
+
+// A letter at p, an accented one too: a name has it as one Latin-1 byte
+static bool is_letter(const char *p)
+{
+	return (uint8_t)*p >= 0xC0u ? !is_wide(p) && voice_unaccent(*p) != 0 : is_alpha(*p);
+}
+
 size_t voice_normalize(const char *s, char *out, size_t cap)
 {
 	size_t n = 0;
@@ -103,6 +121,7 @@ static const char *const phonetic[26] = {
 // One character spelled: a digit by its number, a letter by its name or its phonetic word
 static void say_char(res_t *r, char c)
 {
+	c = voice_unaccent(c);
 	char k[2] = { lower(c), 0 };
 	if (is_alpha(c) && r->o != NULL && r->o->phonetic && say_key(r, phonetic[k[0] - 'a'])) {
 		return;
@@ -221,14 +240,14 @@ static const char *say_phrase(res_t *r, const char *p)
 	const char *q = p;
 	while (n < PHRASE_MAX) {
 		const char *w = q;
-		while (is_alpha(*q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_alpha(q[1]))) {
+		while (is_letter(q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_letter(q + 1))) {
 			q++;
 		}
 		if (q == w) {
 			break;
 		}
 		ends[n++] = q;
-		if (*q != ' ' || !(is_alpha(q[1]) || is_digit(q[1]))) {
+		if (*q != ' ' || !(is_letter(q + 1) || is_digit(q[1]))) {
 			break;
 		}
 		q++;
@@ -256,7 +275,7 @@ static void say_word(res_t *r, const char *s, size_t len)
 	for (size_t i = 0; i < len; i++) {
 		dots += s[i] == '.';
 		digits = digits && (is_digit(s[i]) || s[i] == '.');
-		letters = letters && (is_alpha(s[i]) || s[i] == '\'' || s[i] == '-');
+		letters = letters && (is_letter(s + i) || s[i] == '\'' || s[i] == '-');
 	}
 	if (digits && dots <= 1 && is_digit(s[0])) {
 		say_number(r, s, len);
@@ -271,7 +290,7 @@ static void say_word(res_t *r, const char *s, size_t len)
 		}
 		bool tail = k < len;
 		for (size_t i = k; i < len; i++) {
-			tail = tail && is_alpha(s[i]);
+			tail = tail && is_letter(s + i);
 		}
 		if (tail) {
 			say_number(r, s, k);
@@ -307,14 +326,14 @@ size_t voice_text_resolve(const char *s, const voice_text_opts_t *o, voice_looku
 	const char *p = s;
 	while (*p != 0 && r.n < max) {
 		// A word: letters, digits, an apostrophe or hyphen inside it, a decimal point between digits
-		if (is_alpha(*p) || is_digit(*p)) {
+		if (is_letter(p) || is_digit(*p)) {
 			const char *e = say_phrase(&r, p);
 			if (e != NULL) {
 				p = e;
 				continue;
 			}
 			const char *q = p;
-			while (is_alpha(*q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_alpha(q[1])) ||
+			while (is_letter(q) || is_digit(*q) || ((*q == '\'' || *q == '-') && is_letter(q + 1)) ||
 			       (*q == '.' && q > p && is_digit(q[-1]) && is_digit(q[1]))) {
 				q++;
 			}
@@ -323,6 +342,8 @@ size_t voice_text_resolve(const char *s, const voice_text_opts_t *o, voice_looku
 		} else if (*p == '-' && is_digit(p[1]) && (p == s || is_space(p[-1]))) {
 			(void)say_key(&r, "minus");	// a negative number
 			p++;
+		} else if (is_wide(p)) {
+			p += 3;		// no letter to spell
 		} else {
 			say_char(&r, *p);
 			p++;

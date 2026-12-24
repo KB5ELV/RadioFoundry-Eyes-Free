@@ -269,6 +269,8 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_PHONETIC) != 0;
 	case UI_SET_VOICE_READY:
 		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VREADY_MASK) >> SETTINGS_VREADY_SHIFT;
+	case UI_SET_VOICE_CALLER:
+		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_CALLER) != 0;
 	case UI_SET_VOICE_MORSE:
 		return (SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_MORSE) != 0;
 	case UI_SET_MORSE_WPM: {
@@ -675,6 +677,12 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st = settings_begin();
 		st->voice_flags = (uint8_t)(value != 0 ? st->voice_flags | SETTINGS_VOICE_PHONETIC :
 							 st->voice_flags & ~SETTINGS_VOICE_PHONETIC);
+		settings_end(hal_millis());
+		return true;
+	case UI_SET_VOICE_CALLER:
+		st = settings_begin();
+		st->voice_flags = (uint8_t)(value != 0 ? st->voice_flags | SETTINGS_VOICE_CALLER :
+							 st->voice_flags & ~SETTINGS_VOICE_CALLER);
 		settings_end(hal_millis());
 		return true;
 	case UI_SET_VOICE_MORSE:

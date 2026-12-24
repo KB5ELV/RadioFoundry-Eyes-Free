@@ -29,8 +29,8 @@ static const char *const pack[] = {
 #define PACK_N	(sizeof pack / sizeof pack[0])
 
 // A language that doesn't build these from their parts (Macedonian 100 is "sto", 300 "trista"; German 72 is one
-// word): its pack lists them, looked up while extra is set
-static const char *const pack_extra[] = { "100", "300", "72" };
+// word): its pack lists them, looked up while extra is set. With them, two names with accents
+static const char *const pack_extra[] = { "100", "300", "72", "krak\xF3w", "nowa huta \xC9st" };
 #define EXTRA_N	(sizeof pack_extra / sizeof pack_extra[0])
 static bool extra;
 
@@ -92,6 +92,7 @@ static void test_keys_match_voicepack(void)
 	CHECK(voice_key("Battery 72 percent.") == 0xa9ea0cf2u);
 	CHECK(voice_key("KB5ELV") == 0xc6578308u);
 	CHECK(voice_key("voice prompts") == 0x4560d09eu);
+	CHECK(voice_key("Krak\xF3w") == 0x25a8aa7au);	// "Kraków" as a name field has it, one byte a letter
 	char out[32];
 	CHECK(voice_normalize("  A  b:\xE2\x80\xA6 > ", out, sizeof out) == 3 && strcmp(out, "a b") == 0);
 	CHECK(voice_normalize("", out, sizeof out) == 0 && out[0] == 0);
@@ -159,6 +160,21 @@ static void test_words_and_spelling(void)
 	CHECK(strcmp(say("Ka", true), "kilo|a") == 0);	// a letter without its phonetic word: its name
 }
 
+// Names from a codeplug and a translated screen: an accented letter is one Latin-1 byte
+static void test_accents(void)
+{
+	SAYS("Krak\xF3w", "k|r|a|k|o|w");		// spelled with the plain letter, none left out
+	SAYS("\xC9" "cho", "e|c|h|o");
+	SAYS("\xD7\xF7", "");				// signs, not letters
+	SAYS("\xE4\xB8\xAD 7", "7");			// a Chinese character: nothing to spell
+	extra = true;
+	SAYS("Zone Krak\xF3w", "zone|krak\xF3w");	// an entry of its own is said whole
+	SAYS("KB5ELV Nowa Huta \xC9st", "k|b|5|e|l|v|nowa huta \xC9st");
+	extra = false;
+	CHECK(strcmp(say("\xC9", true), "echo") == 0);
+	CHECK(voice_unaccent('\xF3') == 'O' && voice_unaccent('\xDE') == 0 && voice_unaccent('o') == 'o');
+}
+
 static void test_room(void)
 {
 	uint32_t w[3];
@@ -174,6 +190,7 @@ int main(void)
 	test_numbers();
 	test_numbers_whole();
 	test_words_and_spelling();
+	test_accents();
 	test_room();
 	printf("# voiceTextTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);
 	return failures ? 1 : 0;

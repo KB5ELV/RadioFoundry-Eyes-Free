@@ -194,7 +194,7 @@ static void test_messages(void)
 	CHECK(said[0] == 0);
 	run("back back back");
 
-	// Off says nothing, and not later either; Status is enough. Other banners stay silent
+	// Off says nothing, and not later either; Status is enough, for other banners too
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
 	notify(UI_EV_MESSAGE_SENT, true, 0);
 	CHECK(said[0] == 0);
@@ -203,8 +203,9 @@ static void test_messages(void)
 	CHECK(said[0] == 0);
 	notify(UI_EV_MESSAGE_SENT, true, 0);
 	CHECK(strcmp(said, "Delivered to Joe") == 0);
+	run("wait:600");
 	notify(UI_EV_HOTSPOT_STARTED, true, 0);
-	CHECK(said[0] == 0);
+	CHECK(strcmp(said, "Hotspot started by host|OK stops it") == 0);
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
 	run("back wait:9000");
 }
@@ -369,6 +370,360 @@ static const char *screen(void)
 	ui_app_status_t s;
 	ui_app_status(&s);
 	return s.screen;
+}
+
+// A new radio on Home, at this level, with nothing left to say
+static radio_view_t *fresh(uint8_t level)
+{
+	sim_reset(sim_geom_find("160x128"), SIM_MAP_K);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, level);
+	ui_svc_setting_set(UI_SET_VOICE_CALLER, 0);
+	run("wait:100");
+	ui_voice_key_done();
+	passes(1000);
+	said[0] = 0;
+	return (radio_view_t *)sim_view();
+}
+
+// said is exactly this
+static bool is(const char *text)
+{
+	return strcmp(said, text) == 0;
+}
+
+// What is said with no key while ms pass
+static bool after(unsigned ms, const char *text)
+{
+	said[0] = 0;
+	passes(ms);
+	return is(text);
+}
+
+// The status key: what the brief readout says now
+static bool status(const char *text)
+{
+	said[0] = 0;
+	return ui_voice_status(false) && is(text);
+}
+
+// Banners (5.1) and screens that open with no key (5.4)
+static void test_opened(void)
+{
+	// An emergency: at once, over the call that brought it, at Status too; the status key says it again, OK takes it
+	radio_view_t *v = fresh(SETTINGS_VOICE_STATUS);
+	v->state = RS_RX;
+	run("emergency:9995555,Joe");
+	ui_voice_tick();
+	CHECK(strcmp(screen(), "emergency") == 0 && is("Emergency|Joe"));
+	CHECK(after(2000, ""));		// once
+	CHECK(status("Emergency|Joe"));
+
+	// A transmission cuts it: all of it again after. A battery warning meanwhile doesn't stop it
+	v->state = RS_IDLE;
+	run("back");
+	run("emergency:9995555,Joe");
+	ui_voice_tick();
+	CHECK(is("Emergency|Joe"));
+	talking = true;
+	v->battery = RADIO_BATT_LOW;
+	v->battery_pct = 15;
+	ui_voice_tick();
+	CHECK(is("Emergency|Joe|battery low|15 percent"));
+	v->state = RS_TX;
+	said[0] = 0;
+	ui_voice_tick();
+	talking = false;
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	v->state = RS_IDLE;
+	ui_voice_tick();
+	CHECK(is("Emergency|Joe"));
+	ui_voice_tick();
+	v->state = RS_TX;	// said to its end: not again
+	ui_voice_tick();
+	v->state = RS_IDLE;
+	CHECK(after(1000, ""));
+
+	// Without a name its ID, the keys at Verbose; Off stays silent, and later too
+	(void)fresh(SETTINGS_VOICE_VERBOSE);
+	run("emergency:9995555");
+	ui_voice_tick();
+	CHECK(strncmp(said, "Emergency|", 10) == 0 && strstr(said, "OK acknowledge") != NULL);
+	run("ok");
+	CHECK(strncmp(said, "home|", 5) == 0 && strstr(said, "Emergency acknowledged") != NULL);
+	(void)fresh(SETTINGS_VOICE_OFF);
+	run("emergency:9995555,Joe");
+	ui_voice_tick();
+	CHECK(said[0] == 0);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	CHECK(after(1000, ""));
+
+	// An incoming private call on a trunked system: who, and how to answer. The ring ends: where the operator is
+	v = fresh(SETTINGS_VOICE_MENUS);
+	run("t3ring:9991234");
+	ui_voice_tick();
+	CHECK(strcmp(screen(), "incoming-call") == 0);
+	CHECK(strncmp(said, "Incoming private call|", 22) == 0 && strstr(said, "|Press PTT to answer") != NULL);
+	run("t3ring:0");
+	passes(1000);
+	CHECK(strncmp(said, "home|", 5) == 0);
+
+	// Banners: a call alert (what PTT does at Verbose only), a zone offered, the radio that couldn't switch off
+	(void)fresh(SETTINGS_VOICE_STATUS);
+	run("alert:9991234,Joe");
+	passes(700);
+	CHECK(is("Call alert from Joe"));
+	(void)fresh(SETTINGS_VOICE_VERBOSE);
+	run("alert:9991234,Joe");
+	passes(700);
+	CHECK(is("Call alert from Joe|PTT replies"));
+	(void)fresh(SETTINGS_VOICE_STATUS);
+	run("zoneoffer:9991234");
+	passes(700);
+	CHECK(strncmp(said, "Zone from ", 10) == 0 && strstr(said, "channels") != NULL);
+	(void)fresh(SETTINGS_VOICE_STATUS);
+	run("offfailed");
+	passes(700);
+	CHECK(is("Couldn't switch off|Turn the knob off"));
+
+	// The keys locking by themselves: how to unlock, with no banner or toast on the screen
+	(void)fresh(SETTINGS_VOICE_STATUS);
+	run("autolock:5");
+	passes(6500);
+	CHECK(strncmp(said, "Keys locked: hold ", 18) == 0);
+	CHECK(after(3000, ""));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+
+#if CONFIG_HOTSPOT
+	// Hotspot mode covers every screen: said when it starts, for the status key, and when it stops
+	(void)fresh(SETTINGS_VOICE_STATUS);
+	run("hotspot:on");
+	passes(500);
+	CHECK(strncmp(said, "Hotspot|", 8) == 0 && strstr(said, " MHz") != NULL);
+	CHECK(after(2000, ""));
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strncmp(said, "Hotspot|", 8) == 0);
+	run("hotspot:off");
+	passes(500);
+	CHECK(is("Hotspot stopped"));
+#endif
+}
+
+// Typing into a row, Find and a list's filter (5.1): what the key typed, not the whole text again
+static void test_typing(void)
+{
+	// The RX frequency of a channel: its editor opens, digits, Back, OK
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("ok 5 ok down down down");
+	const char *mhz = strchr(said, '|');
+	CHECK(mhz != NULL && strchr(mhz, '.') != NULL);
+	run("ok");
+	CHECK(is("numbers|empty"));
+	run("4");
+	CHECK(is("4"));
+	run("4");
+	CHECK(is("4"));		// the same digit again too
+	run("6");
+	run("0");		// the point comes in by itself
+	CHECK(is("0"));
+	run("7");
+	run("back");
+	CHECK(is("deleted|7"));
+	run("7");
+	CHECK(is("7"));
+	run("5");
+	run("ok");
+	CHECK(is("446.075"));
+	run("ok");		// opened and left without a change: both are said
+	CHECK(is("numbers|empty"));
+	run("ok");
+	CHECK(strstr(said, "446.075") != NULL);
+
+	// Find: the digit, then the first row that is left
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("ok 5");
+	run("5");
+	CHECK(strstr(said, "Find: |5|") != NULL || strncmp(said, "5|", 2) == 0);
+
+	// A filter that nothing matches says so once; Back: the digit it took, and the row that is there again
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("ok 1");
+	CHECK(strcmp(screen(), "contacts") == 0);
+	run("8");
+	CHECK(is("8|USA|TG 3100"));
+	run("8");
+	CHECK(is("8|No match: Back deletes a key"));
+	run("back");
+	CHECK(is("deleted|8|USA|TG 3100"));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+}
+
+// Recent: a row's age changes by itself, which isn't news (5.1)
+static void test_recent(void)
+{
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("call:9991234,91,g");
+	passes(1500);
+	run("ok 3");
+	CHECK(strcmp(screen(), "recent") == 0 && said[0] != 0);
+	CHECK(after(4000, ""));
+}
+
+// Screens that draw themselves (5.4)
+static void test_drawn(void)
+{
+	char once[sizeof said];
+
+	// GPS: the state, a page a key; a fix that comes with no key is said, the numbers that keep changing aren't
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("gps:search ok 6 2");
+	CHECK(strcmp(screen(), "gps") == 0 && strncmp(said, "GPS|", 4) == 0 && strstr(said, "Searching") != NULL);
+	CHECK(after(3000, ""));
+	run_keep("gps:fix");
+	passes(1500);
+	CHECK(strstr(said, "3D Fix") != NULL);
+	CHECK(after(3000, ""));
+	run("down");
+	strcpy(once, said);
+	CHECK(strncmp(said, "Sky|", 4) == 0);
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strncmp(said, "GPS|Sky|", 8) == 0);	// the status key: this screen, not the channel
+	run("down");
+	CHECK(said[0] != 0 && !is(once));
+	run("back back");
+
+	// The volume screen: its title once, then each level; that it closes by itself isn't said
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("softvol volkey");
+	CHECK(strncmp(said, "Volume|", 7) == 0);
+	run("up");
+	CHECK(said[0] >= '1' && said[0] <= '9' && strchr(said, '|') == NULL);
+	CHECK(after(6000, "") && strcmp(screen(), "home") == 0);
+
+	// Freq Trim
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("trim ok 7 up ok up ok");
+	CHECK(is("Freq Trim|0.0 ppm"));
+	run("up");
+	CHECK(strstr(said, "ppm") != NULL && strstr(said, "Freq Trim") == NULL && !is("0.0 ppm"));
+
+	// About: all that is on the screen, then the lines that come into view
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("ok 7 0 down ok");
+	CHECK(strcmp(screen(), "about") == 0 && strncmp(said, "About|", 6) == 0);
+	run("down");
+	CHECK(said[0] != 0 && strstr(said, "About|") == NULL);
+
+	// A message is read whole, a long one in pieces cut between words
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("msg:9991234,Meet_at_the_north_lot_at_nine_and_bring_the_two_spare_batteries_with_the_long_cable");
+	passes(1500);
+	CHECK(strstr(said, "Meet") == NULL);	// the banner: only who
+	run("ctx");
+	CHECK(strstr(said, "Meet at the north lot at nine and bring the ") != NULL && strstr(said, "|two spare ") != NULL &&
+	      strstr(said, "long cable") != NULL);
+	(void)fresh(SETTINGS_VOICE_MENUS);
+}
+
+// Who called (5.5): after the call, when the setting is on
+static void test_callers(void)
+{
+	// Off, the default: nothing after a call, but the full status readout ends with who it was
+	radio_view_t *v = fresh(SETTINGS_VOICE_STATUS);
+	run("rx:9991234,91,g");
+	passes(500);
+	run("rxend");
+	CHECK(after(2000, ""));
+	CHECK(ui_voice_status(true));
+	const char *last = strstr(said, "|Last caller|");
+	CHECK(last != NULL);
+	char name[40];
+	snprintf(name, sizeof name, "%s", last != NULL ? last + 13 : "");
+	CHECK(name[0] != 0 && strcmp(name, "9991234") != 0);	// a contact: by name
+
+	// On: not over the call, once it is quiet, once. The same station again soon isn't named again, another is
+	ui_svc_setting_set(UI_SET_VOICE_CALLER, 1);
+	run("rx:9991234,91,g");
+	CHECK(v->state == RS_RX);
+	CHECK(after(1000, ""));
+	run("rxend");
+	passes(100);
+	CHECK(said[0] == 0);
+	CHECK(after(1000, name));
+	CHECK(after(2000, ""));
+	run("rx:9991234,91,g");
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, ""));
+	run("rx:9990077,91,g,Q1ZZZ_Ann");	// not a contact: the talker alias
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, "Q1ZZZ Ann"));
+	run("rx:9990078,91,g");			// nor an alias: the ID
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, "9990078"));
+	run("rx:9991234,91,g");
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, name));
+	run_keep("wait:61000");			// the same one a minute later is news
+	run("rx:9991234,91,g");
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, name));
+
+	// A private call to us says so
+	run("rx:9990078,0,p");
+	passes(500);
+	run("rxend");
+	passes(1500);
+	CHECK(strstr(said, "9990078|Private to you") != NULL);
+
+	// The operator answers at once: not named. A call we don't play isn't either
+	run("rx:9990077,91,g,Q1ZZZ_Ann");
+	passes(500);
+	run("rxend");
+	v->state = RS_TX;
+	ui_voice_tick();
+	v->state = RS_IDLE;
+	CHECK(after(1500, ""));
+	run("rx:9990079,91,g");
+	v->dmr.state = RDMR_RX_OTHER;
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, ""));
+
+	// Off says nothing of it, and not later
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	run("rx:9990077,91,g,Q1ZZZ_Ann");
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, ""));
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_STATUS);
+	CHECK(after(1500, ""));
+
+	// YSF by callsign, not our own call coming back; P25 by ID
+	v = fresh(SETTINGS_VOICE_STATUS);
+	ui_svc_setting_set(UI_SET_VOICE_CALLER, 1);
+	run("dlmode:ysf");
+	CHECK(v->ch.mode == RADIO_MODE_YSF);
+	run("ysfrx:N1ABC,0");
+	passes(500);
+	run("ysfend");
+	CHECK(after(1500, "N1ABC"));
+	run("ysfrx:N1ABD,0,e");
+	passes(500);
+	run("ysfend");
+	CHECK(after(1500, ""));
+	run("dlmode:p25");
+	CHECK(v->ch.mode == RADIO_MODE_P25);
+	passes(1000);
+	run("p25rx:1234567,1");
+	passes(500);
+	run("p25rxend");
+	CHECK(after(1500, "1234567"));
+	(void)fresh(SETTINGS_VOICE_MENUS);
 }
 
 static void beep_hook(uint8_t beep, uint32_t now_ms)
@@ -887,6 +1242,11 @@ int main(void)
 
 	test_messages();
 	test_satellites();
+	test_opened();
+	test_typing();
+	test_recent();
+	test_drawn();
+	test_callers();
 	test_boot_key();
 
 	printf("# uiVoiceTest %s (%d checks, %d failures)\n", failures ? "FAILED" : "PASSED", checks, failures);

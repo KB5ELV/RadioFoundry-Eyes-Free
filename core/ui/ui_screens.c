@@ -2429,6 +2429,56 @@ static void air_call_line(const air_call_t *c, const font_t *f, int y)
 }
 #endif
 
+#if CONFIG_VOICE
+bool ui_caller_heard(const radio_view_t *v, char *buf, size_t len, bool *to_us)
+{
+#if CONFIG_DMR
+	const radio_dmr_view_t *d = &v->dmr;
+	if (d->state == RDMR_RX) {
+		if (d->call.src == 0 || d->call.src == d->own_id) {
+			return false;
+		}
+		*to_us = !d->call.group && d->call.to_us;
+		sbuf_t b;
+		sb_init(&b, buf, len);
+		if (d->call.src_name[0] != '\0' || d->alias[0] == '\0') {
+			sb_caller(&b, &d->call);
+		} else if (!ui_sb_gw_caller(&b, d->call.src)) {
+			sb_str(&b, d->alias);
+		}
+		return true;
+	}
+#endif
+#if CONFIG_AIR
+	air_call_t c;
+	if (air_call(v, &c) && c.played) {
+#if CONFIG_YSF
+		if (c.call != NULL) {
+			if (c.call[0] == '\0' || v->ysf.own) {
+				return false;
+			}
+			str_copy(buf, len, c.call);
+			*to_us = false;
+			return true;
+		}
+#endif
+		if (c.src != 0) {
+			sbuf_t b;
+			sb_init(&b, buf, len);
+			sb_u32(&b, c.src, 1);
+			*to_us = false;	// a unit call heard with the squelch open may be to another radio
+			return true;
+		}
+	}
+#endif
+	(void)v;
+	(void)buf;
+	(void)len;
+	(void)to_us;
+	return false;
+}
+#endif
+
 static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3489,6 +3539,10 @@ static size_t label_len(const char *t)
 	return 0;
 }
 
+#if CONFIG_VOICE
+static uint8_t text_page_rows;	// rows of the text page last drawn
+#endif
+
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels)
 {
@@ -3504,6 +3558,9 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	int rows = (y_end - y) / f->h;
 	if (rows < 1)
 		rows = 1;
+#if CONFIG_VOICE
+	text_page_rows = (uint8_t)rows;
+#endif
 	int total = 0;
 	for (const char *t = text; *t; total++)
 		t = wrap_line(f, t, w, line, sizeof line);
@@ -3545,6 +3602,25 @@ int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *ti
 	ui_draw_bottom(s, max_first > 0 ? TR(PAGE_HINT_MORE, "Up/Dn more  Back") : TR(HINT_BACK, "Back"));
 	return max_first;
 }
+
+#if CONFIG_VOICE
+void ui_say_text_page(const char *text, uint16_t first, bool opened, void (*say)(const char *text))
+{
+	static uint16_t was;	// first at the last call
+	uint16_t from = first, to = opened ? UINT16_MAX : was;
+	if (!opened && first > was) {
+		from = (uint16_t)(was + text_page_rows);
+		to = (uint16_t)(first + text_page_rows);
+	}
+	was = first;
+	char line[64];
+	for (uint16_t i = 0; *text != 0 && i < to; i++) {
+		text = wrap_line(ui_layout.tiny, text, gfx_width(), line, sizeof line);
+		if (i >= from)
+			say(line);
+	}
+}
+#endif
 
 // s shortened at the end, at a word if one ends late enough, with an ellipsis: for a preview of longer text (a
 // message), where the start is what matters
@@ -3849,6 +3925,59 @@ void ui_draw_volume(const radio_view_t *v, const ui_state_t *s)
 
 // --- Hotspot ---
 #if CONFIG_HOTSPOT
+static const char *hotspot_word(const hotspot_view_t *h)
+{
+	return !h->running ? TR(HOTSPOT_STATE_STARTING, "STARTING") : h->transmitting ? TR(HOTSPOT_STATE_TX_NET, "TX NET") :
+		h->receiving ? TR(HOTSPOT_STATE_RX_RF, "RX RF") : TR(HOTSPOT_STATE_READY, "READY");
+}
+
+// "438.800 MHz", "RX 438.800 TX 431.200"
+static void sb_hotspot_freq(sbuf_t *b, const hotspot_view_t *h)
+{
+	if (h->rx_hz == 0) {
+		sb_str(b, TR(HOTSPOT_BODY_NO_FREQUENCY, "No frequency yet"));
+	} else if (h->rx_hz == h->tx_hz) {
+		sb_freq(b, h->rx_hz);
+		sb_str(b, " MHz");
+	} else {
+		sb_str(b, "RX ");
+		sb_freq(b, h->rx_hz);
+		sb_str(b, " TX ");
+		sb_freq(b, h->tx_hz);
+	}
+}
+
+// The last call: "Net 9991234 -> TG 91"
+static void sb_hotspot_call(sbuf_t *b, const hotspot_view_t *h)
+{
+	if (h->src == 0) {
+		sb_str(b, TR(HOTSPOT_EMPTY_NO_CALLS, "No calls yet"));
+		return;
+	}
+	sb_str(b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
+	sb_u32(b, h->src, 1);
+	sb_str(b, " " GLYPH_ARROW " ");
+	if (h->group)
+		sb_str(b, "TG ");
+	sb_u32(b, h->dst, 1);
+}
+
+#if CONFIG_VOICE
+void ui_say_hotspot(const hotspot_view_t *h, void (*say)(const char *text))
+{
+	char buf[48];
+	sbuf_t b;
+	say(TR(TITLE_HOTSPOT, "Hotspot"));
+	say(hotspot_word(h));
+	sb_init(&b, buf, sizeof buf);
+	sb_hotspot_freq(&b, h);
+	say(buf);
+	sb_init(&b, buf, sizeof buf);
+	sb_hotspot_call(&b, h);
+	say(buf);
+}
+#endif
+
 void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_state_t *s)
 {
 	const ui_layout_t *L = &ui_layout;
@@ -3860,26 +3989,14 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	// the strip's pill shows what the hotspot does
 	int y = draw_top_as(v, h->transmitting ? RS_TX : h->receiving ? RS_RX : RS_IDLE, s,
 		TR(TITLE_HOTSPOT, "Hotspot"), NULL) + 1;
-	const char *word = !h->running ? TR(HOTSPOT_STATE_STARTING, "STARTING") : h->transmitting ?
-		TR(HOTSPOT_STATE_TX_NET, "TX NET") : h->receiving ? TR(HOTSPOT_STATE_RX_RF, "RX RF") :
-		TR(HOTSPOT_STATE_READY, "READY");
+	const char *word = hotspot_word(h);
 	const font_t *big = gfx_text_width(L->large, word) <= w ? L->large : L->medium;
 	gfx_text_fit(big, word, w, buf, sizeof buf);	// a translation too wide even for the medium font
 	gfx_text(big, 0, y, buf, h->transmitting ? ui_col.tx : h->receiving ? ui_col.rx : ui_col.fg);
 	y += big->h + 1;
 
 	sb_init(&b, buf, sizeof buf);
-	if (h->rx_hz == 0) {
-		sb_str(&b, TR(HOTSPOT_BODY_NO_FREQUENCY, "No frequency yet"));
-	} else if (h->rx_hz == h->tx_hz) {
-		sb_freq(&b, h->rx_hz);
-		sb_str(&b, " MHz");
-	} else {
-		sb_str(&b, "RX ");
-		sb_freq(&b, h->rx_hz);
-		sb_str(&b, " TX ");
-		sb_freq(&b, h->tx_hz);
-	}
+	sb_hotspot_freq(&b, h);
 	y = call_line(L->medium, y, buf, ui_col.fg);
 	sb_init(&b, buf, sizeof buf);
 	sb_str(&b, "CC");
@@ -3889,16 +4006,7 @@ void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_st
 	sb_str(&b, ui_power_name(v->hotspot ? v->hs_power : v->power, h->tx_hz != 0 ? h->tx_hz : v->ch.tx_hz));
 	y = call_line(L->small, y, buf, ui_col.dim);
 	sb_init(&b, buf, sizeof buf);
-	if (h->src != 0) {
-		sb_str(&b, h->from_net ? TR(HOTSPOT_BODY_FROM_NET, "Net ") : "RF ");
-		sb_u32(&b, h->src, 1);
-		sb_str(&b, " " GLYPH_ARROW " ");
-		if (h->group)
-			sb_str(&b, "TG ");
-		sb_u32(&b, h->dst, 1);
-	} else {
-		sb_str(&b, TR(HOTSPOT_EMPTY_NO_CALLS, "No calls yet"));
-	}
+	sb_hotspot_call(&b, h);
 	call_line(L->small, y, buf, ui_col.fg);
 	ui_draw_hint(s->toast != NULL ? s->toast : TR(HOTSPOT_HINT_OK_STOPS, "OK stop hotspot"), s->toast != NULL);
 }
@@ -4271,6 +4379,18 @@ uint8_t ui_diag_next_page(uint8_t first_line)
 		return 0;
 	return next;
 }
+
+#if CONFIG_VOICE
+void ui_say_diag(uint8_t first_line, void (*say)(const char *text))
+{
+	char buf[40];
+	for (uint8_t i = 0; i < (diag_lines_per_page != 0 ? diag_lines_per_page : 8u); i++) {
+		if (board.diag_line == NULL || !board.diag_line((uint8_t)(first_line + i), buf, sizeof buf))
+			break;
+		say(buf);
+	}
+}
+#endif
 
 void ui_draw_diag(const radio_view_t *v, uint32_t keys, int32_t enc_total, uint8_t first_line)
 {

@@ -160,6 +160,69 @@ static uint8_t pos_format(void)
 	return f >= 0 && f < POS_FMT_COUNT ? (uint8_t)f : POS_FMT_DEGREES;
 }
 
+// The Status page's rows, in order
+enum { SR_SATS, SR_LAT, SR_LAT_ALT, SR_LON, SR_LON_ALT, SR_ALT, SR_SPEED, SR_HDOP, SR_UTC, SR_COUNT };
+
+// Row i's label, its value into b; NULL when there is nothing to show for it. The position is in the format Settings >
+// Location picks; with the Grid page's facts here too (grid), a second format under it
+static const char *status_row(const ui_position_t *p, uint8_t i, bool grid, sbuf_t *b)
+{
+	uint8_t fmt = pos_format();
+	uint8_t alt = fmt == POS_FMT_DMS ? POS_FMT_DEGREES : POS_FMT_DMS;
+	if (i != SR_SATS && !p->fix)
+		return NULL;
+	switch (i) {
+	case SR_SATS:
+		sb_u32(b, p->sats, 1);
+		sb_str(b, TR(GPS_BODY_USED, " used, "));
+		sb_u32(b, p->in_view, 1);
+		sb_str(b, TR(GPS_BODY_SEEN, " seen"));
+		return TR(GPS_LABEL_SATS, "Sats");
+	case SR_LAT:
+	case SR_LAT_ALT:
+		if (i == SR_LAT_ALT && !grid)
+			return NULL;
+		sb_position(b, p->lat_e7, 'N', 'S', i == SR_LAT ? fmt : alt);
+		return i == SR_LAT ? TR(GPS_LABEL_LAT, "Lat") : "   ";
+	case SR_LON:
+	case SR_LON_ALT:
+		if (i == SR_LON_ALT && !grid)
+			return NULL;
+		sb_position(b, p->lon_e7, 'E', 'W', i == SR_LON ? fmt : alt);
+		return i == SR_LON ? TR(GPS_LABEL_LON, "Lon") : "   ";
+	case SR_ALT:
+		if (!p->alt_ok)
+			return NULL;
+		sb_i32(b, p->alt_m);
+		sb_str(b, " m");
+		return TR(GPS_LABEL_ALT, "Alt");
+	case SR_SPEED:
+		if (p->speed_kmh == 0xFFFFu)
+			return NULL;
+		sb_u32(b, p->speed_kmh, 1);
+		sb_str(b, " km/h");
+		if (p->course != 0xFFFFu) {
+			sb_chr(b, ' ');
+			sb_compass(b, p->course);
+		}
+		return TR(LABEL_SPEED, "Speed");
+	case SR_HDOP:
+		if (p->hdop10 == 0xFFFFu)
+			return NULL;
+		sb_dop(b, p->hdop10);
+		return "HDOP";
+	default:
+		if (p->utc_hms == 0xFFFFFFFFu)	// the time of the last fix: stale once it's lost
+			return NULL;
+		sb_u32(b, p->utc_hms / 10000u, 2);
+		sb_chr(b, ':');
+		sb_u32(b, p->utc_hms / 100u % 100u, 2);
+		sb_chr(b, ':');
+		sb_u32(b, p->utc_hms % 100u, 2);
+		return "UTC";
+	}
+}
+
 static void draw_status(const ui_position_t *p, int y)
 {
 	char buf[32];
@@ -173,70 +236,11 @@ static void draw_status(const ui_position_t *p, int y)
 		gfx_text(big, gfx_width() - gfx_text_width(big, loc) - 2, y, loc, ui_col.fg);
 	}
 	y += big->h + 1;
-	sb_init(&b, buf, sizeof buf);
-	sb_u32(&b, p->sats, 1);
-	sb_str(&b, TR(GPS_BODY_USED, " used, "));
-	sb_u32(&b, p->in_view, 1);
-	sb_str(&b, TR(GPS_BODY_SEEN, " seen"));
-	if (!row(&y, TR(GPS_LABEL_SATS, "Sats"), buf, ui_col.fg))
-		return;
-	if (p->fix) {
-		// The position in the format Settings > Location picks; with the Grid page's facts, a second format under it
-		uint8_t fmt = pos_format();
-		uint8_t alt = fmt == POS_FMT_DMS ? POS_FMT_DEGREES : POS_FMT_DMS;
+	for (uint8_t i = 0; i < SR_COUNT; i++) {
 		sb_init(&b, buf, sizeof buf);
-		sb_position(&b, p->lat_e7, 'N', 'S', fmt);
-		if (!row(&y, TR(GPS_LABEL_LAT, "Lat"), buf, ui_col.fg))
+		const char *label = status_row(p, i, grid, &b);
+		if (label != NULL && !row(&y, label, buf, i == SR_LAT_ALT || i == SR_LON_ALT ? ui_col.dim : ui_col.fg))
 			return;
-		if (grid) {
-			sb_init(&b, buf, sizeof buf);
-			sb_position(&b, p->lat_e7, 'N', 'S', alt);
-			if (!row(&y, "   ", buf, ui_col.dim))
-				return;
-		}
-		sb_init(&b, buf, sizeof buf);
-		sb_position(&b, p->lon_e7, 'E', 'W', fmt);
-		if (!row(&y, TR(GPS_LABEL_LON, "Lon"), buf, ui_col.fg))
-			return;
-		if (grid) {
-			sb_init(&b, buf, sizeof buf);
-			sb_position(&b, p->lon_e7, 'E', 'W', alt);
-			if (!row(&y, "   ", buf, ui_col.dim))
-				return;
-		}
-		if (p->alt_ok) {
-			sb_init(&b, buf, sizeof buf);
-			sb_i32(&b, p->alt_m);
-			sb_str(&b, " m");
-			if (!row(&y, TR(GPS_LABEL_ALT, "Alt"), buf, ui_col.fg))
-				return;
-		}
-		if (p->speed_kmh != 0xFFFFu) {
-			sb_init(&b, buf, sizeof buf);
-			sb_u32(&b, p->speed_kmh, 1);
-			sb_str(&b, " km/h");
-			if (p->course != 0xFFFFu) {
-				sb_chr(&b, ' ');
-				sb_compass(&b, p->course);
-			}
-			if (!row(&y, TR(LABEL_SPEED, "Speed"), buf, ui_col.fg))
-				return;
-		}
-	}
-	if (p->hdop10 != 0xFFFFu && p->fix) {
-		sb_init(&b, buf, sizeof buf);
-		sb_dop(&b, p->hdop10);
-		if (!row(&y, "HDOP", buf, ui_col.fg))
-			return;
-	}
-	if (p->fix && p->utc_hms != 0xFFFFFFFFu) {	// the time of the last fix: stale once it's lost
-		sb_init(&b, buf, sizeof buf);
-		sb_u32(&b, p->utc_hms / 10000u, 2);
-		sb_chr(&b, ':');
-		sb_u32(&b, p->utc_hms / 100u % 100u, 2);
-		sb_chr(&b, ':');
-		sb_u32(&b, p->utc_hms % 100u, 2);
-		row(&y, "UTC", buf, ui_col.fg);
 	}
 }
 
@@ -511,7 +515,86 @@ static void gps_enter(void)
 	page = PG_STATUS;
 }
 
+#if CONFIG_VOICE
+// The page for the voice readout (docs/spec/voice-prompts.md 5.4): its name and what it shows, the plots as numbers. A fix
+// found or lost counts as news, so an operator waiting for one hears it
+static uint32_t gps_speak(void (*say)(const char *text), bool opened)
+{
+	ui_position_t p;
+	char buf[32];
+	sbuf_t b;
+	(void)opened;
+	bool on = ui_svc_position(&p);
+	uint32_t id = page | (uint32_t)on << 4 | (uint32_t)(on && p.fix) << 5;
+	if (say == NULL)
+		return id;
+	say(tr(page_names[page]));
+	if (!on) {
+		say(TR(GPS_WHY_NO_GPS_OR_OFF, "No GPS, or it is off"));
+		return id;
+	}
+	switch (page) {
+	case PG_SKY: {
+		uint8_t used[UI_GNSS_COUNT], seen[UI_GNSS_COUNT];
+		count_sats(used, seen);
+		if (p.in_view == 0)
+			say(TR(GPS_EMPTY_NO_SATELLITES, "No satellites yet"));
+		for (uint8_t i = 0; i < UI_GNSS_COUNT; i++) {	// "GPS 6 of 9", as the legend's 6/9
+			if (seen[i] == 0)
+				continue;
+			say(sys_names[i]);
+			sb_init(&b, buf, sizeof buf);
+			sb_u32(&b, used[i], 1);
+			sb_str(&b, TR(PART_OF, " of "));
+			sb_u32(&b, seen[i], 1);
+			say(buf);
+		}
+		break;
+	}
+	case PG_SIGNAL: {
+		sb_init(&b, buf, sizeof buf);
+		sb_u32(&b, p.sats, 1);
+		sb_str(&b, TR(PART_OF, " of "));
+		sb_u32(&b, p.in_view, 1);
+		sb_str(&b, TR(GPS_BODY_IN_THE_FIX, " in the fix"));
+		say(buf);
+		ui_gps_sat_t s;
+		for (uint8_t i = 0; ui_svc_gps_sat(i, &s); i++) {	// "G12 38": each bar, its signal in dB-Hz
+			if (s.snr == 0)
+				continue;
+			sat_label(buf, &s);
+			sb_init(&b, buf + strlen(buf), 8);
+			sb_chr(&b, ' ');
+			sb_u32(&b, s.snr, 1);
+			say(buf);
+		}
+		break;
+	}
+	case PG_GRID:
+		if (p.fix)
+			locator(buf, p.lat_e7, p.lon_e7);
+		say(p.fix ? buf : TR(GPS_EMPTY_NO_FIX, "No fix yet"));
+		break;
+	default:
+		say(fix_word(&p));
+		for (uint8_t i = 0; i < SR_COUNT; i++) {
+			sb_init(&b, buf, sizeof buf);
+			const char *label = status_row(&p, i, false, &b);
+			if (label != NULL) {
+				say(label);
+				say(buf);
+			}
+		}
+		break;
+	}
+	return id;
+}
+#endif
+
 const ui_scr_def_t ui_gps_screen = {
 	.name = "gps", .flags = SF_FIELD, .key = gps_key, .draw = gps_draw, .enter = gps_enter,
+#if CONFIG_VOICE
+	.prefix = TRX(WORD_GPS, "GPS"), .speak = gps_speak,
+#endif
 };
 #endif

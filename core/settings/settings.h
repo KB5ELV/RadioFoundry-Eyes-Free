@@ -435,7 +435,8 @@ static inline uint8_t settings_tones_off(const settings_t *s)
 #define SETTINGS_VREADY_OFF		1u
 #define SETTINGS_VREADY_VOICE		2u	// "ready", the tone without a pack
 #define SETTINGS_VOICE_MORSE		0x20u	// keyed as Morse code (voice_cw_*), not said from the voice pack
-#define SETTINGS_VOICE_BITS		0x3Fu	// the bits above; 6-7 reserved (0)
+#define SETTINGS_VOICE_CALLER		0x40u	// who called is said after each call
+#define SETTINGS_VOICE_BITS		0x7Fu	// the bits above; 7 reserved (0)
 // voice_cw_pitch, in 10 Hz
 #define SETTINGS_CW_PITCH_MIN		40u
 #define SETTINGS_CW_PITCH_MAX		100u

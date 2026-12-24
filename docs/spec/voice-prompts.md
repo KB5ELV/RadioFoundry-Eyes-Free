@@ -8,7 +8,8 @@ player and the status readout, heard on one HR_C6000 radio 2026-12-08. The menu 
 screens and Home's channel, heard 2026-12-08. The settings (8) and the power-on key (8.1) are written, untested on a
 radio; "Speak on power-up" isn't. Prompts keyed as Morse code (14) and the signal report (6.1): written 2026-12-18, host
 tested, untested on a radio. Writing the pack through the HR_C7000 stub (7.3): written 2026-12-23, host tested,
-untested on a radio.
+untested on a radio. Screens that draw themselves or open with no key (5.4), every banner, typing into rows and filters
+(5.1) and who called (5.5): written 2026-12-24, host tested, untested on a radio.
 
 ## 1. Goals
 
@@ -19,8 +20,9 @@ untested on a radio.
 | Events | Optional: channel, zone and talk target changes, scan stopping on a signal, low battery, a refused transmit, a call's caller after the call ends |
 | Radios without a display | A radio with no display becomes usable without a programming cable for everything the keys can reach |
 
-Non-goals: text-to-speech on the radio, and speaking free text typed by other people (messages). Messages can be
-spelled on request.
+Non-goals: text-to-speech on the radio. A message's words, which no pack has recorded, are said only when the message is
+opened: word by word, and spelled where a word has no recording. Packs made for one operator: a pack is universal, the
+same file for every radio and codeplug, so the names of zones, channels and contacts are spelled (section 4).
 
 ## 2. The codec: full-rate MBE, already in the tree
 
@@ -54,11 +56,13 @@ firmware image, so one firmware serves every language and voice.
 
 ### 3.1 Keyed by text, not by string index
 
-A `tr_id_t` is an index in a translated build and the English text itself in an English-only build
-(i18n.h). Its number also changes whenever the catalog changes. So a pack is keyed by a 32-bit FNV-1a hash of the
-**normalized screen text**. The radio lowercases ASCII letters, collapses spaces, tabs and line breaks to a single
-space and removes trailing `:`, `…`, `>` and `.`. It preserves non-ASCII letters as written. Text alternates have
-separate keys (3.2).
+A `tr_id_t` is an index in a translated build and the English text itself in an English-only build (i18n.h). Its number
+also changes whenever the catalog changes. So a pack is keyed by a 32-bit FNV-1a hash of the **normalized screen
+text**. The radio lowercases ASCII letters, collapses spaces, tabs and line breaks to a single space and removes
+trailing `:`, `…`, `>` and `.`. It preserves non-ASCII letters as written. The hash is over the bytes the screen holds:
+a Latin-1 letter (U+00A0 to U+00FF) is one byte, any other character is UTF-8
+([translating.md](../dev/translating.md)). Text alternates have separate keys (3.2). The radio leaves icons out before it
+looks a text up, so a text shown with a sharing icon also has the key without it (`⤓ Zone from`: `zone from`).
 
 What that gets us:
 
@@ -129,6 +133,8 @@ The vocabulary entries are in every pack:
 3. Callsigns (a letter-digit mix such as `KB5ELV`, which the pack has no entry for) are always spelled: by letter name ("kay bee five ee ell vee"), or
    with the phonetic alphabet ("Kilo Bravo Five Echo Lima Victor") if Settings > Sound > Phonetic spelling is on. Digits
    are always plain ("five", "nine"), never the ITU forms ("fife", "niner").
+4. An accented Latin-1 letter is a letter: a word with one is looked up as written, and spelled with the plain letter
+   ("Kraków": "K R A K O W"). A Chinese character has no letter and is skipped.
 
 So a channel named "Houston Repeater" is spoken "Houston" (spelled, unless the pack has the word), "repeater". A pack
 built with a list of extra words (local place names, club names) speaks them whole.
@@ -143,7 +149,7 @@ built with a list of extra words (local place names, club names) speaks them who
 | `core/radio/beep.c` | small change | Prompts follow the beep player's stream ownership: their own stream when idle, mixed in through `ambeVoiceSetMixer` while DMR voice streams, and the prompt FIFO in FM on boards with `prompt_fifo`. A beep and a prompt share one mixer, the prompt after the beep |
 | `core/ui/ui.c` | small change | After each input event, compare (screen, focus, row label, row value) with what was last spoken, and speak only what changed (section 5.1) |
 | `core/ui/ui_app.c`, `ui_menus.c` | small change | Long USER_3 and `A_SPEAK` call `voice_say_status()` instead of the toast; the toast stays for builds without `CONFIG_VOICE` |
-| Screens with their own `draw` (Home, Info, Dual) | per screen | A `speak` callback in the screen table, next to `draw`, for what the list rows don't cover |
+| Screens with their own `draw` | per screen | A `speak` callback in the screen table (`ui_scr_def_t`), next to `draw`, for what the list rows don't cover (5.4) |
 | `core/settings` | append | `voice_level`, `voice_flags` (phonetic, speak on boot), appended to the UI page as the store's rules require |
 | `hal/hal_flash.h`, each board's map | append | `voice_addr`, `voice_size` |
 | `core/debuglink/debuglink_view*.c` | append | View keys `voice.level`, `voice.pack` (language, entries, CRC OK), `voice.last` (the last text queued), `voice.missing` (lookups that fell back to spelling), `voice.dec_max_us` |
@@ -184,21 +190,38 @@ without its decimal points (`tone_sides`). The text editor says its mode and the
 opens, then the character each key types or steps to (letters by name, phonetically when that's on; punctuation by
 name: "space", "comma"), "deleted" and the character Back took, and a new mode ("numbers"). The digit entry (a
 frequency typed on Home, a quick tile's TX frequency) says each digit and "deleted"; where it ends, the new channel or
-frequency is said as above. The satellite screens are in 5.3. The other screens with their own drawing say their title only. A toast ("Saved to channel", "Save busy: try again") is
+frequency is said as above. The satellite screens are in 5.3, the other screens that draw themselves in 5.4. A toast ("Saved to channel", "Save busy: try again") is
 said after what the key said, at Status and above. A key that changed the focused row's value and toasted is answered
 by the toast alone: the radio core applies a change like the Mode tile's a pass later, so the row still showed the old
 value when the key was done and the readout said the old mode, then the toast the new one. One with no toast (a quick tile's TX frequency) is watched for
 `UI_VOICE_FOLLOW_PASSES` UI passes after the key, and its new value said once when it lands; the comparison at the
 key saw nothing changed, and the change was said on the next key instead, one setting behind (`ui_st.toast_seq`, so the same toast twice is said twice).
 
-A message that arrives ("Message from Joe") and the result of something sent ("Delivered to Joe", "Sent to Main Ops", "No
-answer from Joe, Not delivered: send again") are said from their banners (`ui_st.banner_seq`, `banner_say`), at Status and
-above: the title, and for a result the second line. The words of a message are not said (section 1) until the message is
-opened. The results include a radio check's, a call alert's and a shared zone's, which use the same banner. No key causes
-them, so they wait until the radio has neither received nor transmitted for `UI_VOICE_BANNER_QUIET_MS`, at most one
-waiting: a newer banner replaces it, as on the screen. A transmission that cuts one has it said again afterward: confirmed
-TMS messages get two acknowledgments 1.5 s apart ([dmr-data.md](dmr-data.md) 5.1.1). A key stops it, and opening or
-closing the banner before it was said drops it.
+Typing into a row (a frequency, an ID, a position), Find and a list's filter says what the key typed, not the whole text
+again (`field_say`):
+
+| What the key did | What is said |
+|---|---|
+| Opened a row's editor | "numbers", then the text so far, or "empty". A digit that opens it is said alone |
+| Typed a digit | The digit. The points and spaces the editor adds by itself aren't said |
+| Back | "deleted" and the digit it took |
+| OK, or Back out of the editor | The row's value, also when it is the same as before |
+| Typed into Find or a filter | The digit, then the first row that is left, or "No match: Back deletes a key" |
+
+A row whose value changes by itself, such as an age, has `UI_ITEM_LIVE`: the value is said with the row but never counts
+as a change. Without it, Recent and the message list repeated the row after every key.
+
+A message that arrives ("Message from Joe") and the result of something sent ("Delivered to Joe", "Sent to Main Ops",
+"No answer from Joe, Not delivered: send again") are said from their banners (`ui_st.banner_seq`, `banner_say`), at
+Status and above: the title, and the second line, except a message's: its words are not said (section 1) until the
+message is opened. Every other banner is said the same way: a zone offered, the hotspot started by a host, the radio
+about to switch off or unable to, a call alert and a private call. For the last two the second line is a hint ("PTT
+replies"), said at Verbose. The keys locking by themselves show no banner, so `ui_voice_note` hands over the text
+("Keys locked: hold * to unlock"). The results include a radio check's, a call alert's and a shared zone's, which use
+the same banner. No key causes them, so they wait until the radio has neither received nor transmitted for
+`UI_VOICE_BANNER_QUIET_MS`, at most one waiting: a newer banner replaces it, as on the screen. A transmission that cuts
+one has it said again afterward: confirmed TMS messages get two acknowledgments 1.5 s apart ([dmr-data.md](dmr-data.md)
+5.1.1). A key stops it, and opening or closing the banner before it was said drops it.
 
 Whether a key queued speech of its own is `voice_queued` (the plan since the key's `voice_stop`), not `voice_busy`:
 right after the stop the audio side still holds the frames it was cut from, and a row reached while the last one was
@@ -209,7 +232,7 @@ still being said went unsaid (2026-12-11, on the radio).
 | State | Prompts |
 |---|---|
 | Idle, FM squelch closed | play |
-| Audio being received | a prompt caused by a key press plays at once, over the received audio ducked by 12 dB (the table below); one not caused by a key press (an event) waits until the call ends |
+| Audio being received | a prompt caused by a key press plays at once, over the received audio ducked by 12 dB (the table below); one not caused by a key press (an event) waits until the call ends. An emergency and an incoming trunked call don't wait (5.4) |
 | Transmitting (our PTT) | never; the queue is flushed at PTT |
 
 Ducking is the goal on every path; where a path can't do it yet, the prompt interrupts instead: the received audio is
@@ -252,6 +275,55 @@ of their own (`ui_satellite_spoken`, `ui_satellite_pass_spoken` in `core/ui/ui_s
   channel readout (5.1) waits until tracking has ended and the old frequency is back (`satellite_tunes`). When Home is
   reached meanwhile, "home" is said at once and the channel follows.
 
+### 5.4 Screens that draw themselves, and screens that open with no key
+
+A screen with its own `draw` gives the readout a `speak` function in its `ui_scr_def_t`. It says what the screen shows,
+one text at a time, and returns an ID of what a key can change on it: its page or its value. Called with no `say` it
+only returns the ID. A new ID is news and is said; a reading that keeps moving (an age, a signal level) stays out of it.
+
+| Screen | On opening | Then |
+|---|---|---|
+| GPS | "GPS", then the page: the fix, satellites, position, altitude, speed and time on Status; satellites by system on Sky; the strongest satellites on Signal; the locator on Grid | A new page. With no key, at Menus and above, the fix found or lost |
+| Volume | "Volume" and the level | Each level, or "Muted" |
+| Freq Trim | The title and the trim ("0.4 ppm") | Each step |
+| About, a full message | Every line on the screen | The lines that come into view |
+| Diagnostics | The board's lines on the page | The next page |
+| Hotspot mode | The state, the frequency and the last call, when it starts and once it runs | "Hotspot stopped" |
+| Emergency | "Emergency" and who | |
+| Incoming private call | Who calls, and "Press PTT to answer" | |
+
+A long text is said line by line, in pieces of up to 47 characters cut between words (`say_piece`), because the screen's
+text goes through a buffer that size. At Verbose the screen's hint follows ("OK acknowledge, Back hide").
+
+Every UI pass `screen_self` compares the screen with the one said last, so a screen that opened or closed with no key is
+said too:
+
+- An emergency and an incoming call are said at once, over a call too. A transmission that cuts them has them said again
+  from the start, and a scan's stop or a battery warning is queued after them instead of cutting them off.
+- Any other screen (the crash question, a Bluetooth pairing question) waits until the radio has been quiet for
+  `UI_VOICE_BANNER_QUIET_MS` and the last prompt has been said.
+- Opening is an event, said at Status and above. Closing and news on the screen need Menus. A screen that closes while a
+  call is on the air, and the volume screen timing out, aren't said.
+
+### 5.5 Who called
+
+With Settings > Sound > Say callers on, the radio names the caller once a call has ended (`caller_say`), at Status and
+above. `ui_caller_heard` gives the name:
+
+| Mode | What is said |
+|---|---|
+| DMR | The contact's name or the DMR ID database's text, else the talker alias, else the ID. After a private call to us, also "Private to you" |
+| YSF | The callsign |
+| P25, NXDN | The ID |
+
+- Only a call that is played counts, and not our own coming back from a hotspot.
+- The name comes after `UI_VOICE_BANNER_QUIET_MS` without receiving or transmitting. When the operator answers first,
+  it isn't said.
+- The same caller isn't named again within `UI_VOICE_CALLER_AGAIN_MS` (one minute), so an over that arrives in pieces is
+  named once.
+
+The last caller is remembered with the setting off too, for the full status readout (6).
+
 ## 6. The status readout
 
 Long USER_3 (and the Actions row) reads the current state in a fixed order and skips what doesn't apply:
@@ -266,6 +338,7 @@ Long USER_3 (and the Actions row) reads the current state in a fixed order and s
 | 6 | Power | "power high" |
 | 7 | Scan or dual watch, if on | "scan on" |
 | 8 | Battery | "battery 72 percent" |
+| 9 | The last caller heard since the radio started (5.5) | "last caller, Joe Smith" |
 
 A second long press during the readout stops it. With level Brief, only items 1-3 and 5 are read.
 
@@ -274,6 +347,9 @@ As written (2026-12-11): the status key says the brief readout first, the mode, 
 it ("3, Valley", or "VFO" and the frequency) and the power; the key again while it speaks or within
 `UI_VOICE_MORE_PASSES` quiet UI passes after gives the full one above, and round to brief. Actions > Speak status gives
 the full one at once (`ui_voice_status(full)`).
+
+On a screen that draws itself (5.4) and in hotspot mode, the status key says that screen again as it is now, each time it
+is pressed. The volume screen is the exception, because it closes by itself.
 
 ### 6.1 The signal report
 
@@ -402,6 +478,7 @@ left incomplete fails the radio's CRC check, so the radio doesn't speak from it.
 |---|---|---|
 | Voice prompts | Off; Status (the status key and events only); Menus (+ every menu move); Verbose (+ row numbers, hints and dimmed reasons) | Off, or Menus on a board without a display |
 | Phonetic spelling | On, Off | Off |
+| Say callers | On, Off (5.5) | Off |
 | Speak on power-up | On, Off | Off; On without a display: "RadioFoundry, battery 80 percent, channel ..." |
 | Prompt volume | the existing tone volume (`UI_SET_TONE_VOLUME`) | |
 | Prompts as | Speech, Morse code (section 14) | Speech |
@@ -438,7 +515,7 @@ Details:
 - The same setting can be written from a computer: `rfoundry voice level menus`, and the CPS's settings page.
 
 As written: the level is `settings_t.voice_flags` bits 0-1 (`SETTINGS_VOICE_*`), phonetic spelling bit 2 and the
-ready signal bits 3-4, in a byte appended to page 1 (offset 414), which older records have as 0 (Off, the tone). Builds from before Bluetooth's `bt_flags` kept it at offset 407; a build without Bluetooth moves it at load ([settings-store.md](settings-store.md) 3). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
+ready signal bits 3-4 and Say callers bit 6, in a byte appended to page 1 (offset 414), which older records have as 0 (Off, the tone). Builds from before Bluetooth's `bt_flags` kept it at offset 407; a build without Bluetooth moves it at load ([settings-store.md](settings-store.md) 3). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
 ready, rather than before the input engine; the key's events are dropped with the splash's. It waits up to 3 s for
 the pack check before the first level, so a radio with a pack speaks rather than beeps. The voice key is the keymap
 entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page
@@ -467,9 +544,11 @@ loaded. That is a separate decision, not part of this.
 | Test | Checks |
 |---|---|
 | `tests/host/voicePackTest.c` | header and CRC, binary search, a missing hash, a truncated pack, an entry at the flash area's end |
-| `tests/host/voiceTextTest.c` | frequencies, numbers, callsigns (phonetic and not), mixed names, the fallback to spelling |
+| `tests/host/voiceTextTest.c` | frequencies, numbers, callsigns (phonetic and not), mixed names, accented letters, the fallback to spelling |
+| `tools/rfoundry/tests/test_voicepack.py`, `test_voice_builder.py`, `test_voice_window.py` | the pack's layout and keys, word lists and translations, the Voice Pack Builder |
 | `tests/host/voiceMorseTest.c` | the text as Morse characters (section 14.1): folding, numbers, the abbreviations, the cut at a word; ITU punctuation; the S meter (6.1) |
 | `tests/host/voicePlayerTest.c`, Morse | with no pack, each element and gap to the sample at the speed and pitch, a word space between texts and after them, texts longer than a piece, a key's stop, a transmission, the switch back to speech |
+| `tests/host/uiVoiceTest.c` | what each key, banner, self-opened or self-drawn screen and ended call says on the simulated UI, at each level |
 | `uiFlowTest` flows | menu moves queue the expected texts (`said=` from `voice.last`); a redraw queues nothing; a key flushes; PTT flushes |
 | SIL | a pack built by `voicepack.py` decodes through `imbe_dec_frame` to PCM whose level matches the target |
 | HIL `test_voice.py` (`feature("voice")`) | `voice.pack` reports the installed pack; the status key queues the readout; `voice.dec_max_us` stays under 5,000 on each platform |
@@ -489,8 +568,9 @@ loaded. That is a separate decision, not part of this.
    `ui_voice_tick`). A refused transmit: Home shows NO TX and why while PTT is held, when the radio core keeps prompts
    quiet, so the reason and its fix are taken then and said once PTT is let go ("Can't transmit, No repeater
    answered, Check CC and range"): written 2026-12-14. A message's sender and the result of something sent, from their
-   banners (5.1): written 2026-12-17, untested on a radio. A call's caller, the other banners (a call alert, a private
-   call) and the TOT warning still to come.
+   banners (5.1): written 2026-12-17, untested on a radio. The other banners (5.1), the screens that draw themselves or
+   open with no key (5.4) and a call's caller (5.5): written 2026-12-24, untested on a radio. The TOT warning is still
+   to come.
 5. Menus on by default for radios without a display, language packs, the web installer step and recorded voices.
 
 ## 12. Making room on a full radio: the voice profile

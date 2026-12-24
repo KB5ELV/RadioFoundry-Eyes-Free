@@ -153,6 +153,12 @@ typedef struct {
 	void (*leave)(void);				// on leaving the stack (BACK, Home, replaced)
 #endif
 	const ui_filter_def_t *filter;			// SF_FILTER: the rows before filtering (NULL: not a filtered list)
+#if CONFIG_VOICE
+	// A screen that draws itself, for the voice readout (ui_voice.c; docs/spec/voice-prompts.md 5.4): say what it
+	// shows, a text at a time, after its prefix and title. opened: all of it; else what the last key changed. say NULL:
+	// nothing is said. Returns what a key can change on it (its page, its value): a new one is news
+	uint32_t (*speak)(void (*say)(const char *text), bool opened);
+#endif
 } ui_scr_def_t;
 
 #if CONFIG_YSF
@@ -311,6 +317,22 @@ bool ui_quick_key(const input_event_t *ev);
 void ui_quick_enter(void);
 void ui_volume_draw(void);
 bool ui_volume_key(const input_event_t *ev);
+#if CONFIG_VOICE
+// ui_scr_def_t.speak of the screens above
+#if CONFIG_DMR_TRUNK
+uint32_t ui_incoming_call_speak(void (*say)(const char *text), bool opened);
+#endif
+uint32_t ui_emergency_speak(void (*say)(const char *text), bool opened);
+uint32_t ui_volume_speak(void (*say)(const char *text), bool opened);
+#if CONFIG_DIAG
+uint32_t ui_diag_speak(void (*say)(const char *text), bool opened);
+#endif
+#if CONFIG_HOTSPOT
+// Hotspot mode, which covers every screen: say what the Hotspot screen shows (say NULL: nothing). Returns 0 out of
+// hotspot mode, 1 while it starts, 2 once it runs
+uint8_t ui_hotspot_speak(void (*say)(const char *text));
+#endif
+#endif
 
 // The crash log after the restart (ui_menus.c, CONFIG_CRASH_SCREEN): the prompt or the automatic report, and the
 // report's end as a toast. reset at ui_app_init, tick every UI tick

@@ -112,6 +112,10 @@ AUDITION_PHRASES_EN = [
 # ---- text -----------------------------------------------------------------------------------------------------------
 
 
+# The sharing icons a text can have beside its words. Not the satellite arrows, which are words (say.en.txt: "rises in")
+ICONS = re.compile("[\u2912\u2913]")
+
+
 def normalize(text):
 	"""The key the firmware looks a text up by (3.1): lower case, spaces collapsed, trailing : ... > . removed."""
 	# voice_normalize() folds ASCII only. Changing a capital with a diacritic changes the hash of a name.
@@ -119,9 +123,14 @@ def normalize(text):
 	return re.sub("[A-Z]", lambda m: m[0].lower(), t)
 
 
+def screen_bytes(text):
+	"""Text as the screen holds it: a Latin-1 letter is one byte (docs/dev/translating.md), the rest UTF-8."""
+	return b"".join(c.encode("latin-1" if 0xA0 <= ord(c) <= 0xFF else "utf-8") for c in text)
+
+
 def fnv1a(text):
 	h = 0x811C9DC5
-	for b in text.encode("utf-8"):
+	for b in screen_bytes(text):
 		h = ((h ^ b) * 0x01000193) & 0xFFFFFFFF
 	return h
 
@@ -278,6 +287,13 @@ def collect(lang, words=None):
 			keys.append(key)
 		if keys:
 			entries.append((keys, spoken, label))
+	# The radio leaves the icons out before it looks a text up (ui_voice.c say_shown): "\u2913 Zone from" is "zone from".
+	# After the others, so a text the screen has without the icon keeps its own entry
+	for keys, _, _ in entries:
+		for key in [normalize(ICONS.sub(" ", k)) for k in keys if ICONS.search(k)]:
+			if key and fnv1a(key) not in seen:
+				seen[fnv1a(key)] = key
+				keys.append(key)
 	return entries
 
 
@@ -346,7 +362,10 @@ def translate(entries, tr):
 def pack_entries(lang, words=None, mapping=None, screen="en", template=None):
 	if not mapping:
 		return collect(lang, words)
-	entries, missing = translate(collect(screen, words), read_mapping(mapping, template))
+	tr = read_mapping(mapping, template)
+	if words:
+		tr.update(read_vocab(Path(words)))	# a word said its own way needs no line in the mapping
+	entries, missing = translate(collect(screen, words), tr)
 	if missing:
 		sys.exit(f"{mapping}: no translation for {len(missing)} entries (add a line for each): "
 			 + ", ".join(map(repr, missing[:20])) + (" ..." if len(missing) > 20 else ""))

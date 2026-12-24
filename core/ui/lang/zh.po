@@ -649,12 +649,22 @@ msgctxt "TOAST_NO_ACTIONS_HERE"
 msgid "No actions here"
 msgstr "此处无操作"
 
+#: core/ui/ui_app.c core/ui/ui_screens.c
+msgctxt "VOL_VALUE_MUTED"
+msgid "Muted"
+msgstr "已静音"
+
+#: core/ui/ui_app.c core/ui/ui_screens.c
+msgctxt "TRUNK_HINT_PTT_ANSWER"
+msgid "Press PTT to answer"
+msgstr "按 PTT 接听"
+
 #: core/ui/ui_app.c
 msgctxt "EMERG_TOAST_ACKNOWLEDGED"
 msgid "Emergency acknowledged"
 msgstr "紧急呼叫已确认"
 
-#: core/ui/ui_app.c core/ui/ui_menus.c
+#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_voice.c
 msgctxt "HOTSPOT_TOAST_STOPPED"
 msgid "Hotspot stopped"
 msgstr "热点已停止"
@@ -679,12 +689,12 @@ msgctxt "LIST_TOAST_NOTHING_TO_OPEN"
 msgid "Nothing to open"
 msgstr "无内容可打开"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_voice.c
 msgctxt "LIST_TITLE_FIND"
 msgid "Find: "
 msgstr "查找： "
 
-#: core/ui/ui_app.c core/ui/ui_find.c
+#: core/ui/ui_app.c core/ui/ui_find.c core/ui/ui_voice.c
 msgctxt "LIST_EMPTY_NO_MATCH"
 msgid "No match: Back deletes a key"
 msgstr "无匹配：返回删一位"
@@ -1939,7 +1949,7 @@ msgctxt "GPS_HINT"
 msgid "Up Down page  Back"
 msgstr "上下翻页  返回"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_voice.c
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "最近来电"
@@ -4350,6 +4360,11 @@ msgid "Phonetic spelling"
 msgstr "字母读法"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SAY_CALLERS"
+msgid "Say callers"
+msgstr "播报呼叫方"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_READY_SIGNAL"
 msgid "Ready signal"
 msgstr "就绪提示"
@@ -5053,6 +5068,21 @@ msgstr "扫描停在此处"
 msgctxt "SCAN_TOAST_LISTS_USE_QDMR"
 msgid "Edit scan lists in qdmr"
 msgstr "在 qdmr 中编辑扫描列表"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VOL_HINT"
+msgid "Up Down change  OK done"
+msgstr "上下 更改  OK 完成"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "TRUNK_TITLE_INCOMING_CALL"
+msgid "Incoming private call"
+msgstr "收到个呼"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "EMERG_HINT"
+msgid "OK acknowledge  Back hide"
+msgstr "OK 确认  返回 隐藏"
 
 #: core/ui/ui_menus.c
 msgctxt "LANG_VALUE_IN_USE"
@@ -5774,7 +5804,7 @@ msgctxt "TRUNK_WORD_PHONE_LINE"
 msgid "Phone line"
 msgstr "电话"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "CALL_VALUE_PRIVATE_TO_YOU"
 msgid "Private to you"
 msgstr "发给你的个呼"
@@ -5803,16 +5833,6 @@ msgstr "单频中继"
 msgctxt "HOME_STATE_DMR_MODEM_OFF"
 msgid "DMR modem off"
 msgstr "DMR 调制解调器关"
-
-#: core/ui/ui_screens.c
-msgctxt "TRUNK_TITLE_INCOMING_CALL"
-msgid "Incoming private call"
-msgstr "收到个呼"
-
-#: core/ui/ui_screens.c
-msgctxt "TRUNK_HINT_PTT_ANSWER"
-msgid "Press PTT to answer"
-msgstr "按 PTT 接听"
 
 #: core/ui/ui_screens.c
 msgctxt "TRUNK_STATE_FALLBACK"
@@ -6205,24 +6225,9 @@ msgid "EMERGENCY"
 msgstr "紧急呼叫"
 
 #: core/ui/ui_screens.c
-msgctxt "EMERG_HINT"
-msgid "OK acknowledge  Back hide"
-msgstr "OK 确认  返回 隐藏"
-
-#: core/ui/ui_screens.c
 msgctxt "VOL_LABEL_SHORT"
 msgid "Vol"
 msgstr "音量"
-
-#: core/ui/ui_screens.c
-msgctxt "VOL_VALUE_MUTED"
-msgid "Muted"
-msgstr "已静音"
-
-#: core/ui/ui_screens.c
-msgctxt "VOL_HINT"
-msgid "Up Down change  OK done"
-msgstr "上下 更改  OK 完成"
 
 #: core/ui/ui_screens.c
 msgctxt "HOTSPOT_STATE_STARTING"
@@ -6250,14 +6255,14 @@ msgid "No frequency yet"
 msgstr "尚无频率"
 
 #: core/ui/ui_screens.c
-msgctxt "HOTSPOT_BODY_FROM_NET"
-msgid "Net "
-msgstr "网络 "
-
-#: core/ui/ui_screens.c
 msgctxt "HOTSPOT_EMPTY_NO_CALLS"
 msgid "No calls yet"
 msgstr "暂无通话"
+
+#: core/ui/ui_screens.c
+msgctxt "HOTSPOT_BODY_FROM_NET"
+msgid "Net "
+msgstr "网络 "
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_POWER"

@@ -890,7 +890,8 @@ static void test_settings_voice_moved(void)
 	settings_t s, old;
 	settings_stats_t st;
 	uint8_t voice = (uint8_t)(SETTINGS_VOICE_MENUS | SETTINGS_VOICE_PHONETIC |
-				  (SETTINGS_VREADY_VOICE << SETTINGS_VREADY_SHIFT) | SETTINGS_VOICE_MORSE);
+				  (SETTINGS_VREADY_VOICE << SETTINGS_VREADY_SHIFT) | SETTINGS_VOICE_MORSE |
+				  SETTINGS_VOICE_CALLER);
 
 	CHECK(!CONFIG_BT);
 	settings_defaults(&old);

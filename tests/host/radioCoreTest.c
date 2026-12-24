@@ -6755,6 +6755,13 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_get(UI_SET_VOICE_MORSE) == 1 && ui_svc_setting_get(UI_SET_MORSE_WPM) == 28 &&
 	      ui_svc_setting_get(UI_SET_MORSE_PITCH) == 550);
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_MORSE, 0) && ui_svc_setting_get(UI_SET_MORSE_WPM) == 28);
+	// Say callers (voice-prompts.md 5.5): off in an older record, a bit of its own
+	CHECK(ui_svc_setting_get(UI_SET_VOICE_CALLER) == 0 && ui_svc_setting_set(UI_SET_VOICE_CALLER, 1) &&
+	      ui_svc_setting_get(UI_SET_VOICE_CALLER) == 1);
+	settings_read(&sv);
+	CHECK((sv.voice_flags & SETTINGS_VOICE_CALLER) && settings_voice_level(&sv) == SETTINGS_VOICE_VERBOSE &&
+	      (sv.voice_flags & SETTINGS_VOICE_PHONETIC) && !(sv.voice_flags & SETTINGS_VOICE_MORSE));
+	CHECK(ui_svc_setting_set(UI_SET_VOICE_CALLER, 0) && ui_svc_setting_get(UI_SET_VOICE_CALLER) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) &&
 	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0));
 
@@ -7763,7 +7770,8 @@ static void test_factory_reset(void)
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS) &&
 	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0) &&
 	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_OFF) && ui_svc_setting_set(UI_SET_VOICE_MORSE, 1) &&
-	      ui_svc_setting_set(UI_SET_MORSE_WPM, 30) && ui_svc_setting_set(UI_SET_MORSE_PITCH, 600));
+	      ui_svc_setting_set(UI_SET_MORSE_WPM, 30) && ui_svc_setting_set(UI_SET_MORSE_PITCH, 600) &&
+	      ui_svc_setting_set(UI_SET_VOICE_CALLER, 1));
 	CHECK(settings_flush());
 	n_ev = 0;
 	CHECK(ui_svc_factory_reset());
@@ -7774,6 +7782,7 @@ static void test_factory_reset(void)
 	      !(sv.sound_flags & SETTINGS_KNOB_LOCK));
 	CHECK(settings_voice_ready(&sv) == SETTINGS_VREADY_OFF);
 	CHECK((sv.voice_flags & SETTINGS_VOICE_MORSE) && sv.voice_cw_wpm == 30 && sv.voice_cw_pitch == 60);	// Morse too
+	CHECK((sv.voice_flags & SETTINGS_VOICE_CALLER) && ui_svc_setting_set(UI_SET_VOICE_CALLER, 0));
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) && ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0) &&
 	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE) && ui_svc_setting_set(UI_SET_VOICE_MORSE, 0));
 	CHECK(sim_flash_data[0x20000u] == 0x42 && sim_flash_data[0x10000u] == 0x24);

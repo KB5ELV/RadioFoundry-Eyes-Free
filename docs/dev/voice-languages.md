@@ -63,7 +63,8 @@ named as missing. `mk.tsv` is Macedonian. `pl.tsv` (Polish), `hr.tsv` (Croatian)
 drafts that a native speaker must check before use.
 
 A **word list** (`--words`, vocab format: `key | spoken`) still works with either route. Its entries win over the
-others for the same key, for a few words said differently: a place or club name.
+others for the same key, for a few words said differently: a place or club name. A word from the list needs no line in
+the mapping.
 
 ## The radio's own words
 

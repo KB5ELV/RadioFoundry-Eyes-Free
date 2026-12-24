@@ -1056,7 +1056,7 @@ uiFlowTestNoColor: uiFlowTest.c $(UIDEPS)
 # fake player
 TESTS   += uiVoiceTest
 uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_text.c
-	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_BEEP=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiVoiceTest.c $(UIAPP) \
+	$(CC) $(UIFLAGS) -DCONFIG_VOICE=1 -DCONFIG_P25=1 -DCONFIG_NXDN=1 -DCONFIG_YSF=1 -DCONFIG_BEEP=1 -DCONFIG_SATELLITE_TLE=1 -o $@ uiVoiceTest.c $(UIAPP) \
 		$(CORE)/ui/ui_voice.c \
 		$(CORE)/radio/voice_text.c -lz
 

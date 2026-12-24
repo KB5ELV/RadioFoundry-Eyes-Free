@@ -28,6 +28,8 @@ void ui_voice_key_done(void);
 // How long the radio neither receives nor transmits before a banner is said: the acknowledgment of a message goes out
 // shortly after the message, and prompts stop while the radio transmits (ui_voice_tick)
 #define UI_VOICE_BANNER_QUIET_MS	500u
+// The same caller isn't named again within this time (5.5): one over in pieces, or a station calling several times
+#define UI_VOICE_CALLER_AGAIN_MS	60000u
 
 // With voice prompts on (Status and above, a pack installed) a key acts with the screen dark: the first press doesn't
 // only wake the display, as an operator who can't see it can't tell it was eaten. False without CONFIG_VOICE
@@ -39,17 +41,20 @@ void ui_voice_answer(void);
 // How long after a key a satellite's tracking state is said: the radio core takes the key a pass or more later, and the
 // state shown until then is the old one
 #define UI_VOICE_ANSWER_MS	400u
+// Say text, which stays valid, once the radio is quiet, as a banner is: news that has none (the keys locked by themselves)
+void ui_voice_note(const char *text);
 // The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
 // 1 123, 2 abc, 3 pinyin. False on any other screen
 bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
 #else
 static inline bool ui_voice_keys_live(void) { return false; }
 static inline void ui_voice_answer(void) { }
+static inline void ui_voice_note(const char *text) { (void)text; }
 #endif
 
 // Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and
-// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs. A message that
-// arrived and the result of something sent are said from their banners, once the radio is quiet
+// above and on any screen, as the knob turns the channel wherever the operator is; not while a scan runs. Banners are said
+// once the radio is quiet, and so is a screen that opened with no key; an emergency and an incoming call at once
 void ui_voice_tick(void);
 
 // The voice key held at power-on (docs/spec/voice-prompts.md 8.1): the UI task calls this with the raw keys

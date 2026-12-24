@@ -35,9 +35,9 @@ few things an operator listening rather than looking doesn't use are left out. W
 | Level | What is said |
 |---|---|
 | Off | Nothing, the status key included |
-| Status | The status key, the channel when it changes, a scan's stops, battery warnings and confirmations |
+| Status | The status key, the channel when it changes, a scan's stops, battery warnings, confirmations, emergencies, and anything else the radio shows by itself |
 | Menus | Status, and every move in the menus: each screen's title, the focused row and its value |
-| Verbose | Menus, and each row's place in its list ("3 of 12") |
+| Verbose | Menus, each row's place in its list ("3 of 12"), and what the keys do on some screens |
 
 Set the level in **Settings > Sound > Voice prompts**, or without the screen at power-on:
 
@@ -67,6 +67,8 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Quick settings (**\***) | "Quick", then the focused tile with its key's digit, name and value ("5, Power, High"). When the transmit and receive tones differ, the Tone tile says both ("transmit 100, receive 67"). A tile you change says the new value, or the tile's confirmation ("VFO: YSF") |
 | Typing a name or message | On opening: the mode and the text so far. Each key: the character it typed, or the next one in its place as you press the key again. Back: "deleted" and the character. **#**: the new mode ("numbers") |
 | Typing a frequency | Each digit, and "deleted" for Back. OK: the new frequency |
+| Typing a number into a row (a frequency, an ID, a position) | On opening: "numbers" and what is there, or "empty". Then each digit, "deleted" and the digit for Back, and the whole value when you leave the row |
+| Find, and digits typed into a list | The digit, then the first row that is left. When nothing fits, "No match: Back deletes a key" |
 | Confirmations | The short messages the screen shows ("Saved to channel", "Save busy: try again"), after what the key said |
 | Scan | Starting and stopping with the key: its confirmation. Stopping on a signal: the channel. Ending by itself: where it ended |
 | Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
@@ -76,10 +78,35 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Transmit refused | When PTT gets only an error beep: once you let go, the reason and what to do ("Can't transmit, No callsign set, Set callsign in My radio") |
 | Messages | A message arriving: "Message from" and the sender, after the message tone. Press **#** within 8 seconds to open the message and hear its beginning. A message you sent: "Delivered to", "Sent to" or "No answer from" and the name. The radio waits until a call ends before it speaks |
 | Radio check, call alert and zone sharing | The result of what you sent, such as "No answer from" and the name |
-| The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan and battery. **Actions > Speak status** in the menu gives the full status at once |
+| Emergency | "Emergency" and who sent it, at once, even over a call. If you transmit before it is finished, the radio says it again afterward |
+| Incoming private call on a trunked system | Who calls and "Press PTT to answer", at once |
+| Call alert, private call, a zone or channel sent to you | Who it is from, after the call ends |
+| Questions the radio asks by itself | The whole question and the first answer, for example after a crash or when a Bluetooth device wants to connect |
+| Switching off and key lock | "Switching off in 1 min, Any key keeps it on". When the keys lock by themselves, "Keys locked" and how to unlock them |
+| GPS | The fix, satellites, position, altitude, speed and time. **Up** and **Down** change the page (Status, Sky, Signal, Grid) and read it. "3D Fix" or "Searching" is said without a key when that changes |
+| Volume and Freq Trim | The value on opening, then each step |
+| About and a message opened in full | Every line on the screen, then the lines that come into view as you scroll |
+| Hotspot mode | The state, the frequency and the last call when it starts, and "Hotspot stopped" at the end |
+| The end of a call | Who called, if you turn that on ([Who called](#who-called)) |
+| The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan, battery and the last caller. **Actions > Speak status** in the menu gives the full status at once. On the GPS, About, Emergency and similar screens, and in hotspot mode, the key reads that screen again |
 
 Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the
 number then the letters ("+7.6M": "plus seven point six M"), and callsigns letter by letter.
+
+## Who called
+
+Turn on **Settings > Sound > Say callers** to hear who called after each DMR, P25, NXDN or YSF call. The radio waits
+until the call has ended, then says the caller's name from your contacts or the DMR ID database. If it has neither, it
+says the talker alias, the callsign or the ID. After a private call to you it adds "Private to you".
+
+The radio doesn't repeat the same caller within a minute, and it stays quiet if you press PTT before it has spoken. Say
+callers is off at first, because on a busy talkgroup the names fill the pauses between calls.
+
+With the setting off you can still ask: press the status key twice for the full status, which ends with the last caller,
+or open **OK**, **3** (Recent).
+
+The radio spells the name letter by letter, as it does the names of your zones, channels and contacts. A voice pack is
+the same for everyone, so it has no recordings of your names. Words that are in the pack anyway are said whole.
 
 ## Morse code
 
@@ -299,5 +326,5 @@ container starts empty, so the `apt` lines are needed each time.
 |---|---|
 | Only beeps | No pack, or the pack is damaged: write it again. At power-on the **#** levels are beeps too |
 | Silent, keys beep | The level is Off: hold **#** at power-on |
-| A word is spelled out | The pack is older than the firmware: rebuild it |
+| A word is spelled out | The pack is older than the firmware: rebuild it. Names from your codeplug are always spelled, except for words the pack has |
 | The computer can't find the radio after you listened | Some radios mute the speaker while the programming cable is in; the radio reference says which. Switch the radio off before taking the cable out or putting it back |

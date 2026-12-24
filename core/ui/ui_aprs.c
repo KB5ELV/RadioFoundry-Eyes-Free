@@ -442,6 +442,7 @@ static void heard_item(uint16_t i, ui_item_t *it)
 		at = s.pos_ms;	// the age of the position the range is from, not of the station's last packet
 	}
 	ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - at);
+	it->flags |= UI_ITEM_LIVE;
 	if (!s.direct) {
 		it->flags |= UI_ITEM_TEMP;	// heard through a digipeater
 	}
@@ -517,6 +518,7 @@ static void station_item(uint16_t i, ui_item_t *it)
 	case ST_HEARD:
 		label = TR(APRS_TITLE_HEARD, "Heard");
 		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - s.heard_ms);
+		it->flags |= UI_ITEM_LIVE;
 		break;
 	case ST_PATH: label = s.direct ? TR(APRS_VALUE_DIRECT, "Direct") :
 		TR(APRS_VALUE_VIA_DIGIPEATER, "Via digipeater"); break;
@@ -524,6 +526,7 @@ static void station_item(uint16_t i, ui_item_t *it)
 		label = TR(APRS_LABEL_POSITION_AGE, TEXT_ALT_OPEN "Position age"
 			TEXT_ALT_NEXT "Pos age" TEXT_ALT_CLOSE);
 		ui_sb_age(it->value, sizeof it->value, ui_st.now_ms - s.pos_ms);
+		it->flags |= UI_ITEM_LIVE;
 		break;
 	case ST_SPEED:
 		label = TR(LABEL_SPEED, "Speed");

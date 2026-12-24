@@ -27,9 +27,7 @@
 #include "radio/tones.h"
 #include "radio/smeter.h"
 #include "config.h"
-#if CONFIG_VOICE
 #include "ui_voice.h"
-#endif
 #include "codeplug/codeplug_modes.h"	// CODEPLUG_KIND_NONE
 #if CONFIG_BT
 #include "bt/bt.h"
@@ -1934,10 +1932,36 @@ bool ui_diag_key(const input_event_t *ev)
 #endif
 }
 
+#if CONFIG_VOICE && CONFIG_DIAG
+// The page's own lines (the board's): the live ones above them, keys and signal, are on the screen only
+uint32_t ui_diag_speak(void (*say)(const char *text), bool opened)
+{
+	(void)opened;
+	if (say != NULL)
+		ui_say_diag(ui_st.diag_first, say);
+	return ui_st.diag_first;
+}
+#endif
+
 void ui_volume_draw(void)
 {
 	ui_draw_volume(view, &ui_st);
 }
+
+#if CONFIG_VOICE
+uint32_t ui_volume_speak(void (*say)(const char *text), bool opened)
+{
+	(void)opened;
+	if (say != NULL) {
+		char buf[4];
+		sbuf_t b;
+		sb_init(&b, buf, sizeof buf);
+		sb_u32(&b, ui_st.volume, 1);
+		say(ui_st.volume == 0 ? TR(VOL_VALUE_MUTED, "Muted") : buf);
+	}
+	return ui_st.volume;
+}
+#endif
 
 // Up / Down, the encoder: one step. Back and OK close it (so does a pause, ui_app_tick)
 bool ui_volume_key(const input_event_t *ev)
@@ -1967,6 +1991,18 @@ bool ui_volume_key(const input_event_t *ev)
 	return false;
 }
 
+#if CONFIG_VOICE
+// Who a call or an emergency is from: the name, else the ID
+static void say_station(const char *name, uint32_t id, void (*say)(const char *text))
+{
+	char buf[12];
+	sbuf_t b;
+	sb_init(&b, buf, sizeof buf);
+	sb_u32(&b, id, 1);
+	say(name[0] != 0 ? name : buf);
+}
+#endif
+
 #if CONFIG_DMR_TRUNK
 void ui_incoming_call_draw(void)
 {
@@ -1974,6 +2010,21 @@ void ui_incoming_call_draw(void)
 	(void)ui_contact_name(view->t3.ring_src, false, name);
 	ui_draw_incoming_call(view, &ui_st, name);
 }
+
+#if CONFIG_VOICE
+uint32_t ui_incoming_call_speak(void (*say)(const char *text), bool opened)
+{
+	(void)opened;
+	if (say != NULL) {
+		char name[CODEPLUG_NAME_LEN + 1];
+		if (!ui_contact_name(view->t3.ring_src, false, name))
+			name[0] = 0;
+		say_station(name, view->t3.ring_src, say);
+		say(TR(TRUNK_HINT_PTT_ANSWER, "Press PTT to answer"));
+	}
+	return view->t3.ring_src;
+}
+#endif
 
 bool ui_incoming_call_key(const input_event_t *ev)
 {
@@ -1987,6 +2038,16 @@ void ui_emergency_draw(void)
 {
 	ui_draw_emergency(view, &ui_st, emerg_id, emerg_name);
 }
+
+#if CONFIG_VOICE
+uint32_t ui_emergency_speak(void (*say)(const char *text), bool opened)
+{
+	(void)opened;
+	if (say != NULL)
+		say_station(emerg_name, emerg_id, say);
+	return emerg_id;
+}
+#endif
 
 bool ui_emergency_key(const input_event_t *ev)
 {
@@ -2019,6 +2080,18 @@ static bool in_hotspot(void)
 {
 	return hostlink_mode() == HOSTLINK_HOTSPOT || view->hotspot;
 }
+
+#if CONFIG_VOICE
+uint8_t ui_hotspot_speak(void (*say)(const char *text))
+{
+	if (!in_hotspot())
+		return 0;
+	hotspot_get_view(&hs_view);
+	if (say != NULL)
+		ui_say_hotspot(&hs_view, say);
+	return hs_view.running ? 2 : 1;
+}
+#endif
 
 static void hotspot_key(const input_event_t *ev)
 {
@@ -3081,6 +3154,7 @@ __attribute__((noinline)) bool ui_app_tick(const radio_view_t *v, uint32_t now_m
 	if (ui_st.auto_lock_s != 0 && has_unlock_key && !board_no_key_lock() && !ui_st.locked && v->state != RS_TX &&
 			now - last_key_ms >= (uint32_t)ui_st.auto_lock_s * 1000u) {
 		set_locked(true);
+		ui_voice_note(locked_text(has_quick_key));	// the strip shows it: said, as no key did it
 	}
 	use_tick(v);
 #if CONFIG_DMR

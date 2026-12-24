@@ -245,6 +245,7 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
+#define UI_ITEM_LIVE	0x40u	// the value changes by itself (an age): the voice readout doesn't take that for news
 
 typedef struct {
 	char label[36];
@@ -273,6 +274,15 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 // status strip only while the radio isn't idle. Returns the largest *first (0: all fits)
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
+#if CONFIG_VOICE
+// Who is heard now, for the voice readout: the name, else the talker alias, callsign or ID; to_us: a private call to
+// our ID. False, both left as they are, when nobody is, the call isn't played, it is our own coming back or its
+// caller hasn't been read yet
+bool ui_caller_heard(const radio_view_t *v, char *buf, size_t len, bool *to_us);
+// The same page for the voice readout: opened, every line from first on; else the lines that came into view since the
+// last call, at the bottom going down, at the top going up
+void ui_say_text_page(const char *text, uint16_t first, bool opened, void (*say)(const char *text));
+#endif
 // Rows that fit below the title (and header) on this display, for paging
 int ui_list_rows(const ui_list_t *l);
 // The list's body fits above its rows as ui_draw_list draws it, without being shortened
@@ -290,6 +300,10 @@ void ui_draw_quick(const radio_view_t *v, const ui_state_t *s);
 #if CONFIG_HOTSPOT
 // Hotspot mode (hostlink in MMDVM mode): frequencies, color code, TX / RX, last call, how to leave
 void ui_draw_hotspot(const radio_view_t *v, const hotspot_view_t *h, const ui_state_t *s);
+#if CONFIG_VOICE
+// The screen's texts for the voice readout: its title, the state, the frequency and the last call
+void ui_say_hotspot(const hotspot_view_t *h, void (*say)(const char *text));
+#endif
 #endif
 #if CONFIG_DMR_TRUNK
 // Incoming private call: the caller and how to answer.
@@ -311,6 +325,10 @@ int ui_volume_bars_y(void);
 void ui_draw_diag(const radio_view_t *v, uint32_t keys, int32_t enc_total, uint8_t first_line);
 // The first board line of the page after the one starting at first_line (wraps to 0)
 uint8_t ui_diag_next_page(uint8_t first_line);
+#if CONFIG_VOICE
+// The board's lines of that page, for the voice readout
+void ui_say_diag(uint8_t first_line, void (*say)(const char *text));
+#endif
 
 // Quick settings tile at position 0..8: false if it can't be used here. label and value get short texts
 bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *label, size_t label_len,

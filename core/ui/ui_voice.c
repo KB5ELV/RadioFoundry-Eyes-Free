@@ -224,6 +224,11 @@ static bool satellite_row(void);
 #endif
 static void events(const radio_view_t *v);
 static void banner_say(const radio_view_t *v);
+static void caller_say(const radio_view_t *v);
+static void screen_self(const radio_view_t *v);
+#if CONFIG_HOTSPOT
+static void hotspot_say(void);
+#endif
 static void ready_signal(void);
 
 // What was last said about the screen: compared after the next key
@@ -231,7 +236,8 @@ static struct {
 	bool valid;
 	uint8_t scr, depth;
 	uint16_t arg, focus;
-	uint32_t row, value;	// the focused row's label and value (hashes); on Home, the channel's
+	uint32_t row, value;	// the focused row's label and value (hashes); on Home, the channel's; on a screen that draws
+				// itself, what its speak returned
 } said;
 
 static uint32_t hash(const char *s)
@@ -239,7 +245,29 @@ static uint32_t hash(const char *s)
 	return voice_hash(s, strlen(s));
 }
 
-// Say text as the screen shows it: the first of its text alternates (font.h), control codes and icons left out
+// Say buf's first n characters, less a word cut at the end when part is set, and keep that word for the next piece.
+// Returns how many characters are kept
+static size_t say_piece(char *buf, size_t n, bool part)
+{
+	size_t cut = n;
+	while (part && cut != 0 && buf[cut - 1] != ' ') {
+		cut--;
+	}
+	if (cut == 0) {
+		cut = n;	// one long word
+	}
+	char next = buf[cut];
+	buf[cut] = 0;
+	if (cut != 0) {
+		(void)voice_say(buf);
+	}
+	buf[cut] = next;
+	memmove(buf, buf + cut, n - cut);
+	return n - cut;
+}
+
+// Say text as the screen shows it: the first of its text alternates (font.h), control codes and icons left out, each
+// line on its own
 static void say_shown(const char *text)
 {
 	const char *q = text;
@@ -255,9 +283,14 @@ static void say_shown(const char *text)
 	char buf[48];
 	size_t n = 0;
 	bool alt = false;
-	for (const char *p = text; *p != 0 && n + 1 < sizeof buf; p++) {
+	for (const char *p = text; *p != 0; p++) {
 		char c = *p;
-		if (c == TEXT_ALT_OPEN[0]) {
+		if (n + 1 == sizeof buf) {
+			n = say_piece(buf, n, true);
+		}
+		if (c == '\n') {
+			n = say_piece(buf, n, false);
+		} else if (c == TEXT_ALT_OPEN[0]) {
 			alt = true;		// the first alternate is said
 		} else if (c == TEXT_ALT_NEXT[0] && alt) {
 			while (*p != 0 && *p != TEXT_ALT_CLOSE[0]) {
@@ -271,12 +304,12 @@ static void say_shown(const char *text)
 			alt = false;
 		} else {
 			buf[n++] = (unsigned char)c < 0x20u || ((unsigned char)c >= 0x80u && (unsigned char)c < 0xA0u) ? ' ' : c;
+			if (n == 1 && buf[0] == ' ') {
+				n = 0;	// an icon before the text ("Zone from Joe")
+			}
 		}
 	}
-	buf[n] = 0;
-	if (n != 0) {
-		(void)voice_say(buf);
-	}
+	(void)say_piece(buf, n, false);
 }
 
 static void say_row(const ui_item_t *it, bool label)
@@ -355,6 +388,11 @@ void ui_voice_tick(void)
 	}
 	events(v);
 	banner_say(v);
+	caller_say(v);
+#if CONFIG_HOTSPOT
+	hotspot_say();
+#endif
+	screen_self(v);
 #if CONFIG_DUAL_WATCH
 	if (ui_dual_view_off_sel()) {
 		// Dual watch, the receiver on its way between the channels: not the operator's channel (Verbose read every
@@ -411,6 +449,19 @@ static struct {
 	char why[48], fix[48];	// taken as it was refused (the radio core silences prompts while PTT is held)
 } ev;
 
+static struct {
+	bool saying;		// a screen that opened by itself is being said
+	bool again;		// a transmission cut it
+} self;
+
+// An event stops what is being said, but not who calls for help
+static void event_cut(void)
+{
+	if (!self.saying) {
+		voice_stop();
+	}
+}
+
 // A scan stopping on a signal or ending by itself, and the battery going low or critical: said at Status and above,
 // cutting into whatever was said. A scan started or stopped by a key has its toast ("Scanning this zone", "Scan
 // stopped"); one that ends on its own (resume Stop, the first signal) says where it is
@@ -441,7 +492,7 @@ static void events(const radio_view_t *v)
 		return;
 	}
 	if (held || ended) {
-		voice_stop();
+		event_cut();
 		say_home(v, false);	// where the scan stopped
 		chan.id = home_id(v);	// said: not again as a channel change
 		chan.zone = v->zone_index;
@@ -454,7 +505,7 @@ static void events(const radio_view_t *v)
 		say_shown(ev.fix);
 	}
 	if (batt) {
-		voice_stop();
+		event_cut();
 		(void)voice_say(battery >= RADIO_BATT_CRITICAL ? "battery critical" : "battery low");
 		if (v->battery_pct != 0) {
 			char buf[12];	// "20 percent"
@@ -467,26 +518,46 @@ static void events(const radio_view_t *v)
 	}
 }
 
-// A message that arrived ("Message from Joe") and the result of something sent ("Delivered to Joe"; "No answer from
-// Joe", "Not delivered: send again"), from the banner, at Status and above. Not caused by a key, so it waits for the
-// radio to be quiet (5.2), and starts again if a transmission cut it: a message can take two acknowledgments, 1.5 s
-// apart
+// A banner: a message that arrived ("Message from Joe"), a call alert, a private call, a zone offered, the result of
+// something sent ("Delivered to Joe"; "No answer from Joe", "Not delivered: send again"), the radio about to switch off.
+// At Status and above. Not caused by a key, so it waits for the radio to be quiet (5.2), and starts again if a
+// transmission cut it: a message can take two acknowledgments, 1.5 s apart
 static struct {
 	uint8_t seen;		// the last banner taken (ui_st.banner_seq)
 	bool due;		// still to be said
-	bool text;		// its second line too: why a send failed. Not a message's own words
 	bool saying;
 	bool up;		// on the screen at the last pass
 	uint32_t active_ms;	// the radio last received or transmitted
+	const char *note;	// ui_voice_note: said the same way, with no banner
 } bn;
+
+void ui_voice_note(const char *text)
+{
+	bn.note = text;
+}
+
+// The banner's second line is said too, but not a message's own words (section 1). What PTT does for a call or an alert
+// is a hint: at Verbose only
+static bool banner_text(uint8_t kind)
+{
+	if (kind == UI_BANNER_CALL_ALERT || kind == UI_BANNER_PRIVATE) {
+		return level() >= SETTINGS_VOICE_VERBOSE;
+	}
+	return kind != UI_BANNER_MESSAGE && kind != UI_BANNER_APRS_MESSAGE;
+}
+
+// The radio has neither received nor transmitted for a moment: what no key asked for can be said
+static bool quiet(void)
+{
+	return ui_st.now_ms - bn.active_ms >= UI_VOICE_BANNER_QUIET_MS;
+}
 
 static void banner_say(const radio_view_t *v)
 {
 	const ui_banner_t *b = &ui_st.banner;
 	if (ui_st.banner_seq != bn.seen) {
 		bn.seen = ui_st.banner_seq;
-		bn.text = b->kind == UI_BANNER_RESULT;
-		bn.due = bn.text || b->kind == UI_BANNER_MESSAGE || b->kind == UI_BANNER_APRS_MESSAGE;
+		bn.due = b->kind != UI_BANNER_NONE;
 		bn.saying = false;
 	}
 	bn.up = b->kind != UI_BANNER_NONE;
@@ -499,18 +570,66 @@ static void banner_say(const radio_view_t *v)
 	} else if (bn.saying && !voice_busy()) {
 		bn.saying = false;
 	}
-	if (!bn.due || ui_st.now_ms - bn.active_ms < UI_VOICE_BANNER_QUIET_MS) {
+	if ((!bn.due && bn.note == NULL) || !quiet()) {
 		return;
 	}
+	const char *note = bn.note;
+	bool due = bn.due;
+	bn.note = NULL;
 	bn.due = false;
 	if (!voice_ready() || level() < SETTINGS_VOICE_STATUS) {
 		return;
 	}
-	say_shown(b->title);
-	if (bn.text) {
-		say_shown(b->text);
+	if (note != NULL) {
+		say_shown(note);
 	}
-	bn.saying = true;
+	if (due) {
+		say_shown(b->title);
+		if (banner_text(b->kind)) {
+			say_shown(b->text);
+		}
+		bn.saying = true;
+	}
+}
+
+// --- who called (5.5) ---
+
+static struct {
+	char text[32];		// the last caller heard, "" none yet; a talker alias fits
+	bool to_us;		// in a private call to us
+	bool due;		// to be named once the radio is quiet
+	uint32_t named;		// who was named last (hash), and when
+	uint32_t named_ms;
+} caller;
+
+// After a call the caller's name, talker alias, callsign or ID (Settings > Sound > Say callers), at Status and above.
+// Not over the call, whose audio it would cover, and not once the operator answers: they know who it was
+static void caller_say(const radio_view_t *v)
+{
+	if (ui_caller_heard(v, caller.text, sizeof caller.text, &caller.to_us)) {
+		caller.due = true;
+		return;
+	}
+	if (v->state == RS_TX) {
+		caller.due = false;
+	}
+	if (!caller.due || !quiet()) {
+		return;
+	}
+	caller.due = false;
+	if (ui_svc_setting_get(UI_SET_VOICE_CALLER) == 0 || !voice_ready() || level() < SETTINGS_VOICE_STATUS) {
+		return;
+	}
+	uint32_t id = hash(caller.text) + caller.to_us;
+	if (id == caller.named && ui_st.now_ms - caller.named_ms < UI_VOICE_CALLER_AGAIN_MS) {
+		return;
+	}
+	caller.named = id;
+	caller.named_ms = ui_st.now_ms;
+	say_shown(caller.text);
+	if (caller.to_us) {
+		say_shown(TR(CALL_VALUE_PRIVATE_TO_YOU, "Private to you"));
+	}
 }
 
 // The ready signal (8), once per start when the pack check is done: two rising notes, "ready", or an error tone when
@@ -626,6 +745,78 @@ static bool entry_key_done(bool speak)
 	return n != 0;	// an entry under way says only its digits
 }
 
+// The digits typed into a row's editor ("145.5_"), a list's filter or Find
+#define ROW_TYPING	0x80u	// ui_item_t.flags, set here only: value holds what was typed so far
+static struct {
+	bool open;		// a row's editor is open
+	bool on;		// ... one that shows what was typed
+	char text[20];		// what was typed at the last key
+} field;
+
+// Cut a row's value at the first place still to type ("145.5_", "33.7___ N") and mark the row
+static void row_typing(ui_item_t *it)
+{
+	char *p = strchr(it->value, '_');
+	if (p != NULL && ((it->flags & UI_ITEM_EDIT) || p[1] == 0)) {	// else a name with one in it
+		*p = 0;
+		it->flags |= ROW_TYPING;
+	}
+}
+
+static bool is_mark(char c)
+{
+	return c == '.' || c == ':' || c == ' ' || c == '-' || c == '/';
+}
+
+// The character a key typed or took: the first of s that isn't a mark the editor puts in by itself
+static char key_char(const char *s)
+{
+	const char *p = s;
+	while (is_mark(*p)) {
+		p++;
+	}
+	return *p != 0 ? *p : *s;
+}
+
+// s is what one key types: a character, with the marks around it
+static bool one_key(const char *s)
+{
+	size_t n = 0;
+	for (const char *p = s; *p != 0; p++) {
+		n += !is_mark(*p);
+	}
+	return n == 1 || (n == 0 && s[0] != 0);
+}
+
+// What a key did to the text typed: the character it typed, or "deleted" and the one Back took. The rest isn't said
+// again; a text that replaced the old one is
+static void field_say(const char *t)
+{
+	const char *was = field.text;
+	size_t k = 0;
+	while (was[k] != 0 && was[k] == t[k]) {
+		k++;
+	}
+	if (t[k] == 0 && one_key(was + k)) {
+		(void)voice_say("deleted");
+		say_char(key_char(was + k));
+	} else if (t[0] == 0) {
+		(void)voice_say("deleted");
+	} else if (was[k] == 0 && one_key(t + k)) {
+		say_char(key_char(t + k));
+	} else if (t[1] == 0) {
+		say_char(t[0]);		// typed over the old value
+	} else {
+		say_shown(t);
+	}
+}
+
+// The digits typed into a list: Find's, or the filter's
+static const char *list_query(const ui_scr_def_t *d)
+{
+	return (d->flags & SF_FIND) ? ui_find_query() : (d->flags & SF_FILTER) ? ui_filter_text() : "";
+}
+
 static uint8_t follow;	// UI passes left to watch the focused row's value after a key (ui_voice_tick)
 
 // The Tone tile when the sides' tones differ: it shows "T100.0 R67.0", which has no entry and would be spelled
@@ -687,6 +878,7 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 		sb_str(&b, label[0] != 0 ? label + 1 : "");
 	} else if (list && focus < n) {
 		d->item(focus, it);
+		row_typing(it);
 	}
 	*n_out = n;
 	*focus_out = focus;
@@ -792,26 +984,121 @@ static bool satellite_row(void)
 }
 #endif
 
-void ui_voice_key_done(void)
+// The row's value as compared with the one said: one that changes by itself (an age) never counts as new
+static uint32_t row_value(const ui_item_t *it)
+{
+	return (it->flags & UI_ITEM_LIVE) ? 0 : hash(it->value);
+}
+
+static void say_place(uint16_t focus, uint16_t n)
+{
+	char buf[16];	// "3 of 12"
+	sbuf_t b;
+	sb_init(&b, buf, sizeof buf);
+	sb_u32(&b, (uint32_t)focus + 1u, 1);
+	sb_str(&b, " of ");
+	sb_u32(&b, n, 1);
+	(void)voice_say(buf);
+}
+
+// The top screen draws itself: what it says of itself, when it is new or a key changed it. noinline, as list_done: only
+// one of the two is on the stack
+static __attribute__((noinline)) void page_done(const ui_scr_def_t *d, bool screen, bool speak)
+{
+	uint32_t page = d->speak(NULL, false);
+	if (speak && (screen || page != said.value)) {
+		(void)d->speak(say_shown, screen);
+		if (screen && !(d->flags & SF_HINT_FN) && d->hint != TR_NONE && level() >= SETTINGS_VOICE_VERBOSE) {
+			say_shown(tr(d->hint));
+		}
+	}
+	said.focus = 0;
+	said.row = 0;
+	said.value = page;
+	follow = 0;
+}
+
+// The top screen is a list, or read as one: the focused row, or what a key did to it
+static __attribute__((noinline)) void list_done(const ui_frame_t *f, const ui_scr_def_t *d, const radio_view_t *v,
+						bool screen, bool speak)
+{
+	uint16_t n, focus;
+	ui_item_t it;
+	bool list = focused_row(f, d, v, &n, &focus, &it);
+	uint32_t row = hash(it.label), value = row_value(&it);
+#if CONFIG_SATELLITE_TLE
+	if (f->scr == SCR_SATELLITE) {
+		value = satellite_key_done(screen || row != said.row, speak, value);
+		it.value[0] = 0;
+	}
+#endif
+	bool typing = (it.flags & ROW_TYPING) != 0, open = typing || (it.flags & UI_ITEM_EDIT);
+	const char *query = typing ? "" : list_query(d);
+	if (screen) {
+		field.on = field.open = false;
+		field.text[0] = 0;
+	}
+	// A digit typed into Find or the filter, or Back: that key, then the row that is left first. A list reached again
+	// with its filter still set says only its row
+	bool found = !typing && !field.on && strcmp(query, field.text) != 0 && (!screen || query[1] == 0);
+	if (speak && found) {
+		field_say(query);
+	}
+	bool moved = screen || found || focus != said.focus || row != said.row;
+	if (speak && list && n == 0) {
+		if (query[0] != 0) {
+			if (screen || found) {
+				say_shown(TR(LIST_EMPTY_NO_MATCH, "No match: Back deletes a key"));
+			}
+		} else if (screen && d->empty != TR_NONE) {
+			say_shown(tr(d->empty));
+		}
+	} else if (speak && list && focus < n) {
+		if (moved) {
+			say_row(&it, true);
+			if (!screen && level() >= SETTINGS_VOICE_VERBOSE) {
+				say_place(focus, n);
+			}
+		} else if ((value != said.value || open != field.open) && ui_st.toast_seq == toast_seen) {
+			// The value, also when its editor opened or closed on the same one: nothing else tells. A key that
+			// changed the value and toasted (the Mode tile: "VFO: YSF") is answered by its toast: the value
+			// here may still be the old one, the radio core applying the change a pass later
+			if (field.on && open) {
+				field_say(it.value);
+			} else if (typing && it.value[0] != 0 && it.value[1] == 0) {
+				say_char(it.value[0]);	// a digit opened the editor
+			} else if (typing) {
+				(void)voice_say(text_modes[1]);	// "numbers": the editor is open, as in the text editor
+				(void)voice_say(it.value[0] != 0 ? it.value : "empty");
+			} else {
+				say_row(&it, false);
+			}
+		}
+	}
+	field.on = typing || (field.on && !moved && open);
+	field.open = open;
+	str_copy(field.text, sizeof field.text, field.on ? it.value : query);
+	said.focus = focus;
+	said.row = row;
+	said.value = value;
+	// A value the radio core applies a pass or more after the key (a quick tile's TX frequency) is said when it
+	// lands; a toast already answered for one (the Mode tile)
+	follow = list && focus < n && ui_st.toast_seq == toast_seen ? UI_VOICE_FOLLOW_PASSES : 0;
+}
+
+// What the top screen shows, against what was last said of it. speak false: only noted, as if it had been said
+static void screen_done(bool speak)
 {
 	const radio_view_t *v = ui_view();
 	const ui_frame_t *f = ui_frame();
 	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
 	uint8_t depth = ui_depth();
-	bn.saying = false;	// the key stopped it
-	if (bn.up && ui_st.banner.kind == UI_BANNER_NONE) {
-		bn.due = false;	// the key opened or closed the banner before it was said
-	}
 	bool screen = !said.valid || said.scr != f->scr || said.depth != depth || said.arg != f->arg;
-	// Queued: the key queued speech of its own (the status readout). Not voice_busy: right after the key's
-	// voice_stop the audio side may not have dropped the frames it was cut from yet, and the row would go unsaid
-	bool speak = voice_ready() && !voice_queued() && level() >= SETTINGS_VOICE_MENUS;
 	said.valid = true;
 	said.scr = f->scr;
 	said.depth = depth;
 	said.arg = f->arg;
 	if (text_key_done(screen, speak) || entry_key_done(speak)) {
-		answer = false;
 		return;
 	}
 	if (depth == 0 || d == NULL) {
@@ -829,67 +1116,120 @@ void ui_voice_key_done(void)
 				chan.zone = v->zone_index;
 			}
 		}
-		answer = false;
 		said.focus = 0;
 		said.row = id;
 		said.value = 0;
 		return;
 	}
-	bool quick = f->scr == SCR_QUICK;
-	uint16_t n, focus;
-	ui_item_t it;
-	bool list = focused_row(f, d, v, &n, &focus, &it);
-	uint32_t row = hash(it.label), value = hash(it.value);
-#if CONFIG_SATELLITE_TLE
-	if (f->scr == SCR_SATELLITE) {
-		value = satellite_key_done(screen || row != said.row, speak, value);
-		it.value[0] = 0;
-	}
-#endif
-	answer = false;
-	if (speak) {
-		if (screen) {
-			if (quick) {
-				say_shown(TR(QUICK_TITLE, "Quick"));
-			}
-			if (d->prefix != TR_NONE) {
-				say_shown(tr(d->prefix));
-			}
-			if (d->title != NULL) {
-				say_shown(d->title());
-			}
-			if (d->body != NULL) {
-				say_shown(d->body());
-			}
-			if (list && n == 0 && d->empty != TR_NONE) {
-				say_shown(tr(d->empty));
-			} else if (list && focus < n) {
-				say_row(&it, true);
-			}
-		} else if (list && focus < n && (focus != said.focus || row != said.row)) {
-			say_row(&it, true);
-			if (level() >= SETTINGS_VOICE_VERBOSE) {
-				char buf[16];	// "3 of 12"
-				sbuf_t b;
-				sb_init(&b, buf, sizeof buf);
-				sb_u32(&b, (uint32_t)focus + 1u, 1);
-				sb_str(&b, " of ");
-				sb_u32(&b, n, 1);
-				(void)voice_say(buf);
-			}
-		} else if (list && focus < n && value != said.value && ui_st.toast_seq == toast_seen) {
-			// A key that changed the value and toasted (the Mode tile: "VFO: YSF") is answered by its toast:
-			// the value here may still be the old one, the radio core applying the change a pass later
-			say_row(&it, false);
+	if (speak && screen) {
+		if (f->scr == SCR_QUICK) {
+			say_shown(TR(QUICK_TITLE, "Quick"));
+		}
+		if (d->flags & SF_FIND) {
+			say_shown(TR(LIST_TITLE_FIND, "Find: "));	// else "3, Valley" is a channel's place and name
+		}
+		if (d->prefix != TR_NONE) {
+			say_shown(tr(d->prefix));
+		}
+		if (d->title != NULL) {
+			say_shown(d->title());
+		}
+		if (d->body != NULL) {
+			say_shown(d->body());
 		}
 	}
-	said.focus = focus;
-	said.row = row;
-	said.value = value;
-	// A value the radio core applies a pass or more after the key (a quick tile's TX frequency) is said when it
-	// lands; a toast already answered for one (the Mode tile)
-	follow = list && focus < n && ui_st.toast_seq == toast_seen ? UI_VOICE_FOLLOW_PASSES : 0;
+	if (d->speak != NULL) {
+		page_done(d, screen, speak);
+	} else {
+		list_done(f, d, v, screen, speak);
+	}
 }
+
+void ui_voice_key_done(void)
+{
+	bn.saying = false;	// the key stopped it
+	self.saying = false;
+	self.again = false;
+	if (bn.up && ui_st.banner.kind == UI_BANNER_NONE) {
+		bn.due = false;	// the key opened or closed the banner before it was said
+	}
+	// Queued: the key queued speech of its own (the status readout). Not voice_busy: right after the key's
+	// voice_stop the audio side may not have dropped the frames it was cut from yet, and the row would go unsaid
+	screen_done(voice_ready() && !voice_queued() && level() >= SETTINGS_VOICE_MENUS);
+	answer = false;
+}
+
+// ui_voice_tick: a screen that opened or closed with no key (5.4). An emergency and an incoming call are said at once,
+// over a call too, and again after a transmission that cut them; the others wait until the radio is quiet and the last
+// prompt has been said. At Status and above, as an event; that one closed, and news on a screen that draws itself (the
+// GPS found its position), at Menus and above, as the screens a key opens
+static void screen_self(const radio_view_t *v)
+{
+	const ui_frame_t *f = ui_frame();
+	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
+	if (voice_pack_pending()) {
+		return;		// just started: the crash question waits for the voice
+	}
+	bool on_air = v->state == RS_RX || v->state == RS_TX;
+	if (self.saying && v->state == RS_TX) {
+		self.saying = false;
+		self.again = true;
+	} else if (self.saying && !voice_busy()) {
+		self.saying = false;
+	}
+	bool screen = said.valid ? f->scr != said.scr || ui_depth() != said.depth : ui_depth() != 0;
+	bool news = said.valid && !screen && f->arg == said.arg && d != NULL && d->speak != NULL &&
+		    d->speak(NULL, false) != said.value;
+	if (!screen && !news && !self.again) {
+		return;
+	}
+	bool urgent = f->scr == SCR_EMERGENCY || f->scr == SCR_INCOMING_CALL;
+	bool closed = screen && said.valid && ui_depth() < said.depth;
+	uint8_t need = urgent || (screen && !closed) || self.again ? SETTINGS_VOICE_STATUS : SETTINGS_VOICE_MENUS;
+	// Where the operator is after a screen closed isn't worth saying once a call goes on (PTT answered the incoming
+	// call), nor after the volume, which closes a moment after its last key
+	if (!voice_ready() || level() < need || (closed && (on_air || said.scr == SCR_VOLUME))) {
+		self.again = false;
+		screen_done(false);
+		return;
+	}
+	if (v->state == RS_TX || (!urgent && (voice_busy() || !quiet()))) {
+		return;
+	}
+	if (urgent) {
+		bn.due = bn.due || bn.saying;	// a banner it cuts is said after it
+		bn.saying = false;
+		voice_stop();
+	}
+	if (self.again || news) {
+		said.valid = said.valid && !self.again && !urgent;	// all of it: another station calls, or it was cut
+	}
+	self.again = false;
+	screen_done(true);
+	self.saying = urgent;
+}
+
+#if CONFIG_HOTSPOT
+// Hotspot mode covers every screen: said when it starts (a host can start it) and once it runs, and that it stopped,
+// unless the toast of the key that stopped it says so. At Status and above
+static void hotspot_say(void)
+{
+	static uint8_t seen;
+	uint8_t now = ui_hotspot_speak(NULL);
+	if (now == seen) {
+		return;
+	}
+	seen = now;
+	if (!voice_ready() || level() < SETTINGS_VOICE_STATUS) {
+		return;
+	}
+	if (now != 0) {
+		(void)ui_hotspot_speak(say_shown);
+	} else if (ui_st.toast == NULL) {
+		say_shown(TR(HOTSPOT_TOAST_STOPPED, "Hotspot stopped"));
+	}
+}
+#endif
 
 // ui_voice_tick: the focused row's value changed after the key, without another: said now
 static void follow_value(void)
@@ -917,7 +1257,7 @@ static void follow_value(void)
 		follow = 0;
 		return;
 	}
-	uint32_t value = hash(it.value);
+	uint32_t value = row_value(&it);
 	if (value != said.value) {
 		said.value = value;
 		follow = 0;	// once: a row that keeps changing (a meter) isn't followed
@@ -926,6 +1266,27 @@ static void follow_value(void)
 			say_row(&it, false);
 		}
 	}
+}
+
+// The status key on a screen that draws itself: the screen again, as its values are now (the GPS, who calls), each time.
+// Not the volume, which closes by itself. False on any other screen
+static bool screen_status(void)
+{
+#if CONFIG_HOTSPOT
+	if (ui_hotspot_speak(say_shown) != 0) {
+		return true;
+	}
+#endif
+	const ui_frame_t *f = ui_frame();
+	const ui_scr_def_t *d = f->scr < SCR_COUNT ? ui_scr[f->scr] : NULL;
+	if (d == NULL || d->speak == NULL || f->scr == SCR_VOLUME) {
+		return false;
+	}
+	if (d->prefix != TR_NONE) {
+		say_shown(tr(d->prefix));
+	}
+	said.value = d->speak(say_shown, true);
+	return true;
 }
 
 bool ui_voice_status(bool full)
@@ -944,6 +1305,10 @@ bool ui_voice_status(bool full)
 		return true;	// each time: the key again gives the antenna's next direction, not the channel
 	}
 #endif
+	if (!full && screen_status()) {
+		more_window = 0;
+		return true;
+	}
 	const channel_t *ch = &v->ch;
 	if (!full && more_window == 0) {
 		// Brief: the mode, the channel ("3, Valley", or "VFO" and the frequency) and the power; the key again while
@@ -973,9 +1338,11 @@ bool ui_voice_status(bool full)
 	say_split(ch);
 	// Who: the talk target and the slot on DMR, the tone on FM
 	if (ch->mode == RADIO_MODE_DMR) {
+#if CONFIG_DMR
 		if (v->dmr.target_id != 0) {
 			say_num(v->dmr.target_private ? "private" : "talkgroup", v->dmr.target_id);
 		}
+#endif
 		say_num("timeslot", ch->timeslot);
 		say_num("color code", ch->color_code);
 	} else if (ch->mode == RADIO_MODE_FM && ch->tx_tone.type != TONE_NONE) {
@@ -1000,6 +1367,11 @@ bool ui_voice_status(bool full)
 		sb_u32(&b, v->battery_pct, 1);
 		sb_str(&b, " percent");
 		(void)voice_say(buf);
+	}
+	// Who was heard last
+	if (caller.text[0] != 0) {
+		say_shown(TR(HUB_ROW_LAST_CALLER, "Last caller"));
+		say_shown(caller.text);
 	}
 	return true;
 }

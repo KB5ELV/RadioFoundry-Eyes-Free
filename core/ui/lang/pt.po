@@ -647,12 +647,22 @@ msgctxt "TOAST_NO_ACTIONS_HERE"
 msgid "No actions here"
 msgstr "Sem ações aqui"
 
+#: core/ui/ui_app.c core/ui/ui_screens.c
+msgctxt "VOL_VALUE_MUTED"
+msgid "Muted"
+msgstr "Mudo"
+
+#: core/ui/ui_app.c core/ui/ui_screens.c
+msgctxt "TRUNK_HINT_PTT_ANSWER"
+msgid "Press PTT to answer"
+msgstr "Aperte PTT para atender"
+
 #: core/ui/ui_app.c
 msgctxt "EMERG_TOAST_ACKNOWLEDGED"
 msgid "Emergency acknowledged"
 msgstr "Emergência confirmada"
 
-#: core/ui/ui_app.c core/ui/ui_menus.c
+#: core/ui/ui_app.c core/ui/ui_menus.c core/ui/ui_voice.c
 msgctxt "HOTSPOT_TOAST_STOPPED"
 msgid "Hotspot stopped"
 msgstr "Hotspot parado"
@@ -677,12 +687,12 @@ msgctxt "LIST_TOAST_NOTHING_TO_OPEN"
 msgid "Nothing to open"
 msgstr "Nada para abrir"
 
-#: core/ui/ui_app.c
+#: core/ui/ui_app.c core/ui/ui_voice.c
 msgctxt "LIST_TITLE_FIND"
 msgid "Find: "
 msgstr "Buscar: "
 
-#: core/ui/ui_app.c core/ui/ui_find.c
+#: core/ui/ui_app.c core/ui/ui_find.c core/ui/ui_voice.c
 msgctxt "LIST_EMPTY_NO_MATCH"
 msgid "No match: Back deletes a key"
 msgstr "Nada achado: Voltar apaga"
@@ -1937,7 +1947,7 @@ msgctxt "GPS_HINT"
 msgid "Up Down page  Back"
 msgstr "Sob Des página  Voltar"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_voice.c
 msgctxt "HUB_ROW_LAST_CALLER"
 msgid "Last caller"
 msgstr "Último a chamar"
@@ -4348,6 +4358,11 @@ msgid "Phonetic spelling"
 msgstr "Soletração fonética"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_SAY_CALLERS"
+msgid "Say callers"
+msgstr "Dizer quem chama"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_READY_SIGNAL"
 msgid "Ready signal"
 msgstr "Sinal de pronto"
@@ -5051,6 +5066,21 @@ msgstr "Varredura parada aqui"
 msgctxt "SCAN_TOAST_LISTS_USE_QDMR"
 msgid "Edit scan lists in qdmr"
 msgstr "Edite as listas de varredura no qdmr"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "VOL_HINT"
+msgid "Up Down change  OK done"
+msgstr "Sob Des muda  OK pronto"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "TRUNK_TITLE_INCOMING_CALL"
+msgid "Incoming private call"
+msgstr "Chamada privada chegando"
+
+#: core/ui/ui_menus.c core/ui/ui_screens.c
+msgctxt "EMERG_HINT"
+msgid "OK acknowledge  Back hide"
+msgstr "OK aceita  Voltar oculta"
 
 #: core/ui/ui_menus.c
 msgctxt "LANG_VALUE_IN_USE"
@@ -5772,7 +5802,7 @@ msgctxt "TRUNK_WORD_PHONE_LINE"
 msgid "Phone line"
 msgstr "Linha telefônica"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "CALL_VALUE_PRIVATE_TO_YOU"
 msgid "Private to you"
 msgstr "Privada para você"
@@ -5801,16 +5831,6 @@ msgstr "Repetidora SFR"
 msgctxt "HOME_STATE_DMR_MODEM_OFF"
 msgid "DMR modem off"
 msgstr "Modem DMR desligado"
-
-#: core/ui/ui_screens.c
-msgctxt "TRUNK_TITLE_INCOMING_CALL"
-msgid "Incoming private call"
-msgstr "Chamada privada chegando"
-
-#: core/ui/ui_screens.c
-msgctxt "TRUNK_HINT_PTT_ANSWER"
-msgid "Press PTT to answer"
-msgstr "Aperte PTT para atender"
 
 #: core/ui/ui_screens.c
 msgctxt "TRUNK_STATE_FALLBACK"
@@ -6203,24 +6223,9 @@ msgid "EMERGENCY"
 msgstr "EMERGÊNCIA"
 
 #: core/ui/ui_screens.c
-msgctxt "EMERG_HINT"
-msgid "OK acknowledge  Back hide"
-msgstr "OK aceita  Voltar oculta"
-
-#: core/ui/ui_screens.c
 msgctxt "VOL_LABEL_SHORT"
 msgid "Vol"
 msgstr "Vol"
-
-#: core/ui/ui_screens.c
-msgctxt "VOL_VALUE_MUTED"
-msgid "Muted"
-msgstr "Mudo"
-
-#: core/ui/ui_screens.c
-msgctxt "VOL_HINT"
-msgid "Up Down change  OK done"
-msgstr "Sob Des muda  OK pronto"
 
 #: core/ui/ui_screens.c
 msgctxt "HOTSPOT_STATE_STARTING"
@@ -6248,14 +6253,14 @@ msgid "No frequency yet"
 msgstr "Sem frequência ainda"
 
 #: core/ui/ui_screens.c
-msgctxt "HOTSPOT_BODY_FROM_NET"
-msgid "Net "
-msgstr "Rede "
-
-#: core/ui/ui_screens.c
 msgctxt "HOTSPOT_EMPTY_NO_CALLS"
 msgid "No calls yet"
 msgstr "Sem chamadas ainda"
+
+#: core/ui/ui_screens.c
+msgctxt "HOTSPOT_BODY_FROM_NET"
+msgid "Net "
+msgstr "Rede "
 
 #: core/ui/ui_screens.c
 msgctxt "QUICK_LABEL_POWER"

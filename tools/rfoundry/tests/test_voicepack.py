@@ -197,6 +197,36 @@ class WordsTest(unittest.TestCase):
             self.assertEqual(spoken["skopje"], "Skopje")
             self.assertEqual(sum(1 for keys, _, _ in entries if "settings" in keys), 1)
 
+    def test_words_need_no_line_in_a_mapping(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = os.path.join(d, "words.txt")
+            with open(w, "w", encoding="utf-8") as f:
+                f.write("Skopje | Скопје\nSettings | Подесувања\n")
+            entries = voicepack.pack_entries("mk", w, os.path.join(ROOT, "tools", "voice", "translate", "mk.tsv"))
+            spoken = {k: s for keys, s, _ in entries for k in keys}
+            self.assertEqual((spoken["skopje"], spoken["settings"]), ("Скопје", "Подесувања"))
+
+
+class IconTest(unittest.TestCase):
+    """The radio looks a text up without its icons, so its entry has that key too"""
+
+    def test_a_banner_with_an_icon_is_found(self):
+        for lang, mapping in (("en", None), ("pl", os.path.join(ROOT, "tools", "voice", "translate", "pl.tsv"))):
+            label = {k: label for keys, _, label in voicepack.pack_entries(lang, mapping=mapping) for k in keys}
+            self.assertEqual(label["zone from"], "\u2913 Zone from")
+            self.assertEqual(label["share zone to"], "\u2912 Share zone to...")
+            self.assertNotIn("\u2191", label.get("in", ""))	# the vocabulary's word, not "\u2191 in"
+
+
+class AccentTest(unittest.TestCase):
+    """A key is hashed over the bytes the screen holds: a Latin-1 letter is one byte (docs/spec/voice-prompts.md 3.1)"""
+
+    def test_a_text_is_found_by_the_bytes_the_radio_shows(self):
+        # tests/host/voiceTextTest.c has the same key for "Krak\\xF3w"
+        self.assertEqual(voicepack.fnv1a("kraków"), 0x25a8aa7a)
+        self.assertEqual(voicepack.screen_bytes("ó中"), b"\xf3\xe4\xb8\xad")
+        self.assertEqual(voicepack.lookup(pack([([voicepack.fnv1a("kraków")], bytes(11))]), "Kraków"), bytes(11))
+
 
 class TranslateTest(unittest.TestCase):
     """--translate: the screen's keys, each spoken from the mapping; a line the screen has no entry for is an entry of

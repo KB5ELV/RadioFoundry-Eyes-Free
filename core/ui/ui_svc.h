@@ -534,6 +534,8 @@ typedef enum {
 	UI_SET_VOICE_MORSE,
 	UI_SET_MORSE_WPM,
 	UI_SET_MORSE_PITCH,
+	// Who called, said after each call 0 / 1 (CONFIG_VOICE; settings_t.voice_flags SETTINGS_VOICE_CALLER)
+	UI_SET_VOICE_CALLER,
 	UI_SET_COUNT
 } ui_setting_t;
 

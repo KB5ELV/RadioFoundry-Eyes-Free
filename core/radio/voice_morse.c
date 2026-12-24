@@ -11,9 +11,6 @@
 #include "radio/morse.h"
 #include "radio/voice_text.h"
 
-// Latin-1 0xC0..0xFF without their accents. 0 for a character that isn't a letter (× ÷) or has no Latin one (Þ þ)
-static const char latin1[] = "AAAAAAACEEEEIIIIDNOOOOO\0OUUUUY\0S" "AAAAAAACEEEEIIIIDNOOOOO\0OUUUUY\0Y";
-
 typedef struct {
 	const char *from, *to;
 } abbr_t;
@@ -46,7 +43,7 @@ static char fold(unsigned char c)
 		return ' ';
 	}
 	if (c >= 0xC0u) {
-		return latin1[c - 0xC0u];
+		return voice_unaccent((char)c);
 	}
 	if (c >= 'a' && c <= 'z') {
 		return (char)(c - 'a' + 'A');
