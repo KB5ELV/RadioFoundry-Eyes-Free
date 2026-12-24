@@ -654,6 +654,56 @@ static void test_drawn(void)
 	(void)fresh(SETTINGS_VOICE_MENUS);
 }
 
+// The Monitor toggle key (5.1): on FM what the monitor is now, on any screen; the other modes' toast says it
+static void test_monitor_key(void)
+{
+	static const uint8_t levels[] = { SETTINGS_VOICE_STATUS, SETTINGS_VOICE_MENUS };
+	for (unsigned i = 0; i < sizeof levels; i++) {
+		(void)fresh(levels[i]);
+		run("dlmode:fm monkey");
+		passes(300);
+		CHECK(sim_view()->monitor && is("Monitor|On"));
+		CHECK(after(3000, ""));		// once
+		run("monkey");
+		passes(300);
+		CHECK(!sim_view()->monitor && is("Monitor|Off"));
+		CHECK(after(3000, ""));
+	}
+	// In a menu the row the focus is on isn't said again
+	run("ok 7");
+	run("monkey");
+	passes(300);
+	CHECK(strcmp(screen(), "home") != 0 && is("Monitor|On"));
+	run("monkey back back");
+
+	// The Monitor key held says nothing, nor does a channel change that ends the latch say "Off"
+	radio_view_t *v = fresh(SETTINGS_VOICE_MENUS);
+	run("dlmode:fm mondown");
+	passes(300);
+	CHECK(sim_view()->monitor && is(""));
+	run("monup monkey");
+	passes(300);
+	CHECK(is("Monitor|On"));
+	run("up");
+	v->monitor = false;	// tune() ends the latch, which the simulator leaves on
+	passes(1500);
+	CHECK(said[0] != 0 && strstr(said, "Monitor") == NULL && strstr(said, "Off") == NULL);
+
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("dlmode:dmr monkey");
+	passes(300);
+	CHECK(is("Digital monitor on"));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("dlmode:p25 monkey");
+	passes(300);
+	CHECK(is("FM only: this is a P25 channel"));
+	(void)fresh(SETTINGS_VOICE_OFF);
+	run("dlmode:fm monkey");
+	passes(300);
+	CHECK(sim_view()->monitor && is(""));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+}
+
 // Who called (5.5): after the call, when the setting is on
 static void test_callers(void)
 {
@@ -1275,6 +1325,7 @@ int main(void)
 	test_typing();
 	test_recent();
 	test_drawn();
+	test_monitor_key();
 	test_callers();
 	test_boot_key();
 

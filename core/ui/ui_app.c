@@ -1613,6 +1613,8 @@ static void quick_monitor(uint8_t kind)
 // the tile is TX freq and the monitor stays on its key)
 void ui_monitor_toggle(void)
 {
+	if (view->ch.mode == RADIO_MODE_FM)
+		ui_voice_monitor();	// the other modes have a toast
 	quick_monitor(view->ch.mode == RADIO_MODE_DMR ? QT_HEAR_ALL : QT_MONITOR);
 }
 

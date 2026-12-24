@@ -197,6 +197,10 @@ value when the key was done and the readout said the old mode, then the toast th
 `UI_VOICE_FOLLOW_PASSES` UI passes after the key, and its new value said once when it lands; the comparison at the
 key saw nothing changed, and the change was said on the next key instead, one setting behind (`ui_st.toast_seq`, so the same toast twice is said twice).
 
+A side key set to Monitor toggle has no toast on FM: only the screen shows the open squelch. `ui_voice_monitor` marks
+the key, and once the view's `monitor` has changed, within `UI_VOICE_FOLLOW_PASSES`, "Monitor" and "On" or "Off" are
+said, at Status and above. A latch that ends with a channel change isn't said, nor is the Monitor key while it is held.
+
 Typing into a row (a frequency, an ID, a position), Find and a list's filter says what the key typed, not the whole text
 again (`field_say`):
 

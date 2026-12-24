@@ -374,6 +374,33 @@ static void toast_say(void)
 	}
 }
 
+static uint8_t monitor_wait;	// UI passes left for the monitor to change (ui_voice_monitor)
+static bool monitor_was;
+
+void ui_voice_monitor(void)
+{
+	monitor_was = ui_view()->monitor;
+	monitor_wait = UI_VOICE_FOLLOW_PASSES;
+}
+
+// The Monitor toggle key's answer, at Status and above as a toast is: what the monitor is now, not what was asked
+static void monitor_say(const radio_view_t *v)
+{
+	if (monitor_wait == 0) {
+		return;
+	}
+	monitor_wait--;
+	if (v->monitor == monitor_was) {
+		return;
+	}
+	monitor_wait = 0;
+	if (voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
+		voice_stop();	// on Quick settings its tile may have said "On" already
+		say_shown(TR(KEYFN_VALUE_MONITOR, "Monitor"));
+		say_shown(v->monitor ? TR(VALUE_ON, "On") : TR(VALUE_OFF, "Off"));
+	}
+}
+
 void ui_voice_tick(void)
 {
 	player_sync();	// before anything asks voice_ready: Morse code needs no pack
@@ -386,6 +413,7 @@ void ui_voice_tick(void)
 		toast_say();
 		return;
 	}
+	monitor_say(v);	// first: it answers the key
 	events(v);
 	banner_say(v);
 	caller_say(v);

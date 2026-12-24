@@ -38,6 +38,9 @@ bool ui_voice_keys_live(void);
 // A screen's key handler: the key asked the radio core for something, and the row shows the answer. It is said even when
 // it is the one already said (a satellite whose tracking is refused twice)
 void ui_voice_answer(void);
+// A side key is about to ask the radio core to latch FM's monitor open, or to close it: the new state is said once the
+// view has it ("Monitor, On"). Called before the request, as it notes the state until then
+void ui_voice_monitor(void);
 // How long after a key a satellite's tracking state is said: the radio core takes the key a pass or more later, and the
 // state shown until then is the old one
 #define UI_VOICE_ANSWER_MS	400u
@@ -49,6 +52,7 @@ bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
 #else
 static inline bool ui_voice_keys_live(void) { return false; }
 static inline void ui_voice_answer(void) { }
+static inline void ui_voice_monitor(void) { }
 static inline void ui_voice_note(const char *text) { (void)text; }
 #endif
 

@@ -70,6 +70,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Typing a number into a row (a frequency, an ID, a position) | On opening: "numbers" and what is there, or "empty". Then each digit, "deleted" and the digit for Back, and the whole value when you leave the row |
 | Find, and digits typed into a list | The digit, then the first row that is left. When nothing fits, "No match: Back deletes a key" |
 | Confirmations | The short messages the screen shows ("Saved to channel", "Save busy: try again"), after what the key said |
+| Monitor toggle (a [key you set](17-settings.md#keys-key-8)) | On FM, "Monitor, On" or "Monitor, Off". On DMR, "Digital monitor on" or "Digital monitor off". On P25, NXDN and YSF, that it is for FM only |
 | Scan | Starting and stopping with the key: its confirmation. Stopping on a signal: the channel. Ending by itself: where it ended |
 | Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
 | Satellite passes | The name, the time until the pass and its highest elevation ("ISS, in 1 hour 23 minutes elevation 45 degrees"). While the radio works them out, "Predicting passes", then the first pass |
