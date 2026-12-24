@@ -44,7 +44,7 @@ release = "stable"
 
 [ci]
 # the most static RAM the default build may use (docs/dev/ram.md)
-ram_static = 199168
+ram_static = 197120
 # Voice prompts (docs/spec/voice-prompts.md 12): this radio has the room, so the voice build keeps every other feature
 extra = [
 	{ name = "voice", make = ["CONFIG_VOICE=y"] },
