@@ -391,6 +391,37 @@ static bool is(const char *text)
 	return strcmp(said, text) == 0;
 }
 
+// A mode that keeps satellite tracking off: named on OK, and its end said with no key while the satellite's screen is open
+static void test_satellite_modes(void)
+{
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("dldual:5 wait:3000 ok 6 9");
+	passes(300);
+	run("ok");
+	passes(600);
+	CHECK(is("Satellite|ISS|Dual watch on"));
+	run("ok");
+	passes(600);
+	CHECK(is("Dual watch on"));
+	CHECK(ui_voice_status(false) && is("ISS|Dual watch on"));
+	said[0] = 0;
+	run_keep("dlstop");
+	passes(1000);
+	CHECK(is("Tracking Off|Dual watch off: on A"));
+
+	// A scan ends by itself: where it stopped isn't cut by the new tracking state
+	radio_view_t *v = fresh(SETTINGS_VOICE_MENUS);
+	run("ok 6 1 wait:3000 ok 6 9");
+	passes(300);
+	run("ok");
+	passes(600);
+	CHECK(is("Satellite|ISS|Scan on"));
+	said[0] = 0;
+	v->scan = SCAN_OFF;
+	passes(1000);
+	CHECK(is("3|COUNTY DMR|Tracking Off"));
+}
+
 // What is said with no key while ms pass
 static bool after(unsigned ms, const char *text)
 {
@@ -1321,6 +1352,7 @@ int main(void)
 
 	test_messages();
 	test_satellites();
+	test_satellite_modes();
 	test_opened();
 	test_typing();
 	test_recent();

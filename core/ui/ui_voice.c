@@ -1001,7 +1001,8 @@ static bool satellite_row(void)
 	if (value != said.value) {
 		said.value = value;
 		if (voice_ready() && level() >= SETTINGS_VOICE_STATUS) {
-			if (!sat.due) {
+			// Rising and setting can't wait; a scan or dual watch that ended is said first, then what it does here
+			if (!sat.due && ui_satellite_tracking()) {
 				voice_stop();
 			}
 			say_row(&it, false);

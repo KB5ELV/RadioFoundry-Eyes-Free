@@ -74,7 +74,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Scan | Starting and stopping with the key: its confirmation. Stopping on a signal: the channel. Ending by itself: where it ended |
 | Dual watch | The channel you selected when it changes, not the receiver's hops between the two |
 | Satellite passes | The name, the time until the pass and its highest elevation ("ISS, in 1 hour 23 minutes elevation 45 degrees"). While the radio works them out, "Predicting passes", then the first pass |
-| A satellite's screen | The name and what tracking does, or why it can't start ("No frequencies"). "Visible" when the satellite comes up and "Below horizon" when it sets, without a key. The status key gives its direction ([Satellites by ear](#satellites-by-ear)) |
+| A satellite's screen | The name and what tracking does, or why it can't start ("No frequencies", "Dual watch on"). "Visible" when the satellite comes up and "Below horizon" when it sets, without a key. The status key gives its direction ([Satellites by ear](#satellites-by-ear)) |
 | Battery | "battery low" and "battery critical", with the percent, once each |
 | Transmit refused | When PTT gets only an error beep: once you let go, the reason and what to do ("Can't transmit, No callsign set, Set callsign in My radio") |
 | Messages | A message arriving: "Message from" and the sender, after the message tone. Press **#** within 8 seconds to open the message and hear its beginning. A message you sent: "Delivered to", "Sent to" or "No answer from" and the name. The radio waits until a call ends before it speaks |
@@ -167,6 +167,9 @@ satellites and what the radio needs to predict their passes.
 4. When the radio says "Visible", the satellite is up. Press the status key as often as you like to hear its elevation
    and azimuth now, how long until it sets, and the receive and transmit frequencies.
 5. Press **Back** to stop tracking. The radio says "Tracking stopped" and returns to your channel or VFO.
+
+If the radio says "Dual watch on", "Scan on" or "Hotspot on" in step 2, that mode keeps tracking off. Turn it off, then
+press **OK** on the satellite again.
 
 Azimuth is counted in degrees from true north, clockwise: 90 is east, 180 is south and 270 is west. Elevation is 0 at
 the horizon and 90 overhead. While you're on a satellite's screen the status key always reads the satellite. To hear

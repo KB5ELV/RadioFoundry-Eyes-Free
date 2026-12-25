@@ -268,8 +268,8 @@ of their own (`ui_satellite_spoken`, `ui_satellite_pass_spoken` in `core/ui/ui_s
 | Pass list, with no key | At Menus and above, how the prediction goes when that changes: "Predicting passes", then the first pass, "No passes in next 24h" or "GPS/time unavailable". The count of satellites done isn't said |
 | A pass | The name, the time and the highest elevation: "ISS, in 1 hour 23 minutes elevation 45 degrees" |
 | Detail, on opening and on Up / Down | "Satellite" on opening, the name, then the tracking state |
-| Detail, OK | The tracking state: "Waiting for position/time", "Below horizon", "Visible", "Tracking Off", or why tracking could not start ("No frequencies", "Scan on", "Hotspot on") |
-| Detail, with no key | At Status and above, a new tracking state: "Visible" when the satellite comes up, "Below horizon" when it sets |
+| Detail, OK | The tracking state: "Waiting for position/time", "Below horizon", "Visible", "Tracking Off", or why tracking could not start ("No frequencies", "Scan on", "Dual watch on", "Hotspot on") |
+| Detail, with no key | At Status and above, a new tracking state: "Visible" when the satellite comes up, "Below horizon" when it sets, "Tracking Off" when the scan or dual watch that kept tracking off ends |
 | Detail, the status key | The satellite's status (6.2) |
 
 - The radio core takes a key a pass or more after the UI, and the screen shows the old state until then. The state is
