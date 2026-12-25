@@ -2771,9 +2771,12 @@ bool ui_svc_satellite_track(bool enabled, uint8_t index)
 	if (enabled)
 		sim_satellite_selected = index;
 	if (enabled && sim_satellite_refusal != 0u) {
-		satellite_view.tracking.tracking = false;
-		satellite_view.tracking.index = index;
-		satellite_view.tracking.status = sim_satellite_refusal;
+		satellite_view.tracking = (radio_satellite_tracking_view_t){ .index = index, .status = sim_satellite_refusal };
+		return true;
+	}
+	if (enabled && view.scan != 0) {	// as the satellite service: refused, and the reason stays until the next request
+		satellite_view.tracking = (radio_satellite_tracking_view_t){ .index = index,
+			.status = view.scan == 3 ? SATELLITE_TRACKING_DUAL_WATCH_ON : SATELLITE_TRACKING_SCAN_ON };
 		return true;
 	}
 	satellite_view.tracking.tracking = enabled;
