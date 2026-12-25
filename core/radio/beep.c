@@ -630,7 +630,7 @@ void beep_audio_block(const int16_t *mic, int16_t *spk, void *ctx)
 		tone = tone_mix(spk);
 		if (voice_mix(spk)) {
 			cb_idle = 0;	// a prompt playing: the stream's hold starts again from its end
-			tone = true;	// and it counts as a tone for the mic's echo guard: it comes out of the speaker too
+			tone = true;	// and the mic hears it, as a tone
 		}
 		on = tone || cb_idle < ROUTE_HOLD_BLOCKS;
 	}
