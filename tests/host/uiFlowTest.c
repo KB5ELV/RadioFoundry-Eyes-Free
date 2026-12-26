@@ -729,6 +729,7 @@ static const flow_t flows[] = {
 	// then where PTT goes in every digital mode
 	{ "12 Large text: PTT refused says why", "large:on", "pttdown timeout", "shows=NO_TX shows=TX_time", 2, false },
 	{ "12 Large text: can't tune", "large:on unlocked:on", "", "shows=Can't_tun hides=TG_3100", 0, false },
+	{ "12 Large text: outside the radio's bands", "large:on offband:on", "", "shows=Can't_tun hides=TG_3100", 0, false },
 	{ "12 Large text: RX-only DMR channel", "large:on ok 4 down ok up up up up up up up up dlmode:dmr", "",
 	  "zone=1 pos=9 mode=dmr shows=RX_only hides=TG_3100", 0, false },
 #if CONFIG_P25

@@ -314,6 +314,17 @@ static const char *dual_mode_word(const ui_dual_pane_t *p)
 }
 #endif
 
+// Home says that the radio can't tune the channel: it is outside the bands, or the synthesizer has no lock on it
+static bool cant_tune(const radio_view_t *v)
+{
+#if CONFIG_SYNTH_LOCK
+	if (v->rx_unlocked) {
+		return true;
+	}
+#endif
+	return v->rx_off_band && v->ch.rx_hz != 0;	// 0: no channel to tune
+}
+
 // The monitor opens FM's audio only: on P25, NXDN and YSF the held key just pauses a scan or dual watch
 static bool squelch_held_open(const radio_view_t *v)
 {
@@ -2520,11 +2531,7 @@ static void draw_activity(const radio_view_t *v, const ui_state_t *s)
 
 	// The monitor open on a quiet channel shows the meter too: what the receiver hears with nothing to open the squelch
 	bool meter = v->state == RS_RX || (v->state == RS_IDLE && squelch_held_open(v));
-	bool cant_tune = v->rx_off_band && v->ch.rx_hz != 0;	// 0: no channel to tune
-#if CONFIG_SYNTH_LOCK
-	cant_tune = cant_tune || v->rx_unlocked;
-#endif
-	if (cant_tune && v->state != RS_TX && v->state != RS_TX_DENIED) {	// in place of the meter and last call
+	if (cant_tune(v) && v->state != RS_TX && v->state != RS_TX_DENIED) {	// in place of the meter and last call
 		gfx_text_fit(sm, TR(DENY_WHY_CANT_TUNE, "Can't tune this frequency"), w, fit, sizeof fit);
 		gfx_text(sm, 0, y + (L->activity_h - sm->h) / 2, fit, ui_col.warn);
 		return;
@@ -2745,11 +2752,9 @@ static void draw_home_large(const radio_view_t *v, const ui_state_t *s)
 		char why[48];
 		sb_str(&b, ui_deny_text(v, v->tx_deny, why, sizeof why));
 		c = ui_col.warn;
-#if CONFIG_SYNTH_LOCK
-	} else if (v->rx_unlocked && v->state != RS_TX) {
+	} else if (cant_tune(v) && v->state != RS_TX) {
 		sb_str(&b, TR(DENY_WHY_CANT_TUNE, "Can't tune this frequency"));
 		c = ui_col.warn;
-#endif
 #if CONFIG_DMR
 	} else if (v->ch.mode == RADIO_MODE_DMR && dmr_talk_state(v, &b, &c)) {
 		// said
