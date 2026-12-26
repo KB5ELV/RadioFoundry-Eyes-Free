@@ -18,8 +18,8 @@ bool ui_voice_status(bool full);
 
 // After a key was handled (a press, long press or repeat): say what it changed on the screen (docs/spec/voice-prompts.md
 // 5.1). A new screen: its title, then the focused row (or the empty text); the focus moved: the row, label then value;
-// only the value changed: the value; on Home, a new channel: its name. Nothing when the key already queued speech
-// (the status readout) or nothing changed
+// only the value changed: the value; on Home, a new channel: its name, and that the radio can't tune
+// to it. Nothing when the key already queued speech (the status readout) or nothing changed
 void ui_voice_key_done(void);
 // UI passes after a key the focused row's value is watched for a change the radio core applies late (ui_voice_tick)
 #define UI_VOICE_FOLLOW_PASSES	20u

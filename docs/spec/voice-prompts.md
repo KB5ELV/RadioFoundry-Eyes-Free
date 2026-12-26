@@ -182,7 +182,10 @@ changed it (a key, the channel knob, a host), at Status and above, but not while
 keeps saying its selected channel (`ui_voice_tick`, every UI pass). In dual watch a new channel is said once it holds
 for `UI_VOICE_DUAL_PASSES` passes, and never while the receiver's own view shows (`ui_dual_view_off_sel`: between the
 channels, or the selected one not seen yet): on the radio at Verbose every hop was said, and keys could hardly get a
-word in (2026-12-11). With voice on (Status and above, a pack) a key acts
+word in (2026-12-11). A channel outside the radio's bands (`rx_off_band`, [radio-features.md](radio-features.md)
+6.2.2) is silent, so wherever the channel is said, "Can't tune this frequency" follows it, as Home shows it
+(`say_off_band`). A synthesizer without lock (`rx_unlocked`) has the same words on Home but is said only when PTT is
+refused: for a few polls after a channel change the flag is still the last channel's. With voice on (Status and above, a pack) a key acts
 with the screen dark rather than only waking it (`ui_voice_keys_live`): the operator can't see that it was eaten. Quick settings, drawn as tiles, is read as a list of them: "Quick", then the focused tile as its key's digit, name
 and value ("5, Power, High"); editing one says only the new value. A Tone tile whose transmit and receive tones differ
 is read by side ("3, Tone, transmit 100, receive 67"), since the value it shows ("T100.0 R67.0") would be spelled
@@ -336,7 +339,7 @@ Long USER_3 (and the Actions row) reads the current state in a fixed order and s
 |---|---|---|
 | 1 | Zone and channel, or VFO | "Zone Local. Channel 3, Houston repeater" |
 | 2 | Mode | "DMR" |
-| 3 | Receive frequency | "four four four point nine two five" |
+| 3 | Receive frequency, and when it is outside the radio's bands that it can't be tuned | "four four four point nine two five" |
 | 4 | Transmit offset, if split | "plus five megahertz" (or the TX frequency if it isn't a standard offset) |
 | 5 | Digital: talk target, timeslot, color code. FM: CTCSS or DCS | "talkgroup 3100, timeslot 2, color code 1" / "tone 103 point 5" |
 | 6 | Power | "power high" |

@@ -329,8 +329,17 @@ static uint32_t home_id(const radio_view_t *v)
 	return v->vfo ? v->ch.rx_hz ^ 0x80000000u : hash(v->ch.name) ^ v->channel_number;
 }
 
+// A channel outside the radio's bands is silent and Home says why: so does the readout. Not a synthesizer without lock
+// (rx_unlocked), which Home words the same: right after a channel change that is still the last channel's
+static void say_off_band(const radio_view_t *v)
+{
+	if (v->rx_off_band && v->ch.rx_hz != 0) {	// 0: no channel to tune
+		say_shown(TR(DENY_WHY_CANT_TUNE, "Can't tune this frequency"));
+	}
+}
+
 // Home's channel: "VFO" and the frequency, or the channel's place in the zone and its name ("3, Valley"); the zone
-// first when it is new
+// first when it is new, and last that the radio can't tune to it
 static void say_home(const radio_view_t *v, bool zone)
 {
 	if (zone && !v->vfo && v->zone_name[0] != 0) {
@@ -350,6 +359,7 @@ static void say_home(const radio_view_t *v, bool zone)
 		}
 		(void)voice_say(v->ch.name);
 	}
+	say_off_band(v);
 }
 
 // The channel last said or seen (home_id), for ui_voice_tick
@@ -1364,6 +1374,7 @@ bool ui_voice_status(bool full)
 	// What: the mode and the frequencies
 	(void)voice_say(ui_mode_name(ch->mode));
 	say_freq(NULL, ch->rx_hz);
+	say_off_band(v);
 	say_split(ch);
 	// Who: the talk target and the slot on DMR, the tone on FM
 	if (ch->mode == RADIO_MODE_DMR) {

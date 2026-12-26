@@ -422,6 +422,13 @@ static void test_satellite_modes(void)
 	CHECK(is("3|COUNTY DMR|Tracking Off"));
 }
 
+// The last text said is this one
+static bool ends(const char *text)
+{
+	const char *last = strrchr(said, '|');
+	return last != NULL && strcmp(last + 1, text) == 0;
+}
+
 // What is said with no key while ms pass
 static bool after(unsigned ms, const char *text)
 {
@@ -732,6 +739,54 @@ static void test_monitor_key(void)
 	run("dlmode:fm monkey");
 	passes(300);
 	CHECK(sim_view()->monitor && is(""));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+}
+
+// A channel outside the radio's bands is silent: said with the channel wherever it is said, as Home shows it
+static void test_off_band(void)
+{
+	static const char why[] = "Can't tune this frequency";
+	static const uint8_t levels[] = { SETTINGS_VOICE_STATUS, SETTINGS_VOICE_MENUS };
+	for (unsigned i = 0; i < sizeof levels; i++) {
+		// The knob on to it: the place, the name and why nothing is heard, once
+		(void)fresh(levels[i]);
+		run("offband:on dlpos:4 wait:100");
+		ui_voice_tick();
+		CHECK(strncmp(said, "4|", 2) == 0 && ends(why));
+		CHECK(after(3000, ""));
+		// The status key, brief then full: there after the frequency
+		CHECK(ui_voice_status(false) && strstr(said, why) != NULL && strstr(said, "|power|") != NULL);
+		said[0] = 0;
+		CHECK(ui_voice_status(false) && strstr(said, "|Can't tune this frequency|") != NULL &&
+		      strstr(said, "channel ") != NULL);
+		// On to a channel in the bands: its name alone
+		run("offband:off dlpos:2 wait:100");
+		said[0] = 0;
+		ui_voice_tick();
+		CHECK(strncmp(said, "2|", 2) == 0 && strstr(said, why) == NULL);
+	}
+
+	// Back on Home, and the VFO on such a frequency
+	radio_view_t *v = fresh(SETTINGS_VOICE_MENUS);
+	run("offband:on ok");
+	run("back");
+	CHECK(strncmp(said, "home|", 5) == 0 && ends(why));
+	run("vfokey");	// the key's toast last
+	CHECK(v->vfo && is("VFO|146.520000|Can't tune this frequency|VFO"));
+
+	// No channel at all (an empty codeplug): nothing to tune, as on the screen
+	v = fresh(SETTINGS_VOICE_MENUS);
+	const uint32_t hz = v->ch.rx_hz;
+	v->rx_off_band = true;
+	v->ch.rx_hz = 0;
+	CHECK(ui_voice_status(false) && strstr(said, why) == NULL);
+	v->ch.rx_hz = hz;
+
+	// Off says nothing
+	(void)fresh(SETTINGS_VOICE_OFF);
+	run("offband:on dlpos:4 wait:100");
+	ui_voice_tick();
+	CHECK(is(""));
 	(void)fresh(SETTINGS_VOICE_MENUS);
 }
 
@@ -1358,6 +1413,7 @@ int main(void)
 	test_recent();
 	test_drawn();
 	test_monitor_key();
+	test_off_band();
 	test_callers();
 	test_boot_key();
 
