@@ -57,6 +57,6 @@ endif
 # French, Portuguese and Italian (about 20 KB each; Italian 22.5 KB on an Arm build) and Chinese (about 48 KB, 27 KB of
 # it the glyphs). With Italian the maximal build was 2,980 B over. The maximal builds of the radios with room still
 # carry them
-MAXIMAL_SKIP := LANG_FR LANG_DEFAULT_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH CJK_GLYPHS
+MAXIMAL_SKIP := LANG_FR LANG_DEFAULT_FR LANG_PT LANG_DEFAULT_PT LANG_IT LANG_DEFAULT_IT LANG_ZH LANG_DEFAULT_ZH
 # the RF driver reports a synthesizer without lock (fd6818_lock_lost): the lock watch, with RX_EXT
 BOARD_SYNTH_LOCK := y
