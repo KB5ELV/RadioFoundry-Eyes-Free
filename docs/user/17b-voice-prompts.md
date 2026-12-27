@@ -89,7 +89,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | About and a message opened in full | Every line on the screen, then the lines that come into view as you scroll |
 | Hotspot mode | The state, the frequency and the last call when it starts, and "Hotspot stopped" at the end |
 | The end of a call | Who called, if you turn that on ([Who called](#who-called)) |
-| The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR) or tone (FM), power, scan, battery and the last caller. **Actions > Speak status** in the menu gives the full status at once. On the GPS, About, Emergency and similar screens, and in hotspot mode, the key reads that screen again |
+| The status key | The mode, the channel ("FM, 3, Valley") and the power. Press it again while it speaks or within a few seconds for the full status: the zone or VFO, channel, mode, frequency and offset, the talk target, timeslot and color code (DMR), tone (FM), NAC (P25), RAN and rate (NXDN) or receive DG-ID (YSF), power, scan or dual watch, battery and the last caller. **Actions > Speak status** in the menu gives the full status at once. On the GPS, About, Emergency and similar screens, and in hotspot mode, the key reads that screen again |
 
 Numbers are read as numbers ("146.52" is "one four six point five two"), a value with its unit written short as the
 number then the letters ("+7.6M": "plus seven point six M"), and callsigns letter by letter.

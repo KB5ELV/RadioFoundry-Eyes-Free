@@ -15,6 +15,7 @@
 #include "settings/settings.h"
 #include "radio/scan.h"
 #include "ui/ui_svc.h"
+#include "codeplug/codeplug_modes.h"
 
 static int checks, failures;
 #define CHECK(cond)                                                                                                \
@@ -791,6 +792,45 @@ static void test_off_band(void)
 }
 
 // Who called (5.5): after the call, when the setting is on
+// The full status readout on P25, NXDN and YSF: the channel's code where FM has the tone. Dual watch isn't "scan on"
+static void test_status_code(void)
+{
+	radio_view_t *v = fresh(SETTINGS_VOICE_STATUS);
+	const channel_t was = v->ch;
+	v->ch.tx_tone.type = TONE_NONE;
+	v->ch.mode = RADIO_MODE_P25;
+	v->p25.rx_nac = 0x293;
+	CHECK(ui_voice_status(true) && strstr(said, "|NAC 2 9 3|power|") != NULL);
+	v->p25.rx_nac = 0xF7E;
+	CHECK(ui_voice_status(true) && strstr(said, "|NAC F 7 E|power|") != NULL);
+	v->ch.kind = CODEPLUG_KIND_P25_TRUNK;
+	CHECK(ui_voice_status(true) && strstr(said, "NAC") == NULL);
+	v->ch.kind = was.kind;
+
+	v->ch.mode = RADIO_MODE_NXDN;
+	v->nxdn.tx_ran = 12;
+	v->nxdn.flags |= RADIO_NXDN_9600;
+	CHECK(ui_voice_status(true) && strstr(said, "|RAN 12|9600 bit/s|power|") != NULL);
+	v->nxdn.flags &= (uint8_t)~RADIO_NXDN_9600;
+	CHECK(ui_voice_status(true) && strstr(said, "|RAN 12|4800 bit/s|power|") != NULL);
+
+	v->ch.mode = RADIO_MODE_YSF;
+	v->ysf.rx_dgid = 5;
+	CHECK(ui_voice_status(true) && strstr(said, "|RX DG-ID 5|power|") != NULL);
+
+	v->ch.mode = RADIO_MODE_FM;
+	CHECK(ui_voice_status(true) && strstr(said, "NAC") == NULL && strstr(said, "RAN") == NULL &&
+	      strstr(said, "DG-ID") == NULL);
+	v->ch = was;
+
+	uint8_t scan = v->scan;
+	v->scan = SCAN_DUAL;
+	CHECK(ui_voice_status(true) && strstr(said, "|Dual watch on") != NULL && strstr(said, "scan on") == NULL);
+	v->scan = SCAN_ZONE;
+	CHECK(ui_voice_status(true) && strstr(said, "|scan on") != NULL && strstr(said, "Dual watch") == NULL);
+	v->scan = scan;
+}
+
 static void test_callers(void)
 {
 	// Off, the default: nothing after a call, but the full status readout ends with who it was
@@ -1414,6 +1454,7 @@ int main(void)
 	test_drawn();
 	test_monitor_key();
 	test_off_band();
+	test_status_code();
 	test_callers();
 	test_boot_key();
 

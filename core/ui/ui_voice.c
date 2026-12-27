@@ -15,6 +15,7 @@
 #include "ui_nav.h"
 #include "ui_screens.h"
 #include "ui_svc.h"
+#include "codeplug/codeplug_modes.h"
 #include "radio/voice.h"
 #include "radio/voice_text.h"
 #include "radio/scan.h"
@@ -79,6 +80,37 @@ static void say_num(const char *what, uint32_t v)
 	sb_chr(&b, ' ');
 	sb_u32(&b, v, 1);
 	(void)voice_say(buf);
+}
+
+// What opens a P25, NXDN or YSF channel, where FM has the tone: the NAC, the RAN and rate, or the DG-ID heard, as Home's
+// chips show them
+static void say_code(const radio_view_t *v)
+{
+#if CONFIG_P25
+	if (v->ch.mode == RADIO_MODE_P25 && v->ch.kind != CODEPLUG_KIND_P25_TRUNK) {	// trunked: the system's own
+		char buf[12];
+		sbuf_t b;
+		sb_init(&b, buf, sizeof buf);
+		sb_str(&b, "NAC");
+		for (int sh = 8; sh >= 0; sh -= 4) {	// digit by digit, as operators read one: not "two hundred ..."
+			sb_chr(&b, ' ');
+			sb_hex(&b, ((uint32_t)v->p25.rx_nac >> sh) & 0xFu, 1);
+		}
+		(void)voice_say(buf);
+	}
+#endif
+#if CONFIG_NXDN
+	if (v->ch.mode == RADIO_MODE_NXDN) {
+		say_num("RAN", v->nxdn.tx_ran);
+		(void)voice_say((v->nxdn.flags & RADIO_NXDN_9600) != 0 ? "9600 bit/s" : "4800 bit/s");
+	}
+#endif
+#if CONFIG_YSF
+	if (v->ch.mode == RADIO_MODE_YSF) {
+		say_num("RX DG-ID", v->ysf.rx_dgid);
+	}
+#endif
+	(void)v;
 }
 
 // --- the level (8) ---
@@ -1376,7 +1408,7 @@ bool ui_voice_status(bool full)
 	say_freq(NULL, ch->rx_hz);
 	say_off_band(v);
 	say_split(ch);
-	// Who: the talk target and the slot on DMR, the tone on FM
+	// Who: the talk target and the slot on DMR, the tone on FM, the other modes' own code
 	if (ch->mode == RADIO_MODE_DMR) {
 #if CONFIG_DMR
 		if (v->dmr.target_id != 0) {
@@ -1392,11 +1424,15 @@ bool ui_voice_status(bool full)
 		sb_str(&b, "tone ");
 		sb_tone(&b, &ch->tx_tone);
 		(void)voice_say(buf);
+	} else {
+		say_code(v);
 	}
-	// How: power, scan, battery
+	// How: power, scan or dual watch, battery
 	(void)voice_say("power");
 	(void)voice_say(ui_power_name(v->power, ch->tx_hz));
-	if (v->scan != 0) {
+	if (v->scan == SCAN_DUAL) {
+		say_shown(TR(DUAL_TOAST_ON, "Dual watch on"));	// a scan in the view, not to the operator
+	} else if (v->scan != SCAN_OFF) {
 		(void)voice_say("scan on");
 	}
 	if (v->battery_pct != 0) {
