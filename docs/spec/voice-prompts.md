@@ -341,7 +341,7 @@ Long USER_3 (and the Actions row) reads the current state in a fixed order and s
 | 2 | Mode | "DMR" |
 | 3 | Receive frequency, and when it is outside the radio's bands that it can't be tuned | "four four four point nine two five" |
 | 4 | Transmit offset, if split | "plus five megahertz" (or the TX frequency if it isn't a standard offset) |
-| 5 | DMR: talk target, timeslot, color code. FM: CTCSS or DCS. P25: the NAC, digit by digit. NXDN: the RAN and the rate. YSF: the receive DG-ID | "talkgroup 3100, timeslot 2, color code 1" / "tone 103 point 5" / "N A C 2 9 3" / "R A N 1, ninety six hundred bits per second" / "receive D G I D 5" |
+| 5 | DMR: talk target, timeslot, color code. FM: CTCSS or DCS, then the squelch level. P25: the NAC, digit by digit. NXDN: the RAN and the rate. YSF: the receive DG-ID | "talkgroup 3100, timeslot 2, color code 1" / "tone 103 point 5, squelch 5" / "N A C 2 9 3" / "R A N 1, ninety six hundred bits per second" / "receive D G I D 5" |
 | 6 | Power | "power high" |
 | 7 | Scan or dual watch, if on | "scan on" / "dual watch on" |
 | 8 | Battery | "battery 72 percent" |
@@ -356,7 +356,9 @@ it ("3, Valley", or "VFO" and the frequency) and the power; the key again while 
 the full one at once (`ui_voice_status(full)`).
 
 As written (2026-12-27): the NAC, RAN and DG-ID are the ones Home's chips show (`say_code`), in dual watch the selected
-channel's. A trunked P25 channel has no NAC of its own to say. Every word is one packs already had.
+channel's. A trunked P25 channel has no NAC of its own to say. The squelch is the level in use, as the Quick menu's
+tile shows it: the channel's own, else the radio's default, or a change not saved yet. It is said on FM only, with or
+without a tone, and 0 is always open. Every word is one packs already had.
 
 On a screen that draws itself (5.4) and in hotspot mode, the status key says that screen again as it is now, each time it
 is pressed. The volume screen is the exception, because it closes by itself.

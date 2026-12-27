@@ -1408,7 +1408,7 @@ bool ui_voice_status(bool full)
 	say_freq(NULL, ch->rx_hz);
 	say_off_band(v);
 	say_split(ch);
-	// Who: the talk target and the slot on DMR, the tone on FM, the other modes' own code
+	// Who: the talk target and the slot on DMR, the tone and the squelch on FM, the other modes' own code
 	if (ch->mode == RADIO_MODE_DMR) {
 #if CONFIG_DMR
 		if (v->dmr.target_id != 0) {
@@ -1417,12 +1417,19 @@ bool ui_voice_status(bool full)
 #endif
 		say_num("timeslot", ch->timeslot);
 		say_num("color code", ch->color_code);
-	} else if (ch->mode == RADIO_MODE_FM && ch->tx_tone.type != TONE_NONE) {
+	} else if (ch->mode == RADIO_MODE_FM) {
 		char buf[24];
 		sbuf_t b;
+		if (ch->tx_tone.type != TONE_NONE) {
+			sb_init(&b, buf, sizeof buf);
+			sb_str(&b, "tone ");
+			sb_tone(&b, &ch->tx_tone);
+			(void)voice_say(buf);
+		}
+		// The level in use, as the Quick menu's tile shows it: the channel's own, the radio's or a change not saved
+		say_shown(TR(QUICK_LABEL_SQUELCH, TEXT_ALT_OPEN "Squelch" TEXT_ALT_NEXT "SQL" TEXT_ALT_CLOSE));
 		sb_init(&b, buf, sizeof buf);
-		sb_str(&b, "tone ");
-		sb_tone(&b, &ch->tx_tone);
+		sb_u32(&b, v->squelch, 1);
 		(void)voice_say(buf);
 	} else {
 		say_code(v);

@@ -92,7 +92,7 @@ msgctxt "ABOUT_VALUE_HWOPT_UNSET"
 msgid "not set"
 msgstr "non impostato"
 
-#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_satellite.c core/ui/ui_screens.c
+#: core/ui/fmt.c core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_satellite.c core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "VALUE_OFF"
 msgid "Off"
 msgstr "No"
@@ -1032,7 +1032,7 @@ msgctxt "APRS_LABEL_NMEA_ON_USB"
 msgid "NMEA on USB"
 msgstr "NMEA su USB"
 
-#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_screens.c
+#: core/ui/ui_aprs.c core/ui/ui_bt.c core/ui/ui_menus.c core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "VALUE_ON"
 msgid "On"
 msgstr "Sì"
@@ -1502,7 +1502,7 @@ msgctxt "DUAL_TOAST_B_IS_CURRENT"
 msgid "B is the channel you are on: pick another"
 msgstr "B è il canale attuale: scegline un altro"
 
-#: core/ui/ui_dual.c core/ui/ui_satellite.c
+#: core/ui/ui_dual.c core/ui/ui_satellite.c core/ui/ui_voice.c
 msgctxt "DUAL_TOAST_ON"
 msgid "Dual watch on"
 msgstr "Doppio ascolto on"
@@ -4127,7 +4127,7 @@ msgctxt "KEYFN_VALUE_NOTHING"
 msgid "Nothing"
 msgstr "Niente"
 
-#: core/ui/ui_menus.c
+#: core/ui/ui_menus.c core/ui/ui_voice.c
 msgctxt "KEYFN_VALUE_MONITOR"
 msgid "Monitor"
 msgstr "Monitor"
@@ -5637,7 +5637,7 @@ msgctxt "DENY_WHY_POWER_NOT_CALIBRATED"
 msgid "Power level not calibrated"
 msgstr "Potenza non calibrata"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "DENY_WHY_CANT_TUNE"
 msgid "Can't tune this frequency"
 msgstr "Impossibile sintonizzare questa frequenza"
@@ -6267,7 +6267,7 @@ msgctxt "QUICK_LABEL_POWER"
 msgid "{Power|Pwr}"
 msgstr "{Potenza|Pot}"
 
-#: core/ui/ui_screens.c
+#: core/ui/ui_screens.c core/ui/ui_voice.c
 msgctxt "QUICK_LABEL_SQUELCH"
 msgid "{Squelch|SQL}"
 msgstr "{Squelch|SQL}"

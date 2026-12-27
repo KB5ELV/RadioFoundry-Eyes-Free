@@ -831,6 +831,42 @@ static void test_status_code(void)
 	v->scan = scan;
 }
 
+// The full status readout on FM: the squelch level in use after the tone, as the Quick menu's tile shows it
+static void test_status_squelch(void)
+{
+	radio_view_t *v = fresh(SETTINGS_VOICE_STATUS);
+	run("down");	// from the DMR channel it starts on to an FM one
+	CHECK(v->ch.mode == RADIO_MODE_FM);
+	v->squelch = 7;
+	v->ch.tx_tone = (subtone_t){ TONE_CTCSS, 1000 };
+	CHECK(ui_voice_status(true) && strstr(said, "|tone 100.0|Squelch|7|power|") != NULL);
+	v->ch.tx_tone.type = TONE_NONE;	// no tone: the squelch all the same
+	CHECK(ui_voice_status(true) && strstr(said, "tone") == NULL && strstr(said, "|Squelch|7|power|") != NULL);
+	v->squelch = 0;		// always open
+	CHECK(ui_voice_status(true) && strstr(said, "|Squelch|0|power|") != NULL);
+
+	// Not in the brief readout, nor in a mode the level doesn't belong to
+	v = fresh(SETTINGS_VOICE_STATUS);
+	run("down");
+	const channel_t was = v->ch;
+	CHECK(v->ch.mode == RADIO_MODE_FM);
+	CHECK(ui_voice_status(false) && strstr(said, "|power|") != NULL && strstr(said, "Squelch") == NULL);
+	static const uint8_t others[] = { RADIO_MODE_DMR, RADIO_MODE_P25, RADIO_MODE_NXDN, RADIO_MODE_YSF };
+	for (unsigned i = 0; i < sizeof others; i++) {
+		v->ch.mode = others[i];
+		CHECK(ui_voice_status(true) && strstr(said, "|power|") != NULL && strstr(said, "Squelch") == NULL);
+	}
+	v->ch = was;
+
+	// A channel with its own level, then one on the radio's default
+	v = fresh(SETTINGS_VOICE_STATUS);
+	run("down chsq:0,2 up down expect:sq=2");
+	CHECK(v->ch.mode == RADIO_MODE_FM && ui_voice_status(true) && strstr(said, "|Squelch|2|power|") != NULL);
+	run("down expect:sq=5");
+	CHECK(v->ch.mode == RADIO_MODE_FM && ui_voice_status(true) && strstr(said, "|Squelch|5|power|") != NULL);
+	(void)fresh(SETTINGS_VOICE_MENUS);
+}
+
 static void test_callers(void)
 {
 	// Off, the default: nothing after a call, but the full status readout ends with who it was
@@ -1455,6 +1491,7 @@ int main(void)
 	test_monitor_key();
 	test_off_band();
 	test_status_code();
+	test_status_squelch();
 	test_callers();
 	test_boot_key();
 
