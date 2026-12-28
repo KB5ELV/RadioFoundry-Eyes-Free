@@ -99,7 +99,9 @@ jobs:
           dir=build/voice-mac/selftest
           mkdir -p "$dir"
           ditto -x -k build/voice-mac/RadioFoundryVoiceBuilder-mac-*.zip "$dir"
-          "$dir/RadioFoundry Voice Builder.app/Contents/MacOS/RadioFoundry Voice Builder" --self-test "$PWD/$dir/report.txt"
+          app="$dir/RadioFoundry Voice Builder/RadioFoundry Voice Builder.app"
+          for f in README.txt LICENSE AUTHORS licenses; do test -e "$dir/RadioFoundry Voice Builder/$f"; done
+          "$app/Contents/MacOS/RadioFoundry Voice Builder" --self-test "$PWD/$dir/report.txt"
           cat "$dir/report.txt"
           grep -qx PASS "$dir/report.txt"
       - uses: actions/upload-artifact@v4

@@ -200,7 +200,8 @@ To run from source or build either version, see [Building the app](../dev/voice-
 
 **On a Mac**, download the ZIP for your Mac: Apple silicon or Intel. To check which you have, open **About This Mac**
 from the Apple menu. A Mac with Apple silicon lists a **Chip**, and an Intel Mac lists a **Processor**. Open the ZIP,
-then move **RadioFoundry Voice Builder** to your Applications folder. The app includes the encoder and the tools for
+then move the **RadioFoundry Voice Builder** app from its folder to your Applications folder. The folder's README.txt
+sums up how to use the app. The app includes the encoder and the tools for
 writing the pack.
 
 The app isn't signed yet, so macOS stops it the first time you open it:

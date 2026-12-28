@@ -32,7 +32,8 @@ def main():
 	work.mkdir(parents=True)
 	notes = OUT / "notices"
 	notes.mkdir()
-	notices(notes, ("numpy", "wxPython", "pyobjc-core", "pyobjc-framework-Cocoa", "pyinstaller"))
+	notices(notes, ("numpy", "wxPython", "pyobjc-core", "pyobjc-framework-Cocoa", "pyinstaller"),
+		"tools/voice/README-mac.txt")
 	args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--windowed", "--onedir",
 		"--name", NAME, "--osx-bundle-identifier", "org.radiofoundry.voicebuilder",
 		"--distpath", str(OUT), "--workpath", str(work), "--specpath", str(work),
@@ -54,9 +55,15 @@ def main():
 	env = dict(os.environ, PYINSTALLER_CONFIG_DIR=str(work / "cache"))
 	subprocess.run(args + ["tools/voice_builder.py"], check=True, cwd=ROOT, env=env)
 	app = OUT / f"{NAME}.app"
-	# ditto keeps the bundle's symbolic links and its ad hoc signature, which a plain zip would break
+	# The ZIP holds one folder, as the Windows one does: the app beside README.txt, LICENSE, AUTHORS and licenses/.
+	# ditto keeps the bundle's symbolic links and its ad hoc signature, which a plain copy or zip would break
+	folder = OUT / "package" / NAME
+	folder.mkdir(parents=True)
+	subprocess.run(["ditto", str(app), str(folder / app.name)], check=True)
+	for item in notes.iterdir():
+		(shutil.copytree if item.is_dir() else shutil.copy)(item, folder / item.name)
 	zip_path = OUT / f"RadioFoundryVoiceBuilder-mac-{arch}.zip"
-	subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(app), str(zip_path)], check=True)
+	subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(folder), str(zip_path)], check=True)
 	print(app)
 	print(zip_path)
 

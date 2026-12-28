@@ -27,10 +27,12 @@ def python_license():
 	raise RuntimeError("Python's LICENSE.txt was not found; use a python.org or setup-python build.")
 
 
-def notices(dest, packages=("numpy", "wxPython", "pywin32", "pyinstaller")):
-	"""The licenses of everything bundled, into dest: the app's own and each package's from its wheel"""
-	for name in ("LICENSE", "AUTHORS", "tools/voice/README.txt"):
+def notices(dest, packages=("numpy", "wxPython", "pywin32", "pyinstaller"), readme="tools/voice/README.txt"):
+	"""The licenses of everything bundled, into dest: the app's own and each package's from its wheel, and the
+	system's README as README.txt"""
+	for name in ("LICENSE", "AUTHORS"):
 		shutil.copy(ROOT / name, dest)
+	shutil.copy(ROOT / readme, dest / "README.txt")
 	licenses = dest / "licenses"
 	licenses.mkdir()
 	shutil.copy(ROOT / "LICENSES/ISC.txt", licenses)
