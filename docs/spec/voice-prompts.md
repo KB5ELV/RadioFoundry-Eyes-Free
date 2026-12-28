@@ -622,6 +622,12 @@ the debug link still reads the record) go next.
 Build: `make BOARD=<board> PROFILE=voice`, a board.toml extra like `chinese`, built by CI so its size is checked on
 every pull request.
 
+The voice images for a test release: `tools/voice/release_voice.py --version <v> [--toolchain arm|csky]` builds the
+`voice` extra of every board that has one, once for each value of its build options, and packages each image with
+`tools/release.py` (its `.json` and a `SHA256SUMS` line). It fails on a build warning. The `voice-firmware.yml`
+workflow runs it for each toolchain, the C-SKY boards in the csky-elf image as CI builds them, and keeps the images as
+one artifact.
+
 ## 13. Open questions
 
 - A board with a 2 MB data flash: where 0.9 MB goes in its map, or whether its pack has fewer entries.

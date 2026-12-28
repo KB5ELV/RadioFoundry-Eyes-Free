@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+#
+# Builds the voice firmware of every radio with a voice build (board.toml [ci] extra "voice"), for a test release:
+# tools/voice/release_voice.py, once per toolchain, the C-SKY radios through the csky-elf image as ci.yml builds them.
+# Run it from the Actions tab (Run workflow) with the version for the file names. The `voice-firmware` artifact holds
+# every image, its .json and one SHA256SUMS. A read-only token; it publishes nothing.
+name: Voice firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version in the file names, such as main-voice4
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { toolchain: arm, name: Arm }
+          - { toolchain: csky, name: C-SKY }
+    permissions:
+      contents: read
+      packages: read   # the csky-elf image on ghcr.io
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          submodules: false   # tools/checkout-submodules.sh
+          fetch-depth: 0      # the image stamp's build time is the commit's
+      - name: third_party submodules
+        run: tools/checkout-submodules.sh
+      - name: Toolchain (platform.toml [toolchain])
+        id: tc
+        uses: ./.github/actions/toolchain
+        with:
+          toolchain: ${{ matrix.toolchain }}
+          image: ${{ vars.RFOUNDRY_CSKY_IMAGE }}
+          registry: ${{ vars.RFOUNDRY_CSKY_REGISTRY }}   # empty: the public image, pulled without a login
+          registry-user: ${{ vars.RFOUNDRY_CSKY_REGISTRY_USER || github.actor }}
+          registry-token: ${{ secrets.RFOUNDRY_CSKY_REGISTRY_TOKEN || github.token }}
+      - name: Build and package the voice images
+        env:
+          RUN: ${{ steps.tc.outputs.run }}   # empty, or the csky-elf image's run.sh
+          TOOLCHAIN: ${{ matrix.toolchain }}
+          VERSION: ${{ inputs.version }}
+        run: python3 tools/voice/release_voice.py --version "$VERSION" --toolchain "$TOOLCHAIN" --out out --run "$RUN"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        if: always()
+        with:
+          name: voice-firmware-${{ matrix.toolchain }}
+          path: out/
+          if-no-files-found: error
+
+  collect:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
+        with:
+          pattern: voice-firmware-*
+          path: parts
+      - name: One folder and one SHA256SUMS
+        run: |
+          set -eu
+          mkdir out
+          cp parts/*/*.bin parts/*/*.json out/
+          cd out
+          sha256sum *.bin *.json > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
+        with:
+          name: voice-firmware
+          path: out/
+          if-no-files-found: error
