@@ -130,6 +130,8 @@ class Window(wx.Frame):
 		layout.Add(self.status, 0, wx.EXPAND | wx.ALL, 8)
 		panel.SetSizer(layout)
 		self.bind_keys()
+		if desktop.MAC:
+			self.mac_menus()
 		self.Bind(wx.EVT_CLOSE, self.on_close)
 		self.SetMinSize(self.FromDIP((520, 420)))
 		self.SetSize(self.FromDIP((840, 730)))
@@ -234,6 +236,30 @@ class Window(wx.Frame):
 			else:
 				bindings.append((wx.ACCEL_NORMAL, key, int(item)))
 		self.SetAcceleratorTable(wx.AcceleratorTable(bindings))
+
+	def mac_menus(self):
+		"""A Mac app's menu bar: Quit (Command-Q, moved to the app menu by wxWidgets) goes through on_close, as the close
+		button does, and the Edit menu gives the text fields Command-X, C, V and A, which macOS takes from the menu.
+		Windows keeps the window without menus, its own keys doing the same"""
+		bar = wx.MenuBar()
+		file = wx.Menu()
+		file.Append(wx.ID_CLOSE, "Close Window\tCtrl+W")
+		file.Append(wx.ID_EXIT, "Quit RadioFoundry Voice Builder\tCtrl+Q")
+		bar.Append(file, "&File")
+		edit = wx.Menu()
+		for item in (wx.ID_UNDO, wx.ID_REDO, None, wx.ID_CUT, wx.ID_COPY, wx.ID_PASTE, wx.ID_SELECTALL):
+			if item is None:
+				edit.AppendSeparator()
+			else:
+				edit.Append(item)	# a text field handles the stock ids itself
+		bar.Append(edit, "&Edit")
+		help = wx.Menu()
+		help.Append(wx.ID_HELP, "Voice Pack Builder Help")	# F1 is in the accelerator table already
+		bar.Append(help, "&Help")
+		self.SetMenuBar(bar)
+		self.Bind(wx.EVT_MENU, lambda event: self.Close(), id=wx.ID_EXIT)
+		self.Bind(wx.EVT_MENU, lambda event: self.Close(), id=wx.ID_CLOSE)
+		self.Bind(wx.EVT_MENU, lambda event: self.invoke(self.help), id=wx.ID_HELP)
 
 	def invoke(self, fn):
 		if self.busy and fn not in (self.on_stop, self.focus_status, self.help):

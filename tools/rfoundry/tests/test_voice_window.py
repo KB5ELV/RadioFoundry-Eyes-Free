@@ -186,3 +186,33 @@ class WindowTest(unittest.TestCase):
         self.wait_for_work()
         self.assertIn("bad pack", f.status.Value)
         success.assert_not_called()
+
+
+@unittest.skipUnless(sys.platform == "darwin" and find_spec("wx"), "requires wxPython on macOS")
+class MacMenuTest(unittest.TestCase):
+    """The Mac window has the menus a Mac app needs: Quit (Command-Q) through the close checks, and Edit for the text
+    fields' Command-X, C, V and A"""
+
+    def setUp(self):
+        import wx
+        import voice_builder as gui
+        self.wx = wx
+        self.app = wx.App(False)
+        self.frame = gui.Window()
+
+    def tearDown(self):
+        self.frame.Destroy()
+        self.app.Destroy()
+
+    def test_menus(self):
+        wx = self.wx
+        bar = self.frame.GetMenuBar()
+        self.assertIsNotNone(bar)
+        for item in (wx.ID_EXIT, wx.ID_CLOSE, wx.ID_COPY, wx.ID_PASTE, wx.ID_CUT, wx.ID_SELECTALL, wx.ID_HELP):
+            self.assertIsNotNone(bar.FindItemById(item), item)
+
+    def test_quit_goes_through_the_close_checks(self):
+        wx = self.wx
+        with patch.object(self.frame, "Close") as close:
+            self.frame.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, wx.ID_EXIT))
+        close.assert_called_once_with()
