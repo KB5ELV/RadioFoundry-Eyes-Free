@@ -1819,3 +1819,9 @@ maximum elevation	најголема елевација
 azimuth	азимут
 rises in	изгрева за
 sets in	заоѓа за
+# Added for mainline's texts of 2026-12-28 (machine-drafted): a native speaker should check them
+The trunked system sets it	Тоа го поставува транкинг системот
+WAIT	Чекај
+Trunked system heard	Се слуша транкинг систем
+Pick a trunked channel	Изберете транкинг канал
+TX Request	Барање за предавање

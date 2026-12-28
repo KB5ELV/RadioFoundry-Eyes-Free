@@ -1576,3 +1576,9 @@ maximum elevation	maksymalna elewacja
 azimuth	azymut
 rises in	wschód za
 sets in	zachód za
+# Added for mainline's texts of 2026-12-28 (machine-drafted): a native speaker should check them
+The trunked system sets it	Ustawia to system trankingowy
+WAIT	Czekaj
+Trunked system heard	Słychać system trankingowy
+Pick a trunked channel	Wybierz kanał trankingowy
+TX Request	Żądanie nadawania

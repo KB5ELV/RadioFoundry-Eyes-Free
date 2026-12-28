@@ -1576,3 +1576,9 @@ maximum elevation	najveća elevacija
 azimuth	azimut
 rises in	izlazi za
 sets in	zalazi za
+# Added for mainline's texts of 2026-12-28 (machine-drafted): a native speaker should check them
+The trunked system sets it	To postavlja trunking sustav
+WAIT	Čekajte
+Trunked system heard	Čuje se trunking sustav
+Pick a trunked channel	Odaberite trunking kanal
+TX Request	Zahtjev za odašiljanje
