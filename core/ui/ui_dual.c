@@ -13,7 +13,7 @@
 #include "ui_voice.h"
 
 // Tone cues for dual watch on and off go this long after the request: the start or stop retunes the receiver at once,
-// and a beep begun with that retune seems to be cut short (an MD-UV380 played only the key beep)
+// and a beep begun with that retune is cut short. On an MD-UV380 only the key beep played; 250 ms later the cue does
 #define DUAL_CUE_MS	250u
 #include "fmt.h"
 #include "font.h"
