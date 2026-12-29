@@ -1253,6 +1253,7 @@ simplex	simpleks
 offset	odmik
 receive	sprejem
 transmit	oddaja
+cues	znaki
 low	nizko
 high	visoko
 unavailable	ni na voljo

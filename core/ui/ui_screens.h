@@ -348,6 +348,8 @@ void ui_say_diag(uint8_t first_line, void (*say)(const char *text));
 // Quick settings tile at position 0..8: false if it can't be used here. label and value get short texts
 bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *label, size_t label_len,
 	char *value, size_t value_len);
+// The tile's value's place for tone cues (ui_item_t.cue; 0 = none): on or off, a level, an offset's direction
+uint8_t ui_quick_cue(int tile, const radio_view_t *v, const ui_state_t *s);
 
 // Frequency typed as digits (VFO entry, the channel editor): positional from 100 MHz down to 10 Hz, at most
 // UI_ENTRY_MAX of them in digits[UI_ENTRY_MAX + 1]. A digit is appended when some band can still start so; false

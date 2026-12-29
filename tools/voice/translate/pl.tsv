@@ -1253,6 +1253,7 @@ simplex	simpleks
 offset	przesunięcie
 receive	odbiór
 transmit	nadawanie
+cues	sygnały
 low	niska
 high	wysoka
 unavailable	niedostępne

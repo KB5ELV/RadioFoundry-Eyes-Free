@@ -44,6 +44,9 @@ typedef enum {
 	BEEP_CUE_5,
 	BEEP_CUE_TOP,
 	BEEP_CUE_BOTTOM,
+	// Tone cues: the keys locked (an octave down), unlocked (an octave up); a key pressed while locked, the locked one
+	BEEP_CUE_LOCKED,
+	BEEP_CUE_UNLOCKED,
 	BEEP_COUNT
 } beep_t;
 

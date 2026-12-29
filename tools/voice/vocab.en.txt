@@ -144,6 +144,7 @@ high
 on
 off
 tone
+cues
 power
 saved
 unavailable

@@ -1253,6 +1253,7 @@ simplex	simpleks
 offset	pomak
 receive	prijem
 transmit	odašiljanje
+cues	znakovi
 low	nisko
 high	visoko
 unavailable	nedostupno

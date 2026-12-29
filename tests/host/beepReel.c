@@ -64,6 +64,7 @@ static const char *const ui_beeps[] = {
 	[UI_BEEP_BATTERY_LOW] = "BATTERY_LOW", [UI_BEEP_CALL_ALERT] = "CALL_ALERT",
 	[UI_BEEP_CUE_1] = "CUE_1", [UI_BEEP_CUE_2] = "CUE_2", [UI_BEEP_CUE_3] = "CUE_3", [UI_BEEP_CUE_4] = "CUE_4",
 	[UI_BEEP_CUE_5] = "CUE_5", [UI_BEEP_CUE_TOP] = "CUE_TOP", [UI_BEEP_CUE_BOTTOM] = "CUE_BOTTOM",
+	[UI_BEEP_CUE_LOCKED] = "CUE_LOCKED", [UI_BEEP_CUE_UNLOCKED] = "CUE_UNLOCKED",
 };
 
 // One step of a scene. A step waits out the gap unless it's quiet, plays its radio core beep if it has one, runs its
@@ -117,6 +118,8 @@ static const step_t steps[] = {
 	{ NULL, NULL, "CUE_5", false, false, 0 },
 	{ "Tone cues: a list's first row, then its last", NULL, "CUE_TOP", false, false, 0 },
 	{ NULL, NULL, "CUE_BOTTOM", false, false, 0 },
+	{ "Tone cues: the keys locked, then unlocked", NULL, "CUE_LOCKED", false, false, 0 },
+	{ NULL, NULL, "CUE_UNLOCKED", false, false, 0 },
 	{ "Emergency heard", "emergency:3105678", "EMERGENCY", false, false, 0 },
 	{ NULL, "back", NULL, false, false, 500 },
 };

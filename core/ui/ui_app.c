@@ -1111,6 +1111,7 @@ static void power_toast(uint8_t level)
 	sb_str(&b, TR(QUICK_TOAST_POWER, "Power "));
 	sb_str(&b, ui_power_name(level, view->ch.tx_hz));
 	ui_toast(msg);
+	ui_voice_cue(ui_cue_of(level, board.power_count));	// the toast answers for the list's own cue
 }
 
 // A key set to power (a side key, or the top key's press): the next level up, wrapping

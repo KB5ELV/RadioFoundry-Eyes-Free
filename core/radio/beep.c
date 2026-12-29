@@ -52,6 +52,10 @@ static const beep_seg_t p_cue_4[] = { { 1047, 70 } };
 static const beep_seg_t p_cue_5[] = { { 1319, 70 } };
 static const beep_seg_t p_cue_top[] = { { 1760, 45 }, { 0, 35 }, { 1760, 45 } };
 static const beep_seg_t p_cue_bottom[] = { { 330, 45 }, { 0, 35 }, { 330, 45 } };
+// The key lock: a slurred octave, down to lock, up to unlock. No gap between the notes, unlike every other cue, and
+// unlike the ready signal's rising pair (1000 then 1400 Hz, apart)
+static const beep_seg_t p_cue_locked[] = { { 1319, 60 }, { 659, 90 } };
+static const beep_seg_t p_cue_unlocked[] = { { 659, 60 }, { 1319, 90 } };
 // The speaker test (tests/hil/test_speaker.py): silence with the route up (a pop or a click there is the route's, not
 // the sweep's), the sweep, a short tail
 static const beep_seg_t p_sweep[] = { { 0, 400 }, { BEEP_HZ_SWEEP, 4000 }, { 0, 200 } };
@@ -83,6 +87,8 @@ static const struct {
 	[BEEP_CUE_5] = PAT(p_cue_5),
 	[BEEP_CUE_TOP] = PAT(p_cue_top),
 	[BEEP_CUE_BOTTOM] = PAT(p_cue_bottom),
+	[BEEP_CUE_LOCKED] = PAT(p_cue_locked),
+	[BEEP_CUE_UNLOCKED] = PAT(p_cue_unlocked),
 };
 
 // One period of a sine, Q15

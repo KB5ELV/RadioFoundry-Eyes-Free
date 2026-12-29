@@ -700,15 +700,22 @@ prompts and without a voice pack. They play through the beep engine at the tone 
 | A list's first row | A key moves the focus onto row 0 of a list of two or more | Two tones at 1760 Hz, 45 ms each (`BEEP_CUE_TOP`) |
 | A list's last row | A key moves the focus onto the last row, also by wrapping up from the first | Two tones at 330 Hz (`BEEP_CUE_BOTTOM`) |
 | A value's place | A key changes the focused row's value, or the value lands a pass later (`follow_value`) | One 70 ms tone, from 523 Hz (lowest) to 1319 Hz (highest) in five steps (`BEEP_CUE_1`..`5`) |
+| The power level from its toast | A power key, a side key set to power, or the Quick Power tile (`power_toast` calls `ui_voice_cue`) | The level's place among the radio's levels, as above |
+| The keys locked | A lock by a key or by itself (Auto-lock), and any key pressed while locked | A slurred octave down, 1319 then 659 Hz (`BEEP_CUE_LOCKED`) |
+| The keys unlocked | The unlock hold | A slurred octave up, 659 then 1319 Hz (`BEEP_CUE_UNLOCKED`) |
 
 The place comes from the row, not its text, so the cues are the same in every language: `ui_item_t.cue`, 1-5, or 0
 for a row without one. `ui_cue_of(k, n)` spreads choice k of n over the five steps: off and on are 1 and 5, three
 choices 1, 3 and 5. A Settings row sets it from its type (`set_cue` in `core/ui/ui_menus.c`): a toggle, a list's
-choice in its order, a number in its range. A screen that builds its rows itself sets the cue where it fills the row.
+choice in its order, a number in its range. The channel editor (`chinfo_cue`) gives the power level, the offset's
+direction (minus, simplex, plus), the slot, the color code and its on/off rows; a Quick tile (`ui_quick_cue` in
+`core/ui/ui_screens.c`) the power level, the squelch, the offset's direction, the slot, the color code, the DG-IDs,
+brightness and its on/off tiles. Another screen that builds its rows itself sets the cue where it fills the row. The
+lock cues follow `ui_st.locked`, checked after each key and on each pass.
 A screen opening, a filter's match and a value a toast answers (the Mode tile) get no cue; the voice says those.
 `ui_voice.c` plays the cues from the key handling it already does (`list_done`, `follow_value`), so they are in voice
 builds only for now (`CONFIG_VOICE`).
 
-Tests: `tests/host/uiVoiceTest.c` (the ends, a value's lowest, middle and highest step, cues with speech off); the
-beep reel plays each cue.
+Tests: `tests/host/uiVoiceTest.c` (the ends, a value's lowest, middle and highest step, cues with speech off, the lock,
+a key while locked and the unlock, the power key, the Power and VOX tiles); the beep reel plays each cue.
 

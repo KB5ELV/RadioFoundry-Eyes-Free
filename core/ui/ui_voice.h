@@ -46,6 +46,9 @@ void ui_voice_monitor(void);
 #define UI_VOICE_ANSWER_MS	400u
 // Say text, which stays valid, once the radio is quiet, as a banner is: news that has none (the keys locked by themselves)
 void ui_voice_note(const char *text);
+// A value's place for tone cues (ui_item_t.cue, 0 = none), played if cues are on: for a change answered by a toast,
+// which the list's own cue leaves to the toast (the power level, from a key or the Quick tile)
+void ui_voice_cue(uint8_t cue);
 // The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
 // 1 123, 2 abc, 3 pinyin. False on any other screen
 bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
@@ -54,6 +57,7 @@ static inline bool ui_voice_keys_live(void) { return false; }
 static inline void ui_voice_answer(void) { }
 static inline void ui_voice_monitor(void) { }
 static inline void ui_voice_note(const char *text) { (void)text; }
+static inline void ui_voice_cue(uint8_t cue) { (void)cue; }
 #endif
 
 // Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and

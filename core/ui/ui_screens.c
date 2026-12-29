@@ -4325,6 +4325,54 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 	}
 }
 
+uint8_t ui_quick_cue(int tile, const radio_view_t *v, const ui_state_t *s)
+{
+	bool editing = s->quick_edit && s->quick_focus == tile;
+	switch (ui_quick_kind(tile, v)) {
+	case QT_POWER:
+		return ui_cue_of(v->power, board.power_count);
+	case QT_SQUELCH:
+		return ui_cue_of(v->squelch, 10);	// 0 open .. 9 tight
+	case QT_SPLIT:	// the offset's direction: minus, simplex, plus
+		return ui_cue_of(v->ch.tx_hz < v->ch.rx_hz ? 0 : v->ch.tx_hz == v->ch.rx_hz ? 1 : 2, 3);
+	case QT_MONITOR:
+		return ui_cue_of(v->monitor, 2);
+	case QT_VOX:
+		return ui_cue_of(v->vox_on, 2);
+	case QT_SCAN:
+#if CONFIG_DUAL_WATCH
+		return ui_cue_of(s->dual.on, 2);
+#else
+		return ui_cue_of(s->scanning, 2);
+#endif
+	case QT_BANDWIDTH:
+		return ui_cue_of(v->ch.bw == RADIO_BW_25K, 2);
+	case QT_BRIGHTNESS:
+		return s->brightness >= 10 ? ui_cue_of((uint32_t)(s->brightness - 10) / 10u, 10) : 0;	// 10..100 %
+#if CONFIG_YSF
+	case QT_DGID:
+		return ui_cue_of(editing ? s->dgid_edit : v->ysf.tx_dgid, 100);
+	case QT_RX_DGID:
+		return ui_cue_of(editing ? s->dgid_edit : v->ysf.rx_dgid, 100);
+	case QT_YSF_GPS:
+		return ui_cue_of(ui_svc_setting_get(UI_SET_POS_YSF_CALLS) != 0, 2);
+#endif
+#if CONFIG_DMR
+	case QT_TIMESLOT:
+		return ui_quick_trunked(v) ? 0 : ui_cue_of((v->dmr.ts ? v->dmr.ts : v->ch.timeslot) == 2, 2);
+	case QT_CC:
+		return ui_quick_trunked(v) ? 0 : ui_cue_of(editing ? s->cc_edit : v->dmr.active ? v->dmr.cc :
+							   v->ch.color_code, 16);
+	case QT_HEAR_ALL:
+		return ui_cue_of(s->hear_all, 2);
+	case QT_PRIVACY:
+		return ui_cue_of(s->privacy, 2);
+#endif
+	default:
+		return 0;
+	}
+}
+
 static uint16_t quick_list_focus;
 static const radio_view_t *quick_v;
 static const ui_state_t *quick_s;

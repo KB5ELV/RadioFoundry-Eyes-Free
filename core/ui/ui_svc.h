@@ -224,7 +224,8 @@ bool ui_svc_t3_cli(uint32_t gw, char *out, size_t len);
 // --- Beeps (radio-features): the radio sounds key beeps only when its key_beep setting is on ---
 typedef enum { UI_BEEP_KEY, UI_BEEP_ERROR, UI_BEEP_MESSAGE, UI_BEEP_BATTERY_LOW, UI_BEEP_CALL_ALERT, UI_BEEP_READY,
 	// Tone cues (SETTINGS_VOICE_CUES): a value's place in its choices, lowest to highest, and a list's first and last row
-	UI_BEEP_CUE_1, UI_BEEP_CUE_2, UI_BEEP_CUE_3, UI_BEEP_CUE_4, UI_BEEP_CUE_5, UI_BEEP_CUE_TOP, UI_BEEP_CUE_BOTTOM
+	UI_BEEP_CUE_1, UI_BEEP_CUE_2, UI_BEEP_CUE_3, UI_BEEP_CUE_4, UI_BEEP_CUE_5, UI_BEEP_CUE_TOP, UI_BEEP_CUE_BOTTOM,
+	UI_BEEP_CUE_LOCKED, UI_BEEP_CUE_UNLOCKED	// the keys locked (also a key pressed while they are), unlocked
 } ui_beep_t;
 void ui_svc_beep(uint8_t beep);
 // --- Vibration (radio-features 4.1): a pattern on the board's motor; the UI asks only when Settings > Sound >

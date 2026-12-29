@@ -262,6 +262,7 @@ static void screen_self(const radio_view_t *v);
 static void hotspot_say(void);
 #endif
 static void ready_signal(void);
+static void lock_cue(bool key);
 
 // What was last said about the screen: compared after the next key
 static struct {
@@ -447,6 +448,7 @@ void ui_voice_tick(void)
 {
 	player_sync();	// before anything asks voice_ready: Morse code needs no pack
 	ready_signal();
+	lock_cue(false);	// a lock by itself; a key's lock is cued in ui_voice_key_done
 	if (more_window != 0 && !voice_busy()) {
 		more_window--;	// counted from the end of the brief readout
 	}
@@ -942,6 +944,7 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 		if (ui_quick_kind(focus, v) == QT_TONE && !ui_st.quick_edit && !tones_same(&v->ch.tx_tone, &v->ch.rx_tone)) {
 			tone_sides(&v->ch, it->value, sizeof it->value);	// editing, it shows the one tone
 		}
+		it->cue = ui_quick_cue(focus, v, &ui_st);
 		sbuf_t b;
 		sb_init(&b, it->label, sizeof it->label);
 		sb_chr(&b, label[0]);
@@ -1098,10 +1101,31 @@ static bool cues(void)
 	return ui_svc_setting_get(UI_SET_VOICE_CUES) != 0;
 }
 
+void ui_voice_cue(uint8_t cue)
+{
+	if (cues() && cue >= UI_CUE_LOW && cue <= UI_CUE_HIGH) {
+		ui_svc_beep((uint8_t)(UI_BEEP_CUE_1 + cue - UI_CUE_LOW));
+	}
+}
+
 static void cue_value(const ui_item_t *it)
 {
-	if (cues() && it->cue >= UI_CUE_LOW && it->cue <= UI_CUE_HIGH) {
-		ui_svc_beep((uint8_t)(UI_BEEP_CUE_1 + it->cue - UI_CUE_LOW));
+	ui_voice_cue(it->cue);
+}
+
+// The key lock: locked, an octave down; unlocked, an octave up; a key pressed while locked, the locked one again. By
+// the lock's state, so a lock by itself (Settings > Display > Auto-lock) is heard too
+static bool lock_cued;	// ui_st.locked when last cued
+
+static void lock_cue(bool key)
+{
+	if (ui_st.locked != lock_cued) {
+		lock_cued = ui_st.locked;
+		if (cues()) {
+			ui_svc_beep(lock_cued ? UI_BEEP_CUE_LOCKED : UI_BEEP_CUE_UNLOCKED);
+		}
+	} else if (key && ui_st.locked && cues()) {
+		ui_svc_beep(UI_BEEP_CUE_LOCKED);
 	}
 }
 
@@ -1243,6 +1267,7 @@ static void screen_done(bool speak)
 
 void ui_voice_key_done(void)
 {
+	lock_cue(true);
 	bn.saying = false;	// the key stopped it
 	self.saying = false;
 	self.again = false;

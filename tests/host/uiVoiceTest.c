@@ -974,7 +974,7 @@ static void beep_hook(uint8_t beep, uint32_t now_ms)
 	(void)now_ms;
 	last_beep = beep;
 	beeps++;
-	if (beep >= UI_BEEP_CUE_1 && beep <= UI_BEEP_CUE_BOTTOM) {
+	if (beep >= UI_BEEP_CUE_1 && beep <= UI_BEEP_CUE_UNLOCKED) {
 		cues++;
 		last_cue = beep;
 	}
@@ -1330,8 +1330,35 @@ int main(void)
 	ui_voice_tick();
 	CHECK(cues == 1 && last_cue == UI_BEEP_CUE_5);
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	run("long:back");	// Home
+	CHECK(ui_depth() == 0);
+	// The key lock: an octave down to lock, the same again for a key while locked, an octave up to unlock
+	cues = 0;
+	run("long:quick");
+	CHECK(ui_st.locked && cues == 1 && last_cue == UI_BEEP_CUE_LOCKED);
+	run("down");
+	CHECK(ui_st.locked && cues == 2 && last_cue == UI_BEEP_CUE_LOCKED);
+	run("long:quick");
+	CHECK(!ui_st.locked && cues == 3 && last_cue == UI_BEEP_CUE_UNLOCKED);
+	// The power key: its toast answers, with the new level's place among the radio's levels
+	if (board.power_count >= 2) {
+		cues = 0;
+		run("powerkey wait:200");
+		CHECK(cues == 1 && last_cue == UI_BEEP_CUE_1 + ui_cue_of(sim_view()->power, board.power_count) - UI_CUE_LOW);
+	}
+	// The Quick tiles' places: the power level among the radio's, an on/off tile at its ends
+	for (int t = 0; t < UI_QUICK_TILES; t++) {
+		if (ui_quick_kind(t, sim_view()) == QT_POWER) {
+			CHECK(ui_quick_cue(t, sim_view(), &ui_st) == ui_cue_of(sim_view()->power, board.power_count));
+		}
+		if (ui_quick_kind(t, sim_view()) == QT_VOX) {
+			CHECK(ui_quick_cue(t, sim_view(), &ui_st) == (sim_view()->vox_on ? UI_CUE_HIGH : UI_CUE_LOW));
+		}
+	}
 	ui_svc_setting_set(UI_SET_VOICE_CUES, 0);
-	run("back back back");
+	cues = 0;
+	run("long:quick long:quick");	// no cues while off
+	CHECK(cues == 0 && !ui_st.locked);
 
 	// The ready signal, once per start when the pack check is done: two rising notes (the stored default, Tone), an
 	// error tone without a pack, nothing at Off. (Voice, "ready", is stored past the stub's table)

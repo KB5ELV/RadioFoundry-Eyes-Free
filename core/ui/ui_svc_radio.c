@@ -457,7 +457,8 @@ void ui_svc_beep(uint8_t beep)
 		[UI_BEEP_READY] = BEEP_SYSTEM_BACK,	// two rising notes: the voice prompts are ready
 		[UI_BEEP_CUE_1] = BEEP_CUE_1, [UI_BEEP_CUE_2] = BEEP_CUE_2, [UI_BEEP_CUE_3] = BEEP_CUE_3,
 		[UI_BEEP_CUE_4] = BEEP_CUE_4, [UI_BEEP_CUE_5] = BEEP_CUE_5, [UI_BEEP_CUE_TOP] = BEEP_CUE_TOP,
-		[UI_BEEP_CUE_BOTTOM] = BEEP_CUE_BOTTOM,
+		[UI_BEEP_CUE_BOTTOM] = BEEP_CUE_BOTTOM, [UI_BEEP_CUE_LOCKED] = BEEP_CUE_LOCKED,
+		[UI_BEEP_CUE_UNLOCKED] = BEEP_CUE_UNLOCKED,
 	};
 	radio_req_beep(beep < sizeof map ? map[beep] : BEEP_KEY);
 }

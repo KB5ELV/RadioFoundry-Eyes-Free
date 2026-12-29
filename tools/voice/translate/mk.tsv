@@ -1281,6 +1281,7 @@ simplex	симплекс
 offset	офсет
 receive	прием
 transmit	предавање
+cues	знаци
 low	ниско
 high	високо
 unavailable	недостапно

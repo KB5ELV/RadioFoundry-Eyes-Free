@@ -113,12 +113,15 @@ with spoken prompts or without them, and they don't need a voice pack.
 | Two high tones | You reached the first row of a list |
 | Two low tones | You reached the last row of a list |
 | One tone, low to high | The setting you changed is now at that place among its choices |
+| Two notes falling an octave | The keys are locked. You also hear this if you press a key while they're locked |
+| Two notes rising an octave | The keys are unlocked |
 
 A setting's tone rises with its place among its choices. Off is the lowest tone and On the highest. For a setting with
 three choices, such as Low, Medium and High, the tones are low, middle and high. A number, such as Brightness, gets a
 higher tone the closer it is to its highest value. The tones play at the **Tone volume**.
 
-For now, the tones cover the Settings menus. Tone cues are in builds with voice prompts.
+The tones cover the Settings menus, the channel editor, the Quick menu tiles and the power key. A repeater offset sounds
+low for minus, middle for simplex and high for plus. Tone cues are in builds with voice prompts.
 
 With the setting off you can still ask: press the status key twice for the full status, which ends with the last caller,
 or open **OK**, **3** (Recent).

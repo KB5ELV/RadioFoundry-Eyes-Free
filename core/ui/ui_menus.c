@@ -3283,6 +3283,39 @@ static void sb_ced_code(sbuf_t *b, const channel_t *ch, bool editing)
 }
 #endif
 
+// A channel editor row's place for tone cues (ui_item_t.cue): the power level, the offset's direction (minus,
+// simplex, plus), a slot, a color code, and the rows that are on or off
+static uint8_t chinfo_cue(uint8_t r, const channel_t *ch, bool editing)
+{
+	switch (r) {
+	case CE_POWER: {
+		int32_t p = ch->power == CODEPLUG_POWER_DEFAULT ? -1 : ch->power;
+#if CONFIG_CHANNEL_EDIT
+		if (editing)
+			p = ced_val;
+#else
+		(void)editing;
+#endif
+		return p >= 0 ? ui_cue_of((uint32_t)p, board.power_count) : 0;
+	}
+	case CE_TX:
+		return ui_cue_of(ch->tx_hz < ch->rx_hz ? 0 : ch->tx_hz == ch->rx_hz ? 1 : 2, 3);
+	case CE_RX_ONLY: return ui_cue_of(ch->rx_only, 2);
+	case CE_BW: return ui_cue_of(ch->bw == RADIO_BW_25K, 2);
+	case CE_VOX: return ui_cue_of(ch->vox, 2);
+	case CE_BURST: return ui_cue_of(ch->tone_burst, 2);
+	case CE_TS: return ui_cue_of(ch->timeslot == 2, 2);
+	case CE_CC: return ui_cue_of(editing ? (uint32_t)ced_val_or(ch->color_code) : ch->color_code, 16);
+	case CE_DMO: return ui_cue_of(ch->dmo, 2);
+	case CE_BEEP: return ui_cue_of(!ch->no_beep, 2);
+	case CE_ALIAS1: return ui_cue_of((ch->alias_tx & CODEPLUG_ALIAS_TS1_TEXT) != 0, 2);
+	case CE_ALIAS2: return ui_cue_of((ch->alias_tx & CODEPLUG_ALIAS_TS2_TEXT) != 0, 2);
+	case CE_SCAN: return ui_cue_of(!ch->scan_skip, 2);
+	case CE_ECO: return ui_cue_of(!ch->no_eco, 2);
+	default: return 0;
+	}
+}
+
 static void chinfo_item(uint16_t i, ui_item_t *it)
 {
 	static const tr_id_t labels[CE_COUNT] = { TRN(LABEL_NAME, "Name"), TRN(CHAN_LABEL_NUMBER, "Number"),
@@ -3497,6 +3530,7 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 	default:
 		break;
 	}
+	it->cue = chinfo_cue(r, ch, editing);
 }
 
 #if CONFIG_CHANNEL_EDIT
