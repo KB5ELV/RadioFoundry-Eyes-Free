@@ -1355,6 +1355,15 @@ int main(void)
 			CHECK(ui_quick_cue(t, sim_view(), &ui_st) == (sim_view()->vox_on ? UI_CUE_HIGH : UI_CUE_LOW));
 		}
 	}
+#if CONFIG_DUAL_WATCH
+	// Dual watch from Quick's tile 7: on and off as a toggle's, though Quick closes and the toast answers
+	cues = 0;
+	run("quick 7 wait:200");
+	CHECK(ui_st.dual.on && cues == 1 && last_cue == UI_BEEP_CUE_5);
+	run("quick 7 wait:200");
+	CHECK(!ui_st.dual.on && cues == 2 && last_cue == UI_BEEP_CUE_1);
+	run("long:back");
+#endif
 	ui_svc_setting_set(UI_SET_VOICE_CUES, 0);
 	cues = 0;
 	run("long:quick long:quick");	// no cues while off

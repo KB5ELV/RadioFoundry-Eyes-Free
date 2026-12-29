@@ -10,6 +10,7 @@
 #include <string.h>
 #include "ui_nav.h"
 #include "ui_svc.h"
+#include "ui_voice.h"
 #include "fmt.h"
 #include "font.h"
 #include "gfx.h"
@@ -696,6 +697,7 @@ bool ui_dual_start(const ui_dual_ref_t *b)
 	b_known = true;
 	watch_on(d);
 	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
+	ui_voice_cue(UI_CUE_HIGH);	// tone cues: on, as a toggle's (the toast answers for the list's own)
 	return true;
 }
 
@@ -715,6 +717,7 @@ static void stop(bool asked)
 	d->back_to = UI_DUAL_NONE;
 	ui_toast(d->sel ? TR(DUAL_TOAST_OFF_ON_B, "Dual watch off: on B") :
 		TR(DUAL_TOAST_OFF_ON_A, "Dual watch off: on A"));
+	ui_voice_cue(UI_CUE_LOW);	// tone cues: off
 	if (d->sel) {
 		// The radio stays on B: the next start has it as A and the old A as B, the same pair
 		ui_dual_ref_t t = ref[0];
@@ -1154,6 +1157,7 @@ static void watch_lost(ui_dual_t *d, const radio_view_t *v)
 	else
 		sb_str(&b, v->ch.name);
 	ui_toast(msg);
+	ui_voice_cue(UI_CUE_LOW);
 }
 
 // The radio isn't watching: a change to the selected channel retuned it (a quick setting), it transmitted, hotspot
@@ -1166,6 +1170,7 @@ static bool watch_again(ui_dual_t *d, const radio_view_t *v)
 		d->back_to = UI_DUAL_NONE;
 		state_save();
 		ui_toast(TR(DUAL_TOAST_OFF_SCANNING, "Dual watch off: scanning"));
+		ui_voice_cue(UI_CUE_LOW);
 		return false;
 	}
 	uint8_t t = tuned_pane(v);
@@ -1275,6 +1280,7 @@ static bool resume_poll(ui_dual_t *d, const radio_view_t *v)
 	b_known = true;
 	watch_on(d);
 	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
+	ui_voice_cue(UI_CUE_HIGH);	// tone cues: on, as a toggle's (the toast answers for the list's own)
 	return true;
 }
 
@@ -1293,6 +1299,7 @@ static bool adopt_poll(ui_dual_t *d, const radio_view_t *v)
 	started_ms = ui_st.now_ms;
 	watch_on(d);
 	ui_toast(TR(DUAL_TOAST_ON, "Dual watch on"));
+	ui_voice_cue(UI_CUE_HIGH);	// tone cues: on, as a toggle's (the toast answers for the list's own)
 	return true;
 }
 
