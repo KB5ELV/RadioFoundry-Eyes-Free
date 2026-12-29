@@ -4325,6 +4325,7 @@ bool ui_quick_tile(int tile, const radio_view_t *v, const ui_state_t *s, char *l
 	}
 }
 
+#if CONFIG_VOICE	// tone cues (ui_voice.c) only
 uint8_t ui_quick_cue(int tile, const radio_view_t *v, const ui_state_t *s)
 {
 	bool editing = s->quick_edit && s->quick_focus == tile;
@@ -4372,6 +4373,7 @@ uint8_t ui_quick_cue(int tile, const radio_view_t *v, const ui_state_t *s)
 		return 0;
 	}
 }
+#endif
 
 static uint16_t quick_list_focus;
 static const radio_view_t *quick_v;

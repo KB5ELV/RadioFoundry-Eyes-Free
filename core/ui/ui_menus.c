@@ -3281,6 +3281,7 @@ static void sb_ced_code(sbuf_t *b, const channel_t *ch, bool editing)
 }
 #endif
 
+#if CONFIG_VOICE
 // A channel editor row's place for tone cues (ui_item_t.cue): the power level, the offset's direction (minus,
 // simplex, plus), a slot, a color code, and the rows that are on or off
 static uint8_t chinfo_cue(uint8_t r, const channel_t *ch, bool editing)
@@ -3313,6 +3314,7 @@ static uint8_t chinfo_cue(uint8_t r, const channel_t *ch, bool editing)
 	default: return 0;
 	}
 }
+#endif
 
 static void chinfo_item(uint16_t i, ui_item_t *it)
 {
@@ -3528,7 +3530,9 @@ static void chinfo_item(uint16_t i, ui_item_t *it)
 	default:
 		break;
 	}
+#if CONFIG_VOICE
 	it->cue = chinfo_cue(r, ch, editing);
+#endif
 }
 
 #if CONFIG_CHANNEL_EDIT
@@ -8078,6 +8082,7 @@ static void set_range(const set_item_t *s, int32_t *lo, int32_t *hi)
 	}
 }
 
+#if CONFIG_VOICE
 // The value's place among the setting's choices, for tone cues (ui_item_t.cue): off and on, a list's choices in their
 // order, a number within its range. Not the text, which follows the language
 static uint8_t set_cue(const set_item_t *s, int32_t v)
@@ -8101,6 +8106,7 @@ static uint8_t set_cue(const set_item_t *s, int32_t v)
 		return 0;
 	}
 }
+#endif
 
 static void group_item(uint16_t i, ui_item_t *it)
 {
@@ -8112,7 +8118,9 @@ static void group_item(uint16_t i, ui_item_t *it)
 	if (s->type != ST_ACTION) {
 		int32_t v = edit ? set_value : ui_svc_setting_get(s->id);
 		set_value_text(s, v, it->value, sizeof it->value);
+#if CONFIG_VOICE
 		it->cue = set_cue(s, v);
+#endif
 	} else if (s->id == SA_LANGUAGE)
 		str_copy(it->value, sizeof it->value, lang_name(lang_current()));
 #if CONFIG_SIG_TONES
