@@ -449,7 +449,7 @@ bool ui_svc_vfo_get(uint8_t index, channel_t *out)
 #endif
 
 #if CONFIG_BEEP
-void ui_svc_beep(uint8_t beep)
+static uint8_t beep_of(uint8_t beep)
 {
 	static const uint8_t map[] = {
 		[UI_BEEP_KEY] = BEEP_KEY, [UI_BEEP_ERROR] = BEEP_ERROR, [UI_BEEP_MESSAGE] = BEEP_MESSAGE,
@@ -460,7 +460,17 @@ void ui_svc_beep(uint8_t beep)
 		[UI_BEEP_CUE_BOTTOM] = BEEP_CUE_BOTTOM, [UI_BEEP_CUE_LOCKED] = BEEP_CUE_LOCKED,
 		[UI_BEEP_CUE_UNLOCKED] = BEEP_CUE_UNLOCKED,
 	};
-	radio_req_beep(beep < sizeof map ? map[beep] : BEEP_KEY);
+	return beep < sizeof map ? map[beep] : BEEP_KEY;
+}
+
+void ui_svc_beep(uint8_t beep)
+{
+	radio_req_beep(beep_of(beep));
+}
+
+void ui_svc_beep_after(uint8_t beep, uint32_t ms)
+{
+	radio_req_beep_after(beep_of(beep), ms);
 }
 #endif
 

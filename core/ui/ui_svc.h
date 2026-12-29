@@ -228,6 +228,9 @@ typedef enum { UI_BEEP_KEY, UI_BEEP_ERROR, UI_BEEP_MESSAGE, UI_BEEP_BATTERY_LOW,
 	UI_BEEP_CUE_LOCKED, UI_BEEP_CUE_UNLOCKED	// the keys locked (also a key pressed while they are), unlocked
 } ui_beep_t;
 void ui_svc_beep(uint8_t beep);
+// The same, played ms later by the radio task, one at a time: after a retune it asked for settles (dual watch on or
+// off), which would cut a beep started with it
+void ui_svc_beep_after(uint8_t beep, uint32_t ms);
 // --- Vibration (radio-features 4.1): a pattern on the board's motor; the UI asks only when Settings > Sound >
 // Vibrate is on. Weak no-op without CONFIG_VIBRATE ---
 typedef enum { UI_VIBE_MESSAGE, UI_VIBE_CALL, UI_VIBE_EMERGENCY } ui_vibe_t;

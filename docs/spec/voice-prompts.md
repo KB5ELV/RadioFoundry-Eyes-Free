@@ -701,7 +701,7 @@ prompts and without a voice pack. They play through the beep engine at the tone 
 | A list's last row | A key moves the focus onto the last row, also by wrapping up from the first | Two tones at 330 Hz (`BEEP_CUE_BOTTOM`) |
 | A value's place | A key changes the focused row's value, or the value lands a pass later (`follow_value`) | One 70 ms tone, from 523 Hz (lowest) to 1319 Hz (highest) in five steps (`BEEP_CUE_1`..`5`) |
 | The power level from its toast | A power key, a side key set to power, or the Quick Power tile (`power_toast` calls `ui_voice_cue`) | The level's place among the radio's levels, as above |
-| Dual watch on or off | Each start and stop (`ui_dual.c` calls `ui_voice_cue`): the Quick tile, which closes Quick, a side key, a watch that ends by itself | The highest or the lowest value tone |
+| Dual watch on or off | Each start and stop (`ui_dual.c` calls `ui_voice_cue_after`): the Quick tile, which closes Quick, a side key, a watch that ends by itself. 250 ms after the request (`radio_req_beep_after`): the start or stop retunes at once, and a cue begun with it wasn't heard | The highest or the lowest value tone |
 | The keys locked | A lock by a key or by itself (Auto-lock), and any key pressed while locked | A slurred octave down, 1319 then 659 Hz (`BEEP_CUE_LOCKED`) |
 | The keys unlocked | The unlock hold | A slurred octave up, 659 then 1319 Hz (`BEEP_CUE_UNLOCKED`) |
 

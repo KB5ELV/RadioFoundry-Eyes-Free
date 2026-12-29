@@ -1108,6 +1108,13 @@ void ui_voice_cue(uint8_t cue)
 	}
 }
 
+void ui_voice_cue_after(uint8_t cue, uint32_t ms)
+{
+	if (cues() && cue >= UI_CUE_LOW && cue <= UI_CUE_HIGH) {
+		ui_svc_beep_after((uint8_t)(UI_BEEP_CUE_1 + cue - UI_CUE_LOW), ms);
+	}
+}
+
 static void cue_value(const ui_item_t *it)
 {
 	ui_voice_cue(it->cue);
