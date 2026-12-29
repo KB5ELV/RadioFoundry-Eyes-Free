@@ -43,7 +43,6 @@
 #define UI_TASK_STACK_WORDS	516
 #endif
 
-#define SPLASH_MS		1000
 #define SPLASH_POLL_MS		20
 #define FRAME_MIN_MS		50	// at most 20 redraws a second
 #define VOICE_PASS_MS		40	// the longest wait while a prompt plays: its read-ahead holds 480 ms
@@ -68,6 +67,7 @@ static uint8_t key_light_now = 0xFF;	// the level last given to set_key_light
 static volatile uint8_t brightness_override;	// one byte: written by the debug link's task, read here
 static uint32_t radio_active_ms;
 static ui_app_status_t status;
+static uint32_t splash_ms;	// when the splash was last drawn (hal_millis)
 static uint32_t rested;	// the last time this task waited (hal_millis)
 static TaskHandle_t ui_handle;
 
@@ -165,24 +165,14 @@ void ui_get_status(ui_app_status_t *st)
 static void ui_task(void *arg)
 {
 	(void)arg;
-	bool have_fb = gfx_init(board.display);
+	bool have_fb = gfx_width() > 0;	// set up with the splash (ui_boot_message): again would lose its palette
 	input_event_t ev;
 
-	if (have_fb) {
-		ui_layout_init();
-		char line1[17], line2[17];
-		ui_svc_boot_text(line1, line2);
-		// the release name when this is one (v26.11), else the commit
-		gfx_frame_begin();
-		ui_draw_splash(image_stamp_display(), RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);
-		gfx_flush();
-	}
 	ui_app_init(&view);
 	rested = hal_millis();
 	gfx_set_rest(ui_rest);
 	set_backlight(backlight_wake());
-	vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
-	while (board.boot_busy != NULL && board.boot_busy())
+	while (ui_splash_holds(hal_millis(), splash_ms) || (board.boot_busy != NULL && board.boot_busy()))
 		vTaskDelay(pdMS_TO_TICKS(SPLASH_POLL_MS));
 #if CONFIG_VOICE
 	// The voice key held at power-on steps through the levels (docs/spec/voice-prompts.md 8.1)
@@ -286,13 +276,24 @@ void ui_boot_message(const char *line1, const char *line2)
 		return;
 	ui_layout_init();
 	gfx_frame_begin();
+	// the release name when this is one (v26.11), else the commit
 	ui_draw_splash(image_stamp_display(), RFOUNDRY_RELEASE[0] != '\0' ? RFOUNDRY_RELEASE : RFOUNDRY_GIT, line1, line2);
 	gfx_flush();
+	splash_ms = hal_millis();
 }
 
 void ui_boot_splash(void)
 {
 	ui_boot_message("", "");
+}
+
+// Not inlined: its lines would stay on the start-up task's stack through the radio's set-up, its deepest part
+__attribute__((noinline)) void ui_boot_text(void)
+{
+	char line1[17], line2[17];
+	ui_svc_boot_text(line1, line2);
+	if (line1[0] != '\0' || line2[0] != '\0')
+		ui_boot_message(line1, line2);
 }
 
 void ui_start(void)
