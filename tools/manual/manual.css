@@ -1,0 +1,16 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (c) 2026 The RadioFoundry Authors */
+/* The HTML user manual (tools/build_manual.sh --html): one page, readable at any width and zoom, light or dark */
+:root { color-scheme: light dark; }
+body { font-family: system-ui, sans-serif; font-size: 1.05rem; line-height: 1.55; max-width: 48rem; margin: 0 auto;
+	padding: 1rem 1.25rem 4rem; }
+header h1 { margin-bottom: 0.2rem; }
+nav#TOC ul { padding-left: 1.25rem; }
+h1 { margin-top: 3rem; border-bottom: 1px solid; padding-bottom: 0.25rem; }
+h2 { margin-top: 2rem; }
+table { border-collapse: collapse; margin: 1rem 0; display: block; overflow-x: auto; }
+th, td { border: 1px solid; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+code, pre { font-family: ui-monospace, monospace; font-size: 0.95em; }
+pre { padding: 0.75rem; overflow-x: auto; border: 1px solid; }
+img { max-width: 100%; height: auto; image-rendering: pixelated; }
+a:focus { outline: 2px solid; outline-offset: 2px; }

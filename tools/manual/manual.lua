@@ -1,11 +1,12 @@
 -- SPDX-License-Identifier: MIT
 -- Copyright (c) 2026 The RadioFoundry Authors
 --
--- Pandoc filter for the PDF user manual (tools/build_manual.sh). The chapters in docs/user/ are written for GitHub,
--- so they use HTML <img> tags for sized screenshots and relative links between files. This filter makes them work in
--- one PDF:
+-- Pandoc filter for the user manual (tools/build_manual.sh), as a PDF or one HTML page. The chapters in docs/user/
+-- are written for GitHub, so they use HTML <img> tags for sized screenshots and relative links between files. This
+-- filter makes them work in one document:
 --   - <img src=... width=... alt=...> becomes a pandoc image, its path made absolute from the repository root (the
---     typst --root), its width converted from screen pixels to print size;
+--     typst --root; for HTML a file path, which pandoc --embed-resources reads), its width converted from screen
+--     pixels to print size (kept in pixels for HTML);
 --   - other raw HTML (<p>, </p>, <br>, <sub>) is dropped, keeping the text pandoc parsed around it;
 --   - a link to a whole chapter ("#03-first-bootmd" after --file-scope) goes to the chapter's first heading;
 --   - a link to a file outside the manual (../dev/..., ../spec/..., ../../tools/...) points at the repository web
@@ -17,6 +18,7 @@ local manual_dir = os.getenv("RFOUNDRY_MANUAL_DIR") or "docs/user"
 local repo_root = os.getenv("RFOUNDRY_REPO_ROOT")
 local repo_url = os.getenv("RFOUNDRY_REPO_URL")
 local px_per_inch = 110	-- a 200 px wide screenshot on GitHub prints about 1.8 in wide
+local html = FORMAT:match("html") ~= nil
 
 -- "a/b/../c" -> "a/c"
 local function normalize(path)
@@ -50,7 +52,7 @@ local function img_from_html(tag)
 	local width = attr_of(tag, "width")
 	local attr = pandoc.Attr("", {}, {})
 	if width ~= nil and width:match("^%d+$") then
-		attr.attributes["width"] = string.format("%.2fin", tonumber(width) / px_per_inch)
+		attr.attributes["width"] = html and (width .. "px") or string.format("%.2fin", tonumber(width) / px_per_inch)
 	end
 	local path = src
 	if not src:match("^%a+://") then
@@ -64,6 +66,9 @@ local function img_from_html(tag)
 			end
 			f:close()
 		end
+	end
+	if html and repo_root ~= nil and path:sub(1, 1) == "/" then
+		path = repo_root .. path
 	end
 	return pandoc.Image(alt ~= "" and { pandoc.Str(alt) } or {}, path, "", attr)
 end
@@ -140,6 +145,9 @@ end
 local function image(el)
 	if not el.src:match("^%a+://") and el.src:sub(1, 1) ~= "/" then
 		el.src = "/" .. repo_path(el.src)
+		if html and repo_root ~= nil then
+			el.src = repo_root .. el.src
+		end
 	end
 	return el
 end

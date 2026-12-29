@@ -10,13 +10,20 @@ tools/build_manual.sh                         # build/manual/RadioFoundry-manual
 tools/build_manual.sh --version v26.11        # the version on the title page and in the file name
 tools/build_manual.sh --out manual.pdf
 tools/build_manual.sh --typ-only              # stop after the typst source, for debugging the template
+tools/build_manual.sh --html                  # one self-contained HTML page instead of the PDF
 ```
+
+`--html` runs the same chapters and filter through pandoc alone (no typst): one page with a linked contents list, the
+screenshots embedded with their alt text, and `tools/manual/manual.css` for layout. It reads better than the PDF with
+a screen reader. An image's `alt` must not contain `>`: the Markdown reader ends the tag there, and the image loses
+its alt text in both formats.
 
 | Part | Does |
 |---|---|
 | `tools/build_manual.sh` | Collects `docs/user/[0-9][0-9]-*.md` in order, runs pandoc, then typst |
 | `tools/manual/manual.lua` | pandoc filter: turns `<img width>` into images, maps links between chapters to PDF links, turns links into the repository into web links (with `RFOUNDRY_REPO_URL`) or plain text |
 | `tools/manual/manual.typ` | typst template: title page, contents, numbered chapters, page footer, tables |
+| `tools/manual/manual.css` | The HTML page's layout (`--html`) |
 
 Chapter files are numbered (`01-introduction.md`, ...); a new chapter is a new numbered file plus a line in
 [docs/user/README.md](../user/README.md). Images are `<img src="../ux/screens/160x120i5/NAME.png" width="200" alt="...">`,

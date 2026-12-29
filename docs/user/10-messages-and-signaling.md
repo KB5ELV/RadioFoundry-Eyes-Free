@@ -44,7 +44,7 @@ to that callsign.
 <img src="../ux/screens/160x120i5/messages.png" width="200" alt="Messages">
 <img src="../ux/screens/160x120i5/message_view.png" width="200" alt="A message">
 <img src="../ux/screens/160x120i5/message_long.png" width="200" alt="A long message: the Full message row, and its whole text">
-<img src="../ux/screens/160x120i5/message_read.png" width="200" alt="">
+<img src="../ux/screens/160x120i5/message_read.png" width="200" alt="The long message's whole text, wrapped to the screen">
 
 The radio keeps DMR and APRS messages in memory. They are lost when the radio turns off. On DMR, it keeps the messages
 sent to you, to the channel's talkgroup or its listen list, and to a talkgroup you chose for now.
