@@ -1322,6 +1322,26 @@ int main(void)
 	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);
 	ui_voice_tick();
 	CHECK(last_cue == UI_BEEP_CUE_3);
+	// A number held at its end (it doesn't wrap): the error tone after the key's beep; a step back in range: none
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 100);
+	run("down up ok");	// edit Brightness at 100
+	last_beep = 0xFF;
+	run("up");
+	CHECK(last_beep == UI_BEEP_ERROR);
+	run("down");
+	CHECK(last_beep != UI_BEEP_ERROR);
+	run("ok");	// stores 90
+	CHECK(ui_svc_setting_get(UI_SET_BRIGHTNESS) == 90);
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 100);
+	ui_svc_setting_set(UI_SET_VOICE_CUES, 0);
+	run("down up ok");
+	last_beep = 0xFF;
+	run("up");	// off: the key's beep only
+	CHECK(last_beep != UI_BEEP_ERROR);
+	run("ok");
+	ui_svc_setting_set(UI_SET_VOICE_CUES, 1);
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);
+	run("down up");
 	// With speech off too: cues are their own setting
 	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
 	run("down up");
@@ -1354,6 +1374,34 @@ int main(void)
 		if (ui_quick_kind(t, sim_view()) == QT_VOX) {
 			CHECK(ui_quick_cue(t, sim_view(), &ui_st) == (sim_view()->vox_on ? UI_CUE_HIGH : UI_CUE_LOW));
 		}
+	}
+	// Quick tiles a toast answers (Bandwidth, VOX) or that reroute the audio (Monitor): watched, and cued once each
+	// time once the value lands, at its new place
+	{
+		const uint8_t kinds[] = { QT_BANDWIDTH, QT_VOX, QT_MONITOR };
+		for (size_t k = 0; k < sizeof kinds; k++) {
+			int t = -1;
+			for (int i = 0; i < UI_QUICK_TILES; i++) {
+				if (ui_quick_kind(i, sim_view()) == kinds[k]) {
+					t = i;
+				}
+			}
+			if (t < 0) {
+				continue;
+			}
+			char keys[32];
+			snprintf(keys, sizeof keys, "quick %d wait:400", t + 1);
+			for (int round = 0; round < 2; round++) {
+				uint8_t was = ui_quick_cue(t, sim_view(), &ui_st);
+				run("long:back");
+				cues = 0;
+				run(keys);
+				uint8_t after = ui_quick_cue(t, sim_view(), &ui_st);
+				CHECK(after != was && after != 0);
+				CHECK(cues == 1 && last_cue == UI_BEEP_CUE_1 + after - UI_CUE_LOW);
+			}
+		}
+		run("long:back");
 	}
 #if CONFIG_DUAL_WATCH
 	// Dual watch from Quick's tile 7: on and off as a toggle's, though Quick closes and the toast answers

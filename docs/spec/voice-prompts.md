@@ -701,7 +701,10 @@ prompts and without a voice pack. They play through the beep engine at the tone 
 | A list's last row | A key moves the focus onto the last row, also by wrapping up from the first | Two tones at 330 Hz (`BEEP_CUE_BOTTOM`) |
 | A value's place | A key changes the focused row's value, or the value lands a pass later (`follow_value`) | One 70 ms tone, from 523 Hz (lowest) to 1319 Hz (highest) in five steps (`BEEP_CUE_1`..`5`) |
 | The power level from its toast | A power key, a side key set to power, or the Quick Power tile (`power_toast` calls `ui_voice_cue`) | The level's place among the radio's levels, as above |
-| Dual watch on or off | Each start and stop (`ui_dual.c` calls `ui_voice_cue_after`): the Quick tile, which closes Quick, a side key, a watch that ends by itself. 250 ms after the request (`radio_req_beep_after`): the start or stop retunes at once, and a cue begun with it wasn't heard | The highest or the lowest value tone |
+| Dual watch on or off | Each start and stop (`ui_dual.c` calls `ui_voice_cue_after`): the Quick tile, which closes Quick, a side key, a watch that ends by itself. `UI_VOICE_CUE_SETTLE_MS` (250 ms) after the request (`radio_req_beep_after`): the start or stop retunes at once, and a cue begun with it isn't heard | The highest or the lowest value tone |
+| Monitor on or off | The Quick tile and a side key (`quick_monitor`), the settle time later: the squelch reroutes the audio | The highest or the lowest value tone |
+| A Quick tile a toast answers | Bandwidth, VOX, Timeslot, Send GPS, Digital monitor, Privacy: `ui_voice_quick_watch` watches the pressed tile and cues its new place the settle time after it lands, unless a cue already answered for the press | Its new place |
+| A value at its end | Up or Down past the end of a number that doesn't wrap: a Settings number (Default power, Brightness) and the channel editor's TX timeout (`ui_voice_cue_limit`) | The error tone (`BEEP_ERROR`), after the key's own beep |
 | The keys locked | A lock by a key or by itself (Auto-lock), and any key pressed while locked | A slurred octave down, 1319 then 659 Hz (`BEEP_CUE_LOCKED`) |
 | The keys unlocked | The unlock hold | A slurred octave up, 659 then 1319 Hz (`BEEP_CUE_UNLOCKED`) |
 
@@ -712,7 +715,8 @@ choice in its order, a number in its range. The channel editor (`chinfo_cue`) gi
 direction (minus, simplex, plus), the slot, the color code and its on/off rows; a Quick tile (`ui_quick_cue` in
 `core/ui/ui_screens.c`) the power level, the squelch, the offset's direction, the slot, the color code, the DG-IDs,
 brightness and its on/off tiles. Another screen that builds its rows itself sets the cue where it fills the row. The
-lock cues follow `ui_st.locked`, checked after each key and on each pass.
+lock cues follow `ui_st.locked`, checked after each key and on each pass. The list's own follower (`follow_value`)
+doesn't cue a value when a cue already played for its key (`follow_cues`, from `cue_count` before the key).
 A screen opening, a filter's match and a value a toast answers (the Mode tile) get no cue; the voice says those.
 `ui_voice.c` plays the cues from the key handling it already does (`list_done`, `follow_value`), so they are in voice
 builds only for now (`CONFIG_VOICE`).

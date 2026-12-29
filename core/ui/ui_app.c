@@ -1614,8 +1614,11 @@ static void quick_monitor(uint8_t kind)
 		return;
 	}
 #endif
-	if (view->ch.mode != RADIO_MODE_FM || !ui_svc_monitor(!view->monitor))
+	bool on = !view->monitor;
+	if (view->ch.mode != RADIO_MODE_FM || !ui_svc_monitor(on))
 		quick_unavailable(kind);
+	else
+		ui_voice_cue_after(ui_cue_of(on, 2), UI_VOICE_CUE_SETTLE_MS);	// tone cues: the squelch reroutes the audio
 }
 
 // A side key set to Monitor toggle: tile 5 of the quick settings, kept to the channel's mode (also in the VFO, where
@@ -1649,6 +1652,7 @@ static void quick_activate(int tile)
 	char label[20], value[16];
 	ui_st.quick_focus = (uint8_t)tile;
 	uint8_t kind = ui_quick_kind(tile, view);
+	ui_voice_quick_watch(tile);	// tone cues: the tile's new value, once it lands
 	if (!ui_quick_tile(tile, view, &ui_st, label, sizeof label, value, sizeof value)) {
 		quick_unavailable(kind);
 		return;

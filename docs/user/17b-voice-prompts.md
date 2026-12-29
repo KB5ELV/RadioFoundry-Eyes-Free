@@ -115,6 +115,7 @@ with spoken prompts or without them, and they don't need a voice pack.
 | One tone, low to high | The setting you changed is now at that place among its choices |
 | Two notes falling an octave | The keys are locked. You also hear this if you press a key while they're locked |
 | Two notes rising an octave | The keys are unlocked |
+| The error tone | You pressed Up or Down at the end of a number that doesn't wrap around, such as Default power |
 
 A setting's tone rises with its place among its choices. Off is the lowest tone and On the highest. For a setting with
 three choices, such as Low, Medium and High, the tones are low, middle and high. A number, such as Brightness, gets a

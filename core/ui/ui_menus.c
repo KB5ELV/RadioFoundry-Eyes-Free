@@ -50,9 +50,7 @@
 #if CONFIG_SFR
 #include "dmr/sfr.h"
 #endif
-#if CONFIG_VOICE
-#include "ui_voice.h"
-#endif
+#include "ui_voice.h"	// its calls are empty without CONFIG_VOICE
 
 // Settings > Connections > Data services: the ARS server and the IP gateway
 #define DATA_IDS	(CONFIG_DMR && (CONFIG_DMR_ARS || CONFIG_DMR_IP_GATEWAY))
@@ -3682,6 +3680,8 @@ static void ced_spin(int dir)
 		break;
 	case CE_TOT:
 		ced_val += dir * CE_TOT_STEP;
+		if (ced_val < 0 || ced_val > CE_TOT_MAX)
+			ui_voice_cue_limit();	// tone cues: the range ends here
 		ced_val = ced_val < 0 ? 0 : ced_val > CE_TOT_MAX ? CE_TOT_MAX : ced_val;
 		break;
 	case CE_RX_TONE:
@@ -8258,6 +8258,8 @@ static bool group_key(const input_event_t *ev)
 		ev->action == ACT_ENC_STEP ? (ev->value > 0 ? 1 : -1) : 0;
 	if (dir != 0 && ev->gesture != GESTURE_UP) {
 		int32_t v = set_value + dir * s->step;
+		if (v < lo || v > hi)
+			ui_voice_cue_limit();	// tone cues: the range ends here, it doesn't wrap
 		set_value = v < lo ? lo : v > hi ? hi : v;
 		ui_dirty();
 		return true;

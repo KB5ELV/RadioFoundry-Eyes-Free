@@ -131,7 +131,9 @@ static void test_numbers(void)
 	SAYS("3100", "3|1|0|0");			// an ID or a talkgroup: digit by digit
 	SAYS("438.500", "4|3|8|point|5");		// a frequency: the whole part by digit, the zeros dropped
 	SAYS("103.5", "1|0|3|point|5");
-	SAYS("transmit 88.5 receive 67.0", "transmit|8|8|point|5|receive|6|7");	// the Tone tile, a tone each side
+	SAYS("transmit 88.5 receive 67.0", "transmit|80|8|point|5|receive|60|7");	// the Tone tile: tones as numbers
+	SAYS("12.5", "12|point|5");			// a VFO step or a bandwidth in kHz (said "one two" before)
+	SAYS("6.25", "6|point|2|5");
 	SAYS("446.0", "4|4|6");
 	SAYS("-5", "minus|5");
 	SAYS("+5", "plus|5");

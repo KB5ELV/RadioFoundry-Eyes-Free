@@ -23,6 +23,9 @@ bool ui_voice_status(bool full);
 void ui_voice_key_done(void);
 // UI passes after a key the focused row's value is watched for a change the radio core applies late (ui_voice_tick)
 #define UI_VOICE_FOLLOW_PASSES	20u
+// A cue this long after a change that retunes or reroutes the audio (dual watch, Monitor, bandwidth): a beep begun
+// with it is cut short: on a radio only the key beep was heard, and 250 ms later the cue plays
+#define UI_VOICE_CUE_SETTLE_MS	250u
 // UI passes a new channel holds in dual watch before it is said (ui_voice_tick)
 #define UI_VOICE_DUAL_PASSES	4u
 // How long the radio neither receives nor transmits before a banner is said: the acknowledgment of a message goes out
@@ -51,6 +54,13 @@ void ui_voice_note(const char *text);
 void ui_voice_cue(uint8_t cue);
 // The same, ms later: after a retune the change asked for (dual watch on or off), which cuts a beep started with it
 void ui_voice_cue_after(uint8_t cue, uint32_t ms);
+// A Quick tile was pressed: its value is watched for UI_VOICE_FOLLOW_PASSES, and when it changes its cue plays
+// UI_VOICE_CUE_SETTLE_MS later, unless another cue played since (the power toast's). For the tiles a toast answers
+// (Bandwidth, VOX, Privacy), whose list cue the toast leaves out, and Monitor, which reroutes the audio
+void ui_voice_quick_watch(int tile);
+// A key that can't go further: a value at the end of its range that doesn't wrap (Settings > Default power). The error
+// tone, if cues are on, after the key's own beep
+void ui_voice_cue_limit(void);
 // The text editor's state when it is the top screen (ui_menus.c): the text, its length in bytes and the mode, 0 ABC,
 // 1 123, 2 abc, 3 pinyin. False on any other screen
 bool ui_text_state(const char **text, uint8_t *len, uint8_t *mode);
@@ -61,6 +71,8 @@ static inline void ui_voice_monitor(void) { }
 static inline void ui_voice_note(const char *text) { (void)text; }
 static inline void ui_voice_cue(uint8_t cue) { (void)cue; }
 static inline void ui_voice_cue_after(uint8_t cue, uint32_t ms) { (void)cue; (void)ms; }
+static inline void ui_voice_quick_watch(int tile) { (void)tile; }
+static inline void ui_voice_cue_limit(void) {}
 #endif
 
 // Every UI pass: a new toast is said (after what the key said), and a channel or VFO frequency that changed (a key, the channel knob, a host) is said, at Status and

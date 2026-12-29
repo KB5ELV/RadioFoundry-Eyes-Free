@@ -263,6 +263,7 @@ static void hotspot_say(void);
 #endif
 static void ready_signal(void);
 static void lock_cue(bool key);
+static void quick_watch_poll(const radio_view_t *v);
 
 // What was last said about the screen: compared after the next key
 static struct {
@@ -449,6 +450,7 @@ void ui_voice_tick(void)
 	player_sync();	// before anything asks voice_ready: Morse code needs no pack
 	ready_signal();
 	lock_cue(false);	// a lock by itself; a key's lock is cued in ui_voice_key_done
+	quick_watch_poll(ui_view());	// and the baseline for the next key's follower (pass_cues)
 	if (more_window != 0 && !voice_busy()) {
 		more_window--;	// counted from the end of the brief readout
 	}
@@ -890,6 +892,8 @@ static const char *list_query(const ui_scr_def_t *d)
 }
 
 static uint8_t follow;	// UI passes left to watch the focused row's value after a key (ui_voice_tick)
+static uint8_t follow_cues;	// cue_count before its key: a cue played since answered for the key (Monitor's own)
+static uint8_t pass_cues;	// cue_count at the end of the last pass or key, so before the next key
 
 // The Tone tile when the sides' tones differ: it shows "T100.0 R67.0", which has no entry and would be spelled
 // without its points, so each side that has a tone is named by its word ("transmit 100.0 receive 67.0"; Morse code
@@ -1101,10 +1105,13 @@ static bool cues(void)
 	return ui_svc_setting_get(UI_SET_VOICE_CUES) != 0;
 }
 
+static uint8_t cue_count;	// value cues played, so a watch knows one already answered (quick_watch_poll)
+
 void ui_voice_cue(uint8_t cue)
 {
 	if (cues() && cue >= UI_CUE_LOW && cue <= UI_CUE_HIGH) {
 		ui_svc_beep((uint8_t)(UI_BEEP_CUE_1 + cue - UI_CUE_LOW));
+		cue_count++;
 	}
 }
 
@@ -1112,6 +1119,56 @@ void ui_voice_cue_after(uint8_t cue, uint32_t ms)
 {
 	if (cues() && cue >= UI_CUE_LOW && cue <= UI_CUE_HIGH) {
 		ui_svc_beep_after((uint8_t)(UI_BEEP_CUE_1 + cue - UI_CUE_LOW), ms);
+		cue_count++;
+	}
+}
+
+void ui_voice_cue_limit(void)
+{
+	if (cues()) {
+		ui_svc_beep(UI_BEEP_ERROR);
+	}
+}
+
+static struct {
+	uint8_t passes;		// left to watch; 0 = none
+	int8_t tile;
+	uint8_t cue, count;	// the tile's cue and cue_count when pressed
+} qwatch;
+
+void ui_voice_quick_watch(int tile)
+{
+	qwatch.passes = cues() ? UI_VOICE_FOLLOW_PASSES : 0;
+	qwatch.tile = (int8_t)tile;
+	qwatch.cue = ui_quick_cue(tile, ui_view(), &ui_st);
+	qwatch.count = cue_count;
+}
+
+static void quick_watch(const radio_view_t *v);
+
+static void quick_watch_poll(const radio_view_t *v)
+{
+	quick_watch(v);
+	pass_cues = cue_count;	// a key's cues come before the next pass, and its follower counts from here
+}
+
+static void quick_watch(const radio_view_t *v)
+{
+	if (qwatch.passes == 0) {
+		return;
+	}
+	if (cue_count != qwatch.count) {
+		qwatch.passes = 0;	// a cue already answered for the press
+		return;
+	}
+	if (follow != 0) {
+		return;		// the list follows the focused tile itself, and cues it if it lands meanwhile (follow_value)
+	}
+	qwatch.passes--;
+	uint8_t c = ui_quick_cue(qwatch.tile, v, &ui_st);
+	if (c != 0 && c != qwatch.cue) {
+		qwatch.passes = 0;
+		ui_voice_cue_after(c, UI_VOICE_CUE_SETTLE_MS);
 	}
 }
 
@@ -1211,6 +1268,7 @@ static __attribute__((noinline)) void list_done(const ui_frame_t *f, const ui_sc
 	// A value the radio core applies a pass or more after the key (a quick tile's TX frequency) is said when it
 	// lands; a toast already answered for one (the Mode tile)
 	follow = list && focus < n && ui_st.toast_seq == toast_seen ? UI_VOICE_FOLLOW_PASSES : 0;
+	follow_cues = pass_cues;
 }
 
 // What the top screen shows, against what was last said of it. speak false: only noted, as if it had been said
@@ -1285,6 +1343,7 @@ void ui_voice_key_done(void)
 	// voice_stop the audio side may not have dropped the frames it was cut from yet, and the row would go unsaid
 	screen_done(voice_ready() && !voice_queued() && level() >= SETTINGS_VOICE_MENUS);
 	answer = false;
+	pass_cues = cue_count;
 }
 
 // ui_voice_tick: a screen that opened or closed with no key (5.4). An emergency and an incoming call are said at once,
@@ -1389,7 +1448,9 @@ static void follow_value(void)
 	if (value != said.value) {
 		said.value = value;
 		follow = 0;	// once: a row that keeps changing (a meter) isn't followed
-		cue_value(&it);
+		if (cue_count == follow_cues) {
+			cue_value(&it);
+		}
 		if (voice_ready() && level() >= SETTINGS_VOICE_MENUS) {
 			voice_stop();	// what was said of the old value
 			say_row(&it, false);

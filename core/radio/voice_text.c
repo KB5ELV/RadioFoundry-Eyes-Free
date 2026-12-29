@@ -184,8 +184,9 @@ static void say_small(res_t *r, unsigned v)
 
 // A number: up to three digits as words ("seventy two", "three hundred five"; a whole number or its hundreds the pack
 // has as one entry are said as that, say_whole), more digit by digit (an ID, a
-// talkgroup). With a decimal part, the whole part digit by digit too, then "point" and the decimals without their
-// trailing zeros: a frequency or a tone as operators read them ("four three eight point five")
+// talkgroup). With a decimal part, a whole part of three digits or more is digit by digit too, as operators read a
+// frequency ("four three eight point five"); a shorter one is a number ("twelve point five" kHz, "eighty eight point
+// five" Hz); then "point" and the decimals, digit by digit, without their trailing zeros
 static void say_number(res_t *r, const char *s, size_t len)
 {
 	size_t dot = len;
@@ -199,7 +200,7 @@ static void say_number(res_t *r, const char *s, size_t len)
 	while (frac > 0 && s[dot + frac] == '0') {
 		frac--;
 	}
-	if (dot < len || dot > 3) {
+	if (dot > 3 || (dot < len && dot == 3)) {
 		say_digits(r, s, dot);
 	} else {
 		unsigned v = 0;
