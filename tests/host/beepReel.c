@@ -62,6 +62,8 @@ static const struct {
 static const char *const ui_beeps[] = {
 	[UI_BEEP_KEY] = "KEY", [UI_BEEP_ERROR] = "ERROR", [UI_BEEP_MESSAGE] = "MESSAGE",
 	[UI_BEEP_BATTERY_LOW] = "BATTERY_LOW", [UI_BEEP_CALL_ALERT] = "CALL_ALERT",
+	[UI_BEEP_CUE_1] = "CUE_1", [UI_BEEP_CUE_2] = "CUE_2", [UI_BEEP_CUE_3] = "CUE_3", [UI_BEEP_CUE_4] = "CUE_4",
+	[UI_BEEP_CUE_5] = "CUE_5", [UI_BEEP_CUE_TOP] = "CUE_TOP", [UI_BEEP_CUE_BOTTOM] = "CUE_BOTTOM",
 };
 
 // One step of a scene. A step waits out the gap unless it's quiet, plays its radio core beep if it has one, runs its
@@ -107,6 +109,14 @@ static const step_t steps[] = {
 	{ NULL, "ptt:500", NULL, false, false, 0 },
 	{ NULL, "long:quick", NULL, false, false, 0 },
 	{ "Back on the trunked system after its fallback channel", NULL, "SYSTEM_BACK", false, false, 0 },
+	// Tone cues (Settings > Sound > Tone cues): played as the UI asks, shown here in their order
+	{ "Tone cues: a value's place in its choices, lowest to highest", NULL, "CUE_1", false, false, 0 },
+	{ NULL, NULL, "CUE_2", false, false, 0 },
+	{ NULL, NULL, "CUE_3", false, false, 0 },
+	{ NULL, NULL, "CUE_4", false, false, 0 },
+	{ NULL, NULL, "CUE_5", false, false, 0 },
+	{ "Tone cues: a list's first row, then its last", NULL, "CUE_TOP", false, false, 0 },
+	{ NULL, NULL, "CUE_BOTTOM", false, false, 0 },
 	{ "Emergency heard", "emergency:3105678", "EMERGENCY", false, false, 0 },
 	{ NULL, "back", NULL, false, false, 500 },
 };

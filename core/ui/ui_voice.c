@@ -918,6 +918,7 @@ static bool focused_row(const ui_frame_t *f, const ui_scr_def_t *d, const radio_
 	it->label[0] = it->value[0] = 0;
 	it->num = 0;
 	it->flags = 0;
+	it->cue = 0;
 #if CONFIG_SATELLITE_TLE
 	if (f->scr == SCR_SATELLITE) {	// draws itself: read as a list of the satellites
 		focus = 0;
@@ -1089,6 +1090,21 @@ static __attribute__((noinline)) void page_done(const ui_scr_def_t *d, bool scre
 	follow = 0;
 }
 
+// Tone cues (Settings > Sound > Tone cues; voice-prompts.md 15), with or without speech: a key that reaches a list's
+// first or last row, two high or two low tones; a key that changes a row's value, its place in its choices
+// (ui_item_t.cue), lowest to highest pitch
+static bool cues(void)
+{
+	return ui_svc_setting_get(UI_SET_VOICE_CUES) != 0;
+}
+
+static void cue_value(const ui_item_t *it)
+{
+	if (cues() && it->cue >= UI_CUE_LOW && it->cue <= UI_CUE_HIGH) {
+		ui_svc_beep((uint8_t)(UI_BEEP_CUE_1 + it->cue - UI_CUE_LOW));
+	}
+}
+
 // The top screen is a list, or read as one: the focused row, or what a key did to it
 static __attribute__((noinline)) void list_done(const ui_frame_t *f, const ui_scr_def_t *d, const radio_view_t *v,
 						bool screen, bool speak)
@@ -1144,6 +1160,15 @@ static __attribute__((noinline)) void list_done(const ui_frame_t *f, const ui_sc
 			} else {
 				say_row(&it, false);
 			}
+		}
+	}
+	if (list && focus < n && !screen && !found) {
+		if (moved && focus != said.focus && n > 1 && (focus == 0 || focus == n - 1)) {
+			if (cues()) {
+				ui_svc_beep(focus == 0 ? UI_BEEP_CUE_TOP : UI_BEEP_CUE_BOTTOM);
+			}
+		} else if (!moved && value != said.value && ui_st.toast_seq == toast_seen) {
+			cue_value(&it);
 		}
 	}
 	field.on = typing || (field.on && !moved && open);
@@ -1332,6 +1357,7 @@ static void follow_value(void)
 	if (value != said.value) {
 		said.value = value;
 		follow = 0;	// once: a row that keeps changing (a meter) isn't followed
+		cue_value(&it);
 		if (voice_ready() && level() >= SETTINGS_VOICE_MENUS) {
 			voice_stop();	// what was said of the old value
 			say_row(&it, false);

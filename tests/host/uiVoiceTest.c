@@ -37,6 +37,8 @@ static int beeps;	// ui_svc_beep calls (the stub's hook)
 
 static bool pending;	// the pack still being checked
 static uint8_t last_beep = 0xFF;
+static int cues;	// tone cues among them (UI_BEEP_CUE_*), and the last
+static uint8_t last_cue = 0xFF;
 
 static uint8_t morse_wpm;	// voice_set_morse: 0 speech
 static uint16_t morse_hz;
@@ -972,6 +974,10 @@ static void beep_hook(uint8_t beep, uint32_t now_ms)
 	(void)now_ms;
 	last_beep = beep;
 	beeps++;
+	if (beep >= UI_BEEP_CUE_1 && beep <= UI_BEEP_CUE_BOTTOM) {
+		cues++;
+		last_cue = beep;
+	}
 }
 
 // The voice key at power-on (8.1): '#' is bit 3 and PTT bit 0 of a made-up keymap
@@ -1276,6 +1282,55 @@ int main(void)
 	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);	// once only: a meter would chatter
 	ui_voice_tick();
 	CHECK(said[0] == 0);
+
+	// Tone cues (voice-prompts.md 15): none while off
+	cues = 0;
+	run("up down");
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 30);
+	ui_voice_tick();
+	CHECK(cues == 0);
+	ui_svc_setting_set(UI_SET_VOICE_CUES, 1);
+	// A key onto the list's first row: two high tones; onto its last: two low ones (up from the first wraps)
+	{
+		const ui_frame_t *fr = ui_frame();
+		uint16_t rows = ui_scr[fr->scr]->count();
+		CHECK(rows > 2);
+		while (ui_frame()->focus != 1) {
+			run("down");
+		}
+		cues = 0;
+		run("up");
+		CHECK(ui_frame()->focus == 0 && cues == 1 && last_cue == UI_BEEP_CUE_TOP);
+		run("up");
+		CHECK(ui_frame()->focus == rows - 1 && cues == 2 && last_cue == UI_BEEP_CUE_BOTTOM);
+		cues = 0;
+		run("up");	// a row between: no cue
+		CHECK(cues == 0);
+		while (strstr(said, "Brightness") == NULL) {
+			run("down");
+		}
+	}
+	// A value's place in its range: the lowest and highest pitch at its ends, the middle between (10..100 %)
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 10);
+	ui_voice_tick();
+	CHECK(last_cue == UI_BEEP_CUE_1);
+	run("down up");
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 100);
+	ui_voice_tick();
+	CHECK(last_cue == UI_BEEP_CUE_5);
+	run("down up");
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 60);
+	ui_voice_tick();
+	CHECK(last_cue == UI_BEEP_CUE_3);
+	// With speech off too: cues are their own setting
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF);
+	run("down up");
+	cues = 0;
+	ui_svc_setting_set(UI_SET_BRIGHTNESS, 100);
+	ui_voice_tick();
+	CHECK(cues == 1 && last_cue == UI_BEEP_CUE_5);
+	ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS);
+	ui_svc_setting_set(UI_SET_VOICE_CUES, 0);
 	run("back back back");
 
 	// The ready signal, once per start when the pack check is done: two rising notes (the stored default, Tone), an

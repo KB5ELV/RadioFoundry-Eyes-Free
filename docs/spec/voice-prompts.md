@@ -491,6 +491,7 @@ left incomplete fails the radio's CRC check, so the radio doesn't speak from it.
 | Voice prompts | Off; Status (the status key and events only); Menus (+ every menu move); Verbose (+ row numbers, hints and dimmed reasons) | Off, or Menus on a board without a display |
 | Phonetic spelling | On, Off | Off |
 | Say callers | On, Off (5.5) | Off |
+| Tone cues | On, Off (section 15) | Off |
 | Speak on power-up | On, Off | Off; On without a display: "RadioFoundry, battery 80 percent, channel ..." |
 | Prompt volume | the existing tone volume (`UI_SET_TONE_VOLUME`) | |
 | Prompts as | Speech, Morse code (section 14) | Speech |
@@ -527,7 +528,7 @@ Details:
 - The same setting can be written from a computer: `rfoundry voice level menus`, and the CPS's settings page.
 
 As written: the level is `settings_t.voice_flags` bits 0-1 (`SETTINGS_VOICE_*`), phonetic spelling bit 2 and the
-ready signal bits 3-4 and Say callers bit 6, in a byte appended to page 1 (offset 414), which older records have as 0 (Off, the tone). Builds from before Bluetooth's `bt_flags` kept it at offset 407; a build without Bluetooth moves it at load ([settings-store.md](settings-store.md) 3). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
+ready signal bits 3-4, Say callers bit 6 and Tone cues bit 7, in a byte appended to page 1 (offset 414), which older records have as 0 (Off, the tone). Builds from before Bluetooth's `bt_flags` kept it at offset 407; a build without Bluetooth moves it at load ([settings-store.md](settings-store.md) 3). The UI task runs the key (`ui_voice_boot_step`) after the splash, when the radio core is
 ready, rather than before the input engine; the key's events are dropped with the splash's. It waits up to 3 s for
 the pack check before the first level, so a radio with a pack speaks rather than beeps. The voice key is the keymap
 entry whose DTMF digit is `#`; a board without one has no power-on key yet. `rfoundry voice level` and the CPS page
@@ -687,3 +688,27 @@ queued. The UI hands the settings to the player on every pass (`voice_set_morse`
 characters queued.
 
 Build switch `CONFIG_VOICE_CW`, on with `CONFIG_VOICE` and needing it ([build-config.md](../build-config.md)).
+
+## 15. Tone cues
+
+Short tones that tell where a key left the cursor and what it set, for a user who wants fewer words or none. Settings
+> Sound > Tone cues (`SETTINGS_VOICE_CUES`, `voice_flags` bit 7; off by default) turns them on, with or without spoken
+prompts and without a voice pack. They play through the beep engine at the tone volume.
+
+| Cue | When | Sound (`core/radio/beep.c`) |
+|---|---|---|
+| A list's first row | A key moves the focus onto row 0 of a list of two or more | Two tones at 1760 Hz, 45 ms each (`BEEP_CUE_TOP`) |
+| A list's last row | A key moves the focus onto the last row, also by wrapping up from the first | Two tones at 330 Hz (`BEEP_CUE_BOTTOM`) |
+| A value's place | A key changes the focused row's value, or the value lands a pass later (`follow_value`) | One 70 ms tone, from 523 Hz (lowest) to 1319 Hz (highest) in five steps (`BEEP_CUE_1`..`5`) |
+
+The place comes from the row, not its text, so the cues are the same in every language: `ui_item_t.cue`, 1-5, or 0
+for a row without one. `ui_cue_of(k, n)` spreads choice k of n over the five steps: off and on are 1 and 5, three
+choices 1, 3 and 5. A Settings row sets it from its type (`set_cue` in `core/ui/ui_menus.c`): a toggle, a list's
+choice in its order, a number in its range. A screen that builds its rows itself sets the cue where it fills the row.
+A screen opening, a filter's match and a value a toast answers (the Mode tile) get no cue; the voice says those.
+`ui_voice.c` plays the cues from the key handling it already does (`list_done`, `follow_value`), so they are in voice
+builds only for now (`CONFIG_VOICE`).
+
+Tests: `tests/host/uiVoiceTest.c` (the ends, a value's lowest, middle and highest step, cues with speech off); the
+beep reel plays each cue.
+

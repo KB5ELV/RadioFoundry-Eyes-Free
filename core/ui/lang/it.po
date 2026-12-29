@@ -4368,6 +4368,11 @@ msgid "Say callers"
 msgstr "Annuncia chi chiama"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TONE_CUES"
+msgid "Tone cues"
+msgstr "Toni guida"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_READY_SIGNAL"
 msgid "Ready signal"
 msgstr "Segnale di pronto"

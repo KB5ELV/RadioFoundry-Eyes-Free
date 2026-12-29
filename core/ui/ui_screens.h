@@ -254,7 +254,20 @@ typedef struct {
 	char value[44];		// may hold text alternates (font.h); an empty last alternate leaves the value out
 	char num;		// key shown before the label ('1'..'9', '0'), 0 = none
 	uint8_t flags;
+	uint8_t cue;		// the value's place in its choices for tone cues, UI_CUE_LOW..UI_CUE_HIGH; 0 = none
 } ui_item_t;
+
+// ui_item_t.cue: the value's place, lowest to highest, played as UI_BEEP_CUE_1..5 (ui_voice.c)
+#define UI_CUE_LOW	1u
+#define UI_CUE_HIGH	5u
+// The cue of choice k of n (0 = the first; an on/off row is choice 0 or 1 of 2), spread over the five pitches
+static inline uint8_t ui_cue_of(uint32_t k, uint32_t n)
+{
+	if (n < 2 || k >= n) {
+		return 0;
+	}
+	return (uint8_t)(UI_CUE_LOW + (k * (UI_CUE_HIGH - UI_CUE_LOW) * 2 + (n - 1)) / (2 * (n - 1)));
+}
 
 typedef void (*ui_item_fn)(uint16_t i, ui_item_t *it);
 

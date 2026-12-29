@@ -103,6 +103,23 @@ says the talker alias, the callsign or the ID. After a private call to you it ad
 The radio doesn't repeat the same caller within a minute, and it stays quiet if you press PTT before it has spoken. Say
 callers is off at first, because on a busy talkgroup the names fill the pauses between calls.
 
+## Tone cues
+
+Turn on **Settings > Sound > Tone cues** to hear short tones as you move through menus and change settings. They work
+with spoken prompts or without them, and they don't need a voice pack.
+
+| Tone | Meaning |
+|---|---|
+| Two high tones | You reached the first row of a list |
+| Two low tones | You reached the last row of a list |
+| One tone, low to high | The setting you changed is now at that place among its choices |
+
+A setting's tone rises with its place among its choices. Off is the lowest tone and On the highest. For a setting with
+three choices, such as Low, Medium and High, the tones are low, middle and high. A number, such as Brightness, gets a
+higher tone the closer it is to its highest value. The tones play at the **Tone volume**.
+
+For now, the tones cover the Settings menus. Tone cues are in builds with voice prompts.
+
 With the setting off you can still ask: press the status key twice for the full status, which ends with the last caller,
 or open **OK**, **3** (Recent).
 

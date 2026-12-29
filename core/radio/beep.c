@@ -43,6 +43,15 @@ static const beep_seg_t p_system_back[] = { { 1000, 60 }, { 0, 60 }, { 1400, 60 
 static const beep_seg_t p_call_alert[] = { { 1400, 40 }, { 1100, 40 }, { 1400, 40 }, { 1100, 40 }, { 1400, 40 },
 					   { 1100, 40 }, { 0, 200 }, { 1400, 40 }, { 1100, 40 }, { 1400, 40 },
 					   { 1100, 40 }, { 1400, 40 }, { 1100, 40 } };
+// Tone cues: short enough to pass under the next prompt or key. The values on a major pentatonic run (C5 to E6), so
+// any two are easy to tell apart; the list's ends doubled, above and below that run, and apart from the error tone
+static const beep_seg_t p_cue_1[] = { { 523, 70 } };
+static const beep_seg_t p_cue_2[] = { { 659, 70 } };
+static const beep_seg_t p_cue_3[] = { { 784, 70 } };
+static const beep_seg_t p_cue_4[] = { { 1047, 70 } };
+static const beep_seg_t p_cue_5[] = { { 1319, 70 } };
+static const beep_seg_t p_cue_top[] = { { 1760, 45 }, { 0, 35 }, { 1760, 45 } };
+static const beep_seg_t p_cue_bottom[] = { { 330, 45 }, { 0, 35 }, { 330, 45 } };
 // The speaker test (tests/hil/test_speaker.py): silence with the route up (a pop or a click there is the route's, not
 // the sweep's), the sweep, a short tail
 static const beep_seg_t p_sweep[] = { { 0, 400 }, { BEEP_HZ_SWEEP, 4000 }, { 0, 200 } };
@@ -67,6 +76,13 @@ static const struct {
 	[BEEP_SWEEP] = PAT(p_sweep),
 	[BEEP_SYSTEM_BACK] = PAT(p_system_back),
 	[BEEP_CALL_ALERT] = PAT(p_call_alert),
+	[BEEP_CUE_1] = PAT(p_cue_1),
+	[BEEP_CUE_2] = PAT(p_cue_2),
+	[BEEP_CUE_3] = PAT(p_cue_3),
+	[BEEP_CUE_4] = PAT(p_cue_4),
+	[BEEP_CUE_5] = PAT(p_cue_5),
+	[BEEP_CUE_TOP] = PAT(p_cue_top),
+	[BEEP_CUE_BOTTOM] = PAT(p_cue_bottom),
 };
 
 // One period of a sine, Q15

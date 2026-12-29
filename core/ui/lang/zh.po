@@ -4370,6 +4370,11 @@ msgid "Say callers"
 msgstr "播报呼叫方"
 
 #: core/ui/ui_menus.c
+msgctxt "SET_LABEL_TONE_CUES"
+msgid "Tone cues"
+msgstr "导航提示音"
+
+#: core/ui/ui_menus.c
 msgctxt "SET_LABEL_READY_SIGNAL"
 msgid "Ready signal"
 msgstr "就绪提示"
