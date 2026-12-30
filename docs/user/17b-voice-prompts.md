@@ -80,7 +80,7 @@ prompts on, a key works with the screen dark too: the first press isn't spent on
 | Messages | A message arriving: "Message from" and the sender, after the message tone. Press **#** within 8 seconds to open the message and hear its beginning. A message you sent: "Delivered to", "Sent to" or "No answer from" and the name. The radio waits until a call ends before it speaks |
 | Radio check, call alert and zone sharing | The result of what you sent, such as "No answer from" and the name |
 | Emergency | "Emergency" and who sent it, at once, even over a call. If you transmit before it is finished, the radio says it again afterward |
-| Incoming private call on a trunked system | Who calls and "Press PTT to answer", at once |
+| Incoming private call on a trunked system | Who calls and "Press PTT to answer", at once. For a call from the telephone network, the caller's number, or "Phone line" when the system didn't send one |
 | Call alert, private call, a zone or channel sent to you | Who it is from, after the call ends |
 | Questions the radio asks by itself | The whole question and the first answer, for example after a crash or when a Bluetooth device wants to connect |
 | Switching off and key lock | "Switching off in 1 min, Any key keeps it on". When the keys lock by themselves, "Keys locked" and how to unlock them |

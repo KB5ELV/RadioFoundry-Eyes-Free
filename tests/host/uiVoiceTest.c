@@ -508,6 +508,17 @@ static void test_opened(void)
 	run("t3ring:0");
 	passes(1000);
 	CHECK(strncmp(said, "home|", 5) == 0);
+#if CONFIG_DMR_TRUNK_GW
+	// One from the telephone line: the caller's number, or that it is the line, never the gateway's ID
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("t3 dlpos:3 t3cli:8005551212 t3ring:16776896");
+	ui_voice_tick();
+	CHECK(is("Incoming private call|8005551212|Press PTT to answer"));
+	(void)fresh(SETTINGS_VOICE_MENUS);
+	run("t3 dlpos:3 t3ring:16776896");
+	ui_voice_tick();
+	CHECK(is("Incoming private call|Phone line|Press PTT to answer"));
+#endif
 
 	// Banners: a call alert (what PTT does at Verbose only), a zone offered, the radio that couldn't switch off
 	(void)fresh(SETTINGS_VOICE_STATUS);

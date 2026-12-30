@@ -297,7 +297,7 @@ only returns the ID. A new ID is news and is said; a reading that keeps moving (
 | Diagnostics | The board's lines on the page | The next page |
 | Hotspot mode | The state, the frequency and the last call, when it starts and once it runs | "Hotspot stopped" |
 | Emergency | "Emergency" and who | |
-| Incoming private call | Who calls, and "Press PTT to answer" | |
+| Incoming private call | Who calls (from the telephone line, the caller's number, or "Phone line" without one), and "Press PTT to answer" | |
 
 A long text is said line by line, in pieces of up to 47 characters cut between words (`say_piece`), because the screen's
 text goes through a buffer that size. At Verbose the screen's hint follows ("OK acknowledge, Back hide").

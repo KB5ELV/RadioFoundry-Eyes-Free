@@ -2042,10 +2042,15 @@ uint32_t ui_incoming_call_speak(void (*say)(const char *text), bool opened)
 {
 	(void)opened;
 	if (say != NULL) {
-		char name[CODEPLUG_NAME_LEN + 1];
+		char name[CODEPLUG_NAME_LEN + 1], number[24];
 		if (!ui_contact_name(view->t3.ring_src, false, name))
 			name[0] = 0;
-		say_station(name, view->t3.ring_src, say);
+		sbuf_t b;
+		sb_init(&b, number, sizeof number);
+		if (name[0] == 0 && ui_sb_gw_caller(&b, view->t3.ring_src, true))
+			say(number);	// from the telephone line: its caller's number, as the screen shows, not the gateway's ID
+		else
+			say_station(name, view->t3.ring_src, say);
 		say(TR(TRUNK_HINT_PTT_ANSWER, "Press PTT to answer"));
 	}
 	return view->t3.ring_src;
