@@ -60,6 +60,7 @@ extern board_t board;	// what the core's inline helpers read (ref_trim.h): the w
 #include "fuzz.h"
 #include "position/position.h"
 #include "radio/beep.h"
+#include "radio/voice.h"
 
 static int failures;
 static int checks;
@@ -5460,6 +5461,13 @@ void input_set_keymap(const keymap_entry_t *map) { memcpy(got_keymap, map, sizeo
 void hostlink_set_hotspot_allowed(bool on) { (void)on; }
 void hostlink_settings_changed(void) { }
 static int32_t ram[UI_SET_COUNT];
+#if CONFIG_VOICE
+// The build with voice prompts (radioCoreTestVoice): nothing to say here, voicePlayerTest has the player
+void voice_service(bool shared, bool quiet, uint8_t level) { (void)shared; (void)quiet; (void)level; }
+bool voice_mix(int16_t *spk) { (void)spk; return false; }
+bool voice_busy(void) { return false; }
+void voice_get_stats(voice_stats_t *out) { memset(out, 0, sizeof *out); }
+#endif
 int32_t ui_svc_ram_get(uint8_t id) { return id < UI_SET_COUNT ? ram[id] : 0; }
 bool ui_svc_ram_set(uint8_t id, int32_t v) { if (id >= UI_SET_COUNT) return false; ram[id] = v; return true; }
 static ui_event_t last_ev;
@@ -7122,6 +7130,7 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_get(UI_SET_LONG_PRESS_MS) == 777 && ui_svc_setting_get(UI_SET_REPEAT_MS) == 111);
 	CHECK(ui_svc_setting_get(UI_SET_POS_FORMAT) == 0 && ui_svc_setting_get(UI_SET_UPDOWN_HOME) == 0);
 	CHECK(ui_svc_setting_get(UI_SET_PRIVACY_TYPE) == DMR_PRIVACY_OFF);
+#if CONFIG_VOICE
 	// The voice prompt level, phonetic spelling and the ready signal: settings_t.voice_flags, not the RAM table, and the
 	// sound flags untouched (docs/spec/voice-prompts.md 8)
 	ram[UI_SET_VOICE_PROMPTS] = 0;
@@ -7161,6 +7170,7 @@ static void test_ui_settings(void)
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_CALLER, 0) && ui_svc_setting_get(UI_SET_VOICE_CALLER) == 0);
 	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) &&
 	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0));
+#endif
 
 	// The data service's answers and message format
 	CHECK(ui_svc_setting_set(UI_SET_CHECK_REPLY, 0) && ui_svc_setting_get(UI_SET_CHECK_REPLY) == 0);
@@ -8398,12 +8408,15 @@ static void test_factory_reset(void)
 	CHECK(sim_flash.write(reset_map.native_addr, magic, 4));
 	settings_begin()->squelch = 2;
 	settings_end(now);
-	// The voice prompts survive a reset (docs/spec/voice-prompts.md 8.1), the knob lock beside them doesn't
-	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_MENUS) &&
-	      ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 1) && ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0) &&
-	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_OFF) && ui_svc_setting_set(UI_SET_VOICE_MORSE, 1) &&
-	      ui_svc_setting_set(UI_SET_MORSE_WPM, 30) && ui_svc_setting_set(UI_SET_MORSE_PITCH, 600) &&
-	      ui_svc_setting_set(UI_SET_VOICE_CALLER, 1));
+	// The voice prompts survive a reset (docs/spec/voice-prompts.md 8.1), in a build without them too; the knob lock
+	// beside them doesn't. Set in the record, as such a build has no setting for them
+	settings_t *vs = settings_begin();
+	vs->voice_flags = (uint8_t)(SETTINGS_VOICE_MENUS | SETTINGS_VOICE_PHONETIC | SETTINGS_VOICE_MORSE |
+				    SETTINGS_VOICE_CALLER | (SETTINGS_VREADY_OFF << SETTINGS_VREADY_SHIFT));
+	vs->voice_cw_wpm = 30;
+	vs->voice_cw_pitch = 60;
+	settings_end(now);
+	CHECK(ui_svc_setting_set(UI_SET_KNOB_WHEN_LOCKED, 0));
 	CHECK(settings_flush());
 	n_ev = 0;
 #if CONFIG_APRS && CONFIG_DMR
@@ -8435,9 +8448,9 @@ static void test_factory_reset(void)
 	      !(sv.sound_flags & SETTINGS_KNOB_LOCK));
 	CHECK(settings_voice_ready(&sv) == SETTINGS_VREADY_OFF);
 	CHECK((sv.voice_flags & SETTINGS_VOICE_MORSE) && sv.voice_cw_wpm == 30 && sv.voice_cw_pitch == 60);	// Morse too
-	CHECK((sv.voice_flags & SETTINGS_VOICE_CALLER) && ui_svc_setting_set(UI_SET_VOICE_CALLER, 0));
-	CHECK(ui_svc_setting_set(UI_SET_VOICE_PROMPTS, SETTINGS_VOICE_OFF) && ui_svc_setting_set(UI_SET_VOICE_PHONETIC, 0) &&
-	      ui_svc_setting_set(UI_SET_VOICE_READY, SETTINGS_VREADY_TONE) && ui_svc_setting_set(UI_SET_VOICE_MORSE, 0));
+	CHECK((sv.voice_flags & SETTINGS_VOICE_CALLER) != 0);
+	settings_begin()->voice_flags = 0;
+	settings_end(now);
 #if CONFIG_APRS && CONFIG_DMR
 	uint32_t dst_after;
 	CHECK(codeplug_kv_get(CODEPLUG_KEY_APRS_DMR_DST, &dst_after, sizeof(dst_after)) < 0);

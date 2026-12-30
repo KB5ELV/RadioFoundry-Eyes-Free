@@ -263,6 +263,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_KNOB_LOCK) == 0;	// stored as the lock, shown as the knob working
 	case UI_SET_HANDSET_SPK:
 		return (SETTINGS_FIELD(sound_flags) & SETTINGS_SOUND_HANDSET_SPK) != 0;
+#if CONFIG_VOICE
 	case UI_SET_VOICE_PROMPTS:
 		return SETTINGS_FIELD(voice_flags) & SETTINGS_VOICE_LEVEL_MASK;
 	case UI_SET_VOICE_PHONETIC:
@@ -284,6 +285,7 @@ static __attribute__((noinline)) int32_t setting_get_flash(uint8_t id)
 		return 10 * (pitch >= SETTINGS_CW_PITCH_MIN && pitch <= SETTINGS_CW_PITCH_MAX ? pitch :
 			     SETTINGS_CW_PITCH_DEFAULT);
 	}
+#endif
 	case UI_SET_BRIGHTNESS: {
 		uint8_t brightness = SETTINGS_FIELD(brightness);
 		return brightness >= 10 && brightness <= 100 ? brightness : 100;
@@ -661,6 +663,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 							st->sound_flags & ~SETTINGS_KNOB_LOCK);
 		settings_end(hal_millis());
 		return true;
+#if CONFIG_VOICE
 	case UI_SET_VOICE_PROMPTS:
 		if (value < 0 || value > (int32_t)SETTINGS_VOICE_VERBOSE)
 			return false;
@@ -713,6 +716,7 @@ bool ui_svc_setting_set(uint8_t id, int32_t value)
 		st->voice_cw_pitch = (uint8_t)(value / 10);
 		settings_end(hal_millis());
 		return true;
+#endif
 	case UI_SET_HANDSET_SPK:	// ui_svc_apply hands it to radio/speaker_out.h
 		st = settings_begin();
 		st->sound_flags = (uint8_t)(value != 0 ? st->sound_flags | SETTINGS_SOUND_HANDSET_SPK :

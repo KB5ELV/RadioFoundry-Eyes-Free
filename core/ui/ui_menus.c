@@ -7194,12 +7194,11 @@ static const tr_id_t n_sigout_local[] = { TRN(VALUE_DEFAULT, "Default"), TRN(VAL
 #define LIST(nm, syn_, sid, v, nms) { nm, syn_, ST_LIST, sid, sizeof v / sizeof v[0], { .values = v, .names = nms } }
 #define ACTION(nm, syn_, a) { nm, syn_, ST_ACTION, a, 0, { { 0, 0, 0, NULL } } }
 
+#if CONFIG_VOICE
 // Voice prompts (docs/spec/voice-prompts.md 8): SETTINGS_VOICE_OFF..VERBOSE
 static const int16_t v_voice[] = { 0, 1, 2, 3 };
 static const tr_id_t n_voice[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_VALUE_STATUS, "Status"),
 				   TRN(VOICE_VALUE_MENUS, "Menus"), TRN(VOICE_VALUE_VERBOSE, "Verbose") };
-
-#if CONFIG_VOICE
 // The ready signal (docs/spec/voice-prompts.md 8): SETTINGS_VREADY_*, Off listed first
 static const int16_t v_vready[] = { 1, 0, 2 };
 static const tr_id_t n_vready[] = { TRN(VALUE_OFF, "Off"), TRN(VOICE_READY_TONE, "Tone"),
@@ -7222,12 +7221,14 @@ static const set_item_t s_sound[] = {
 	TOGGLE(TRN(SET_LABEL_TX_DENIED_TONE, "TX denied tone"), "refused", UI_SET_TX_DENY_TONE),
 	TOGGLE(TRN(SET_LABEL_SCAN_STOP_TONE, "Scan stop tone"), NULL, UI_SET_SCAN_TONE),
 	TOGGLE(TRN(SET_LABEL_EMERGENCY_TONE, "Emergency tone"), "alarm", UI_SET_EMERGENCY_TONE),
-	LIST(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS, v_voice, n_voice),
 #if CONFIG_VOICE
+	LIST(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS, v_voice, n_voice),
 	TOGGLE(TRN(SET_LABEL_PHONETIC_SPELLING, "Phonetic spelling"), "alpha bravo", UI_SET_VOICE_PHONETIC),
 	TOGGLE(TRN(SET_LABEL_SAY_CALLERS, "Say callers"), "voice who called last caller name", UI_SET_VOICE_CALLER),
 	TOGGLE(TRN(SET_LABEL_TONE_CUES, "Tone cues"), "beep pitch list top bottom on off", UI_SET_VOICE_CUES),
 	LIST(TRN(SET_LABEL_READY_SIGNAL, "Ready signal"), "ready start", UI_SET_VOICE_READY, v_vready, n_vready),
+#else
+	TOGGLE(TRN(SET_LABEL_VOICE_PROMPTS, "Voice prompts"), "speech", UI_SET_VOICE_PROMPTS),
 #endif
 #if CONFIG_VOICE_CW
 	LIST(TRN(SET_LABEL_PROMPTS_AS, "Prompts as"), "morse code cw telegraphy", UI_SET_VOICE_MORSE, v_vmorse,
