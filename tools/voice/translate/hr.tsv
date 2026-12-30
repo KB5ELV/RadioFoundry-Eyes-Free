@@ -1584,3 +1584,12 @@ WAIT	Čekajte
 Trunked system heard	Čuje se trunking sustav
 Pick a trunked channel	Odaberite trunking kanal
 TX Request	Zahtjev za odašiljanje
+# Added for mainline's texts of 2026-12-30 (machine-drafted): a native speaker should check them
+Call ended	Poziv završen
+Not reachable	Nedostupan
+System busy	Sustav zauzet
+Call refused	Poziv odbijen
+Try again later	Pokušajte ponovno kasnije
+Phone	Telefon
+Back end call	Natrag završava poziv
+Back cancel call	Natrag otkazuje poziv

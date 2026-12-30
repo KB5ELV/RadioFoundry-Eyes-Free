@@ -1581,3 +1581,12 @@ WAIT	Počakajte
 Trunked system heard	Slišan je trunking sistem
 Pick a trunked channel	Izberite trunking kanal
 TX Request	Zahteva za oddajo
+# Added for mainline's texts of 2026-12-30 (machine-drafted): a native speaker should check them
+Call ended	Klic končan
+Not reachable	Nedosegljiv
+System busy	Sistem je zaseden
+Call refused	Klic zavrnjen
+Try again later	Poskusite znova pozneje
+Phone	Telefon
+Back end call	Nazaj konča klic
+Back cancel call	Nazaj prekliče klic

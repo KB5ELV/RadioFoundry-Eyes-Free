@@ -1827,3 +1827,12 @@ WAIT	Чекај
 Trunked system heard	Се слуша транкинг систем
 Pick a trunked channel	Изберете транкинг канал
 TX Request	Барање за предавање
+# Added for mainline's texts of 2026-12-30 (machine-drafted): a native speaker should check them
+Call ended	Повикот е завршен
+Not reachable	Недостапен
+System busy	Системот е зафатен
+Call refused	Повикот е одбиен
+Try again later	Обидете се повторно подоцна
+Phone	Телефон
+Back end call	Назад го завршува повикот
+Back cancel call	Назад го откажува повикот

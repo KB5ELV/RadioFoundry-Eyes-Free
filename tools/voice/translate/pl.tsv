@@ -1584,3 +1584,12 @@ WAIT	Czekaj
 Trunked system heard	Słychać system trankingowy
 Pick a trunked channel	Wybierz kanał trankingowy
 TX Request	Żądanie nadawania
+# Added for mainline's texts of 2026-12-30 (machine-drafted): a native speaker should check them
+Call ended	Połączenie zakończone
+Not reachable	Nieosiągalny
+System busy	System zajęty
+Call refused	Połączenie odrzucone
+Try again later	Spróbuj ponownie później
+Phone	Telefon
+Back end call	Wstecz kończy połączenie
+Back cancel call	Wstecz anuluje połączenie
