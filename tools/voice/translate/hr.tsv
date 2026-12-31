@@ -1538,7 +1538,6 @@ Press the PTT button to pair	Pritisnite tipku pe te te za uparivanje
 Disconnecting	Odspajanje
 Connected	Povezano
 Searching. Put the device in pairing mode.	Traži se. Stavite uređaj u način uparivanja.
-No devices found. OK searches again.	Nije pronađen nijedan uređaj. OK traži ponovno.
 Connecting	Povezivanje
 No, keep them	Ne, zadrži ih
 Yes, forget all	Da, zaboravi sve
@@ -1593,3 +1592,6 @@ Try again later	Pokušajte ponovno kasnije
 Phone	Telefon
 Back end call	Natrag završava poziv
 Back cancel call	Natrag otkazuje poziv
+# Added for mainline's texts of 2026-12-31 (machine-drafted): a native speaker should check them
+Search again	Pretraži ponovno
+No devices found.	Nije pronađen nijedan uređaj.

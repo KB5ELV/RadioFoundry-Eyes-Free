@@ -1538,7 +1538,6 @@ Press the PTT button to pair	Naciśnij przycisk pe te te, aby sparować
 Disconnecting	Rozłączanie
 Connected	Połączono
 Searching. Put the device in pairing mode.	Wyszukiwanie. Przełącz urządzenie w tryb parowania.
-No devices found. OK searches again.	Nie znaleziono urządzeń. OK szuka ponownie.
 Connecting	Łączenie
 No, keep them	Nie, zachowaj je
 Yes, forget all	Tak, zapomnij wszystkie
@@ -1593,3 +1592,6 @@ Try again later	Spróbuj ponownie później
 Phone	Telefon
 Back end call	Wstecz kończy połączenie
 Back cancel call	Wstecz anuluje połączenie
+# Added for mainline's texts of 2026-12-31 (machine-drafted): a native speaker should check them
+Search again	Szukaj ponownie
+No devices found.	Nie znaleziono urządzeń.

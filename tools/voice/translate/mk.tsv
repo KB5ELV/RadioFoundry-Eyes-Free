@@ -1781,7 +1781,6 @@ Press the PTT button to pair	Притиснете го копчето пе те 
 Disconnecting	Се исклучува
 Connected	Поврзано
 Searching. Put the device in pairing mode.	Се бара. Ставете го уредот во режим на спарување.
-No devices found. OK searches again.	Не се пронајдени уреди. Океј бара повторно.
 Connecting	Се поврзува
 No, keep them	Не, задржи ги
 Yes, forget all	Да, заборави ги сите
@@ -1836,3 +1835,6 @@ Try again later	Обидете се повторно подоцна
 Phone	Телефон
 Back end call	Назад го завршува повикот
 Back cancel call	Назад го откажува повикот
+# Added for mainline's texts of 2026-12-31 (machine-drafted): a native speaker should check them
+Search again	Пребарај повторно
+No devices found.	Не се пронајдени уреди.

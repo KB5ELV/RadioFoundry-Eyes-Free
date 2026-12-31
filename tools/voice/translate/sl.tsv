@@ -1535,7 +1535,6 @@ Press the PTT button to pair	Za seznanjanje pritisnite tipko pe te te
 Disconnecting	Prekinjanje povezave
 Connected	Povezano
 Searching. Put the device in pairing mode.	Iskanje. Napravo preklopite v način seznanjanja.
-No devices found. OK searches again.	Ni najdenih naprav. Okej išče znova.
 Connecting	Povezovanje
 No, keep them	Ne, obdrži jih
 Yes, forget all	Da, pozabi vse
@@ -1590,3 +1589,6 @@ Try again later	Poskusite znova pozneje
 Phone	Telefon
 Back end call	Nazaj konča klic
 Back cancel call	Nazaj prekliče klic
+# Added for mainline's texts of 2026-12-31 (machine-drafted): a native speaker should check them
+Search again	Išči znova
+No devices found.	Ni najdenih naprav.
