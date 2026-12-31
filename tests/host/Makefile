@@ -1089,8 +1089,9 @@ uiVoiceTest: uiVoiceTest.c $(UIDEPS) $(CORE)/ui/ui_voice.c $(CORE)/radio/voice_t
 		$(CORE)/ui/ui_voice.c \
 		$(CORE)/radio/voice_text.c -lz
 
+# With the Computer link over Bluetooth too: its pairing question has a row more
 uiFlowTestSatellite: uiFlowTest.c $(UIDEPS)
-	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -o $@ uiFlowTest.c $(UIAPP) -lz
+	$(CC) $(UIFLAGS) -DCONFIG_SATELLITE_TLE=1 -DCONFIG_HOSTLINK=1 -DCONFIG_BT_HOSTLINK=1 -o $@ uiFlowTest.c $(UIAPP) -lz
 
 # UI_LANG=<code> also builds that language in (CONFIG_LANG_<CODE>=1), so a gallery can render in a language that is
 # off by default: make -B uiSim UI_LANG=fr (docs/dev/translating.md). The CJK face compiles to nothing without Chinese
