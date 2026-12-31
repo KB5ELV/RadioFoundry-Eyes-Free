@@ -288,7 +288,8 @@ void ui_draw_list(const radio_view_t *v, const ui_state_t *s, const ui_list_t *l
 int ui_draw_text_page(const radio_view_t *v, const ui_state_t *s, const char *title, const char *text,
 	uint16_t *first, bool labels);
 #if CONFIG_VOICE
-// Who is heard now, for the voice readout: the name, else the talker alias, callsign or ID; to_us: a private call to
+// Who is heard now, for the voice readout: the contact's name or the ID database's whole text (buf holds
+// RADIO_CALLER_TEXT_MAX + 1), else the talker alias, callsign or ID; to_us: a private call to
 // our ID. False, both left as they are, when nobody is, the call isn't played, it is our own coming back or its
 // caller hasn't been read yet
 bool ui_caller_heard(const radio_view_t *v, char *buf, size_t len, bool *to_us);

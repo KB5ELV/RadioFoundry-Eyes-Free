@@ -669,7 +669,11 @@ static void banner_say(const radio_view_t *v)
 // --- who called (5.5) ---
 
 static struct {
-	char text[32];		// the last caller heard, "" none yet; a talker alias fits
+#if CONFIG_DMR
+	char text[RADIO_CALLER_TEXT_MAX + 1];	// the last caller heard, "" none yet; the ID database's whole text fits
+#else
+	char text[32];
+#endif
 	bool to_us;		// in a private call to us
 	bool due;		// to be named once the radio is quiet
 	uint32_t named;		// who was named last (hash), and when

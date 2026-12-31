@@ -927,6 +927,15 @@ static void test_callers(void)
 	run("rxend");
 	CHECK(after(1500, name));
 
+	// Not a contact, but in the ID database: its whole text, not the 16 characters a contact name holds, after the
+	// call and as the full status readout's last caller
+	run("rx:3100008,91,g");			// 48 characters, the longest
+	passes(500);
+	run("rxend");
+	CHECK(after(1500, "DL1ABC Maximilianus Oberschleissheimerstrasse BY"));
+	CHECK(ui_voice_status(true));
+	CHECK(strstr(said, "|Last caller|DL1ABC Maximilianus Oberschleissheimerstrasse BY") != NULL);
+
 	// A private call to us says so
 	run("rx:9990078,0,p");
 	passes(500);

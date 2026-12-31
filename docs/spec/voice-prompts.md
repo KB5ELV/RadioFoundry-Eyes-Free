@@ -319,7 +319,7 @@ above. `ui_caller_heard` gives the name:
 
 | Mode | What is said |
 |---|---|
-| DMR | The contact's name or the DMR ID database's text, else the talker alias, else the ID. After a private call to us, also "Private to you" |
+| DMR | The contact's name or the DMR ID database's whole text (up to 48 characters, as the screen shows it), else the talker alias, else the ID. After a private call to us, also "Private to you" |
 | YSF | The callsign |
 | P25, NXDN | The ID |
 

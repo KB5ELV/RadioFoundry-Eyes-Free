@@ -97,8 +97,9 @@ number then the letters ("+7.6M": "plus seven point six M"), and callsigns lette
 ## Who called
 
 Turn on **Settings > Sound > Say callers** to hear who called after each DMR, P25, NXDN or YSF call. The radio waits
-until the call has ended, then says the caller's name from your contacts or the DMR ID database. If it has neither, it
-says the talker alias, the callsign or the ID. After a private call to you it adds "Private to you".
+until the call has ended, then says the caller's name from your contacts, or everything the DMR ID database has about
+them, such as the callsign, name and town. If it has neither, it says the talker alias, the callsign or the ID. After a
+private call to you it adds "Private to you".
 
 The radio doesn't repeat the same caller within a minute, and it stays quiet if you press PTT before it has spoken. Say
 callers is off at first, because on a busy talkgroup the names fill the pauses between calls.

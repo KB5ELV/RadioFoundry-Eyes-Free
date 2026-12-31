@@ -89,9 +89,16 @@ bool ui_caller_heard(const radio_view_t *v, char *buf, size_t len, bool *to_us)
 			return false;
 		}
 		*to_us = !d->call.group && d->call.to_us;
+		if (d->call.src_name[0] != '\0') {	// the contact's name, or the database's text whole, as the screen has it
+			const char *t = ui_caller_text(d->call.src, d->call.src_name, buf, len);
+			if (t != buf) {
+				str_copy(buf, len, t);
+			}
+			return true;
+		}
 		sbuf_t b;
 		sb_init(&b, buf, len);
-		if (d->call.src_name[0] != '\0' || d->alias[0] == '\0') {
+		if (d->alias[0] == '\0') {
 			ui_sb_caller(&b, &d->call);
 		} else if (!ui_sb_gw_caller(&b, d->call.src, false)) {
 			sb_str(&b, d->alias);

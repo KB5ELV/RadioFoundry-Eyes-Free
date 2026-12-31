@@ -283,6 +283,19 @@ static void test_longer_than_the_ring(void)
 	CHECK(st().underruns == under);			// read ahead each pass: no gap
 }
 
+// A full status readout with every name spelled (some 75 entries), then the last caller's 48 characters: all of it is said
+static void test_a_long_readout_fits(void)
+{
+	int32_t e;
+	char t[2 * 48 + 1] = "";
+	for (int i = 0; i < 48; i++) {
+		memcpy(&t[2 * i], "2 ", 3);		// an entry of one frame each
+	}
+	CHECK(voice_say(&t[2 * (48 - 37)]) && voice_say(&t[2 * (48 - 38)]));
+	CHECK(voice_say(t));
+	CHECK(play(200, 0, &e) == 37 + 38 + 48);
+}
+
 static void test_a_key_stops_it(void)
 {
 	int32_t e;
@@ -469,6 +482,7 @@ int main(void)
 	test_ducks_received_audio();
 	test_word_by_word();
 	test_longer_than_the_ring();
+	test_a_long_readout_fits();
 	test_a_key_stops_it();
 	test_transmit_silences();
 	test_damaged_pack();

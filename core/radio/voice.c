@@ -24,7 +24,7 @@
 #define WORD_FIRST(w)	((w) & 0xFFFFFu)
 #define WORD_COUNT(w)	((w) >> 20)
 
-#define PLAN_MAX	96u	// entries queued: a status readout is some 40
+#define PLAN_MAX	128u	// entries queued: a full status with spelled names is some 75, its last caller up to 48
 #define RING		24u	// frames read ahead: 480 ms, more than the UI task's longest wait between passes
 #define CHECK_BUDGET	(32u * 1024u)	// pack bytes checked per UI pass while the CRC runs: some 3 s for 1 MB
 #define DUCK_SHIFT	2	// received audio under a prompt: 1/4, 12 dB down
