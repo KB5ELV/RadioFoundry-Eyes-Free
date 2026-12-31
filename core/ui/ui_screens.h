@@ -247,7 +247,8 @@ void ui_draw_banner(const ui_state_t *s);
 #define UI_ITEM_EDIT	0x08u	// the row's inline editor is open
 #define UI_ITEM_INFO	0x10u	// a text line, not something to pick (never focused)
 #define UI_ITEM_PREVIEW	0x20u	// the label is the start of a longer text (a message): shortened at its end, not the middle
-#define UI_ITEM_LIVE	0x40u	// the value changes by itself (an age): the voice readout doesn't take that for news
+// The value changes by itself (an age): the voice readout, its only reader, doesn't take that for news
+#define UI_ITEM_LIVE	(CONFIG_VOICE ? 0x40u : 0u)
 
 typedef struct {
 	char label[36];

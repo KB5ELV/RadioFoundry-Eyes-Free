@@ -43,6 +43,13 @@ static const beep_seg_t p_system_back[] = { { 1000, 60 }, { 0, 60 }, { 1400, 60 
 static const beep_seg_t p_call_alert[] = { { 1400, 40 }, { 1100, 40 }, { 1400, 40 }, { 1100, 40 }, { 1400, 40 },
 					   { 1100, 40 }, { 0, 200 }, { 1400, 40 }, { 1100, 40 }, { 1400, 40 },
 					   { 1100, 40 }, { 1400, 40 }, { 1100, 40 } };
+// The tone cues, last in beep_t: only voice prompts ask for them, so only their builds hold the patterns (the beep
+// reel plays them without the prompts)
+#ifndef BEEP_CUES
+#define BEEP_CUES	CONFIG_VOICE
+#endif
+#define PATTERNS	(BEEP_CUES ? BEEP_COUNT : BEEP_CUE_1)	// beep_t values with a pattern
+#if BEEP_CUES
 // Tone cues: short enough to pass under the next prompt or key. The values on a major pentatonic run (C5 to E6), so
 // any two are easy to tell apart; the list's ends doubled, above and below that run, and apart from the error tone
 static const beep_seg_t p_cue_1[] = { { 523, 70 } };
@@ -56,6 +63,7 @@ static const beep_seg_t p_cue_bottom[] = { { 330, 45 }, { 0, 35 }, { 330, 45 } }
 // unlike the ready signal's rising pair (1000 then 1400 Hz, apart)
 static const beep_seg_t p_cue_locked[] = { { 1319, 60 }, { 659, 90 } };
 static const beep_seg_t p_cue_unlocked[] = { { 659, 60 }, { 1319, 90 } };
+#endif
 // The speaker test (tests/hil/test_speaker.py): silence with the route up (a pop or a click there is the route's, not
 // the sweep's), the sweep, a short tail
 static const beep_seg_t p_sweep[] = { { 0, 400 }, { BEEP_HZ_SWEEP, 4000 }, { 0, 200 } };
@@ -64,7 +72,7 @@ static const beep_seg_t p_sweep[] = { { 0, 400 }, { BEEP_HZ_SWEEP, 4000 }, { 0, 
 static const struct {
 	const beep_seg_t *segs;
 	uint8_t count;
-} patterns[BEEP_COUNT] = {
+} patterns[PATTERNS] = {
 	[BEEP_KEY] = PAT(p_key),
 	[BEEP_ERROR] = PAT(p_error),
 	[BEEP_TX_PERMIT] = PAT(p_permit),
@@ -80,6 +88,7 @@ static const struct {
 	[BEEP_SWEEP] = PAT(p_sweep),
 	[BEEP_SYSTEM_BACK] = PAT(p_system_back),
 	[BEEP_CALL_ALERT] = PAT(p_call_alert),
+#if BEEP_CUES
 	[BEEP_CUE_1] = PAT(p_cue_1),
 	[BEEP_CUE_2] = PAT(p_cue_2),
 	[BEEP_CUE_3] = PAT(p_cue_3),
@@ -89,6 +98,7 @@ static const struct {
 	[BEEP_CUE_BOTTOM] = PAT(p_cue_bottom),
 	[BEEP_CUE_LOCKED] = PAT(p_cue_locked),
 	[BEEP_CUE_UNLOCKED] = PAT(p_cue_unlocked),
+#endif
 };
 
 // One period of a sine, Q15
@@ -287,7 +297,7 @@ uint8_t beep_tone_lead_ms(void)
 
 uint8_t beep_pattern(beep_t b, const beep_seg_t **segs)
 {
-	if (b <= BEEP_NONE || b >= BEEP_COUNT) {
+	if (b <= BEEP_NONE || b >= PATTERNS) {
 		*segs = NULL;
 		return 0;
 	}
@@ -300,11 +310,16 @@ bool beep_busy(void)
 	return tone_on || cb_active || LOAD(req_seq) != cb_seq || voice_busy();	// a voice prompt holds the stream as a beep does
 }
 
+// A sound is about to play: its lead-in, then the amplifier stays up for the next one
+static void sound_due(void)
+{
+	lead_target = lead_blocks();	// before the warm below: an amplifier only just powered still needs the lead
+	beep_warm(last_now);
+}
+
 // Start the beep's own stream (radio task). False when it won't start: then nothing is left half on
 static bool own_start(void)
 {
-	lead_target = lead_blocks();	// before the warm below: an amplifier only just powered still needs the lead
-	beep_warm(last_now);		// a sound: the amplifier stays up for the next one
 	// Always (re)start: the board just installs the callback when it already streams. The voice stream may have
 	// started and stopped since the last beep, so own_stream alone can't say whether ours still runs
 	if (aud->start(beep_audio_block, NULL)) {
@@ -332,12 +347,13 @@ void beep_stream_need(bool shared)
 	if (shared || own_stream || aud == NULL || aud->start == NULL) {
 		return;		// the voice stream mixes it in (beep_mix), or ours runs
 	}
+	sound_due();
 	(void)own_start();
 }
 
 void beep_play(beep_t b, uint8_t level, bool shared)
 {
-	if (b <= BEEP_NONE || (b >= BEEP_COUNT && (!CONFIG_SIG_TONES || b != BEEP_CUSTOM)) || level == 0) {
+	if (b <= BEEP_NONE || (b >= PATTERNS && (!CONFIG_SIG_TONES || b != BEEP_CUSTOM)) || level == 0) {
 		return;
 	}
 	stats.last = (uint8_t)b;
@@ -369,10 +385,9 @@ void beep_play(beep_t b, uint8_t level, bool shared)
 	}
 	req_pattern = (uint8_t)b;
 	req_level = level > 100 ? 100 : level;
+	sound_due();	// before the request: the audio callback takes its lead-in with it
 	STORE(req_seq, (uint8_t)(req_seq + 1));
 	if (shared) {
-		lead_target = lead_blocks();
-		beep_warm(last_now);	// a beep is a sound: the amplifier stays up for the next one
 		stats.shared++;
 	} else if (!own_start()) {
 		return;

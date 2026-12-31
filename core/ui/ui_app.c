@@ -115,7 +115,8 @@ void ui_focus_changed(void) { update_focus_target(); }
 void ui_toast(const char *text)
 {
 	ui_st.toast = text;
-	ui_st.toast_seq++;
+	if (CONFIG_VOICE)
+		ui_st.toast_seq++;
 	toast_until = now + TOAST_MS;
 	dirty = true;
 }
@@ -676,7 +677,8 @@ static void banner(uint8_t kind, bool warn, uint32_t id, const char *title, cons
 	b->name_at = name_mark != NULL && at < strlen(title) ? (uint8_t)at : 0;
 	name_mark = NULL;
 	b->kind = kind;
-	ui_st.banner_seq++;
+	if (CONFIG_VOICE)
+		ui_st.banner_seq++;
 	b->warn = warn;
 	b->id = id;
 	b->hold = kind == UI_BANNER_ZONE_OFFER;	// the offer is the user's to answer, not to miss

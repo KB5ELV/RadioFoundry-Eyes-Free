@@ -269,7 +269,7 @@ typedef struct {
 	uint8_t voice_cw_wpm;		// words per minute, MORSE_WPM_MIN..MAX; 0 = MORSE_WPM_DEFAULT
 	uint8_t voice_cw_pitch;		// the tone in 10 Hz, SETTINGS_CW_PITCH_MIN..MAX; 0 = SETTINGS_CW_PITCH_DEFAULT
 	// Voice prompts: SETTINGS_VOICE_* (appended: an older record reads 0, prompts off and the ready tone). Builds
-	// before bt_flags kept this byte at offset 407; a build without Bluetooth moves it here at load (settings.c)
+	// before bt_flags kept this byte at offset 407; a build with prompts and no Bluetooth moves it here at load
 	uint8_t voice_flags;
 	uint8_t reserved12;
 } settings_t;

@@ -278,11 +278,12 @@ settings_load_t settings_init(void)
 	mark_saved(&live);
 	live.power_levels = cur_levels;
 	dirty = levels != cur_levels;
-#if !CONFIG_BT
+#if CONFIG_VOICE && !CONFIG_BT
 	// voice_flags was at offset 407 until Bluetooth took that byte for bt_flags (settings-store.md 3). A build without
 	// Bluetooth never sets bt_flags, so a value there with voice_flags 0 is the prompts' setting from such a record.
 	// Moved, so an update doesn't leave a blind operator with a silent radio. After mark_saved: the record still holds
-	// the old byte, so the move goes into the next save
+	// the old byte, so the move goes into the next save. A build without the prompts leaves the byte for the next one
+	// with them
 	if (live.voice_flags == 0 && live.bt_flags != 0) {
 		live.voice_flags = (uint8_t)(live.bt_flags & SETTINGS_VOICE_BITS);
 		live.bt_flags = 0;
