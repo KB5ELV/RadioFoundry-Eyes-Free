@@ -1077,12 +1077,13 @@ Huge	Bardzo duży
 , category B only	, tylko kategoria be
 TALKING	Mówi
 WAKING RPT	Budzenie przemiennika
+WAITING	Oczekiwanie
 ADMITTED	Przyjęto
 ENDING	Kończenie
-Group	Grupa
 Finishing the call	Kończenie wywołania
 Release PTT to stop	Puść pe te te, aby zatrzymać
 late	późno
+EMERGENCY	Alarm
 Encrypted: not played	Zaszyfrowane: nie odtworzono
 Other TG: not played	Inna grupa: nie odtworzono
 MON: digital monitor	Monitor: monitor cyfrowy
@@ -1090,8 +1091,6 @@ PTT replies  Back stop	Pe te te odpowiada, wstecz zatrzymuje
 Receiving	Odbiór
 # D-STAR  PTT replies	Krzyżyk di star, pe te te odpowiada
 Squelch open	Blokada szumów otwarta
-left of	pozostało z
-No time limit	Bez limitu czasu
 Can't transmit	Nie można nadawać
 Transmit waits for it	Nadawanie na to czeka
 APRS:	A pe er es:

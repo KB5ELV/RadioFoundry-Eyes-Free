@@ -1077,12 +1077,13 @@ Huge	Golem
 , category B only	, samo kategorija be
 TALKING	Govori
 WAKING RPT	Budi se repetitor
+WAITING	Čeka se
 ADMITTED	Primljeno
 ENDING	Završava
-Group	Grupa
 Finishing the call	Poziv završava
 Release PTT to stop	Otpustite pe te te za zaustavljanje
 late	kasno
+EMERGENCY	Hitni poziv
 Encrypted: not played	Šifrirano: nije reproducirano
 Other TG: not played	Druga grupa: nije reproducirano
 MON: digital monitor	Monitor: digitalni monitor
@@ -1090,8 +1091,6 @@ PTT replies  Back stop	Pe te te odgovara, natrag zaustavlja
 Receiving	Prijem
 # D-STAR  PTT replies	Ljestve di star, pe te te odgovara
 Squelch open	Skvelč otvoren
-left of	preostalo od
-No time limit	Bez vremenskog ograničenja
 Can't transmit	Nije moguće odašiljati
 Transmit waits for it	Odašiljanje čeka na to
 APRS:	A pe er es:

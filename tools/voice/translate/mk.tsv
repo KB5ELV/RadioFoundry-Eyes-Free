@@ -1077,12 +1077,13 @@ Huge	Огромен
 , category B only	, само категорија бе
 TALKING	Зборува
 WAKING RPT	Се буди репетиторот
+WAITING	Се чека
 ADMITTED	Примено
 ENDING	Завршува
-Group	Група
 Finishing the call	Повикот завршува
 Release PTT to stop	Пуштете го пе те те за да запрете
 late	доцна
+EMERGENCY	Итен повик
 Encrypted: not played	Шифрирано: не е пуштено
 Other TG: not played	Друга говорна група: не е пуштено
 MON: digital monitor	Монитор: дигитален монитор
@@ -1090,8 +1091,6 @@ PTT replies  Back stop	Пе те те одговара, назад запира
 Receiving	Прием
 # D-STAR  PTT replies	Тараба ди стар, пе те те одговара
 Squelch open	Сквелчот е отворен
-left of	преостанато од
-No time limit	Без временско ограничување
 Can't transmit	Не може да се предава
 Transmit waits for it	Предавањето чека на тоа
 APRS:	А пе ер ес:
