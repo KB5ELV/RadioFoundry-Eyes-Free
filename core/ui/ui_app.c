@@ -1096,32 +1096,34 @@ static bool target_manual(void)
 #endif
 }
 
+// The text of a toast a key puts together (the toast keeps the pointer): one toast shows at a time, so they share it
+static char key_toast[32];
+_Static_assert(sizeof key_toast >= CODEPLUG_NAME_LEN + 12, "a zone's name fits with what comes before it");
+
 // Go to zone zi (leaving the VFO) and say so: "Zone: <name>", or "Home zone: <name>" for the Home zone side key
 static void zone_go(uint16_t zi, bool home)
 {
-	static char msg[CODEPLUG_NAME_LEN + 12];
 	if (view->vfo)
 		radio_req_vfo(false);
 	radio_req_zone(zi);
 	sbuf_t b;
-	sb_init(&b, msg, sizeof msg);
+	sb_init(&b, key_toast, sizeof key_toast);
 	sb_str(&b, home ? TR(ZONE_TOAST_HOME_ZONE, "Home zone: ") : TR(ZONE_TOAST_ZONE, "Zone: "));
 	char name[CODEPLUG_NAME_LEN + 1];
 	if (codeplug_zone_name(zi, name))
 		sb_str(&b, name);
-	ui_toast(msg);
+	ui_toast(key_toast);
 }
 
 // "Power High": the level a power change sets, said as the Quick tile's change is. The step itself is the radio
 // task's, after this toast, so the level is worked out here the same way (one up, wrapping)
 static void power_toast(uint8_t level)
 {
-	static char msg[16];
 	sbuf_t b;
-	sb_init(&b, msg, sizeof msg);
+	sb_init(&b, key_toast, sizeof key_toast);
 	sb_str(&b, TR(QUICK_TOAST_POWER, "Power "));
 	sb_str(&b, ui_power_name(level, view->ch.tx_hz));
-	ui_toast(msg);
+	ui_toast(key_toast);
 	ui_voice_cue(ui_cue_of(level, board.power_count));	// the toast answers for the list's own cue
 }
 
@@ -1139,7 +1141,6 @@ static void power_key(void)
 // gives none (0)
 static void signal_report(void)
 {
-	static char msg[24];
 	if (view->state == RS_TX || view->rssi_dbm == 0) {
 		ui_toast(TR(SIGNAL_TOAST_NO_READING, "No signal reading"));
 		return;
@@ -1147,7 +1148,7 @@ static void signal_report(void)
 	uint8_t over;
 	uint8_t s = smeter_units(view->rssi_dbm, view->ch.rx_hz, &over);
 	sbuf_t b;
-	sb_init(&b, msg, sizeof msg);
+	sb_init(&b, key_toast, sizeof key_toast);
 	sb_chr(&b, 'S');
 	sb_u32(&b, s, 1);
 	if (over != 0) {
@@ -1158,7 +1159,7 @@ static void signal_report(void)
 	sb_str(&b, ", ");
 	sb_i32(&b, view->rssi_dbm);
 	sb_str(&b, " dBm");
-	ui_toast(msg);
+	ui_toast(key_toast);
 }
 
 static void zone_step(int dir)
@@ -1707,7 +1708,6 @@ static void quick_activate(int tile)
 			(m == RADIO_MODE_DMR || m == RADIO_MODE_P25) && nxdn ? RADIO_MODE_NXDN :
 			(m == RADIO_MODE_DMR || m == RADIO_MODE_P25 || m == RADIO_MODE_NXDN) && ysf ? RADIO_MODE_YSF :
 			RADIO_MODE_FM;
-		static char msg[32];	// the toast keeps the pointer
 		sbuf_t b;
 		if (to != RADIO_MODE_FM && (view->am || view->bcast)) {
 			ui_toast(view->am ? TR(QUICK_WHY_AM_ONLY_AIR_BAND, "AM only in the air band") :
@@ -1718,7 +1718,7 @@ static void quick_activate(int tile)
 			quick_unavailable(kind);
 			break;
 		}
-		sb_init(&b, msg, sizeof msg);
+		sb_init(&b, key_toast, sizeof key_toast);
 		// The VFO keeps its mode; on a channel it is a temporary change, kept by holding OK, which the toast says as
 		// the timeslot tile's does ("Timeslot 2 for now"). A mode's name is never translated
 		if (view->vfo)
@@ -1728,7 +1728,7 @@ static void quick_activate(int tile)
 			sb_chr(&b, ' ');
 			sb_str(&b, TR(QUICK_TOAST_MODE_FOR_NOW, "for now"));
 		}
-		ui_toast(msg);
+		ui_toast(key_toast);
 		break;
 	}
 	case QT_MONITOR:
