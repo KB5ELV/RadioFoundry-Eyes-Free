@@ -252,8 +252,16 @@ static void test_ducks_received_audio(void)
 	// A key's stop: the audio side hasn't dropped its frames yet, so the player is still busy, but nothing is
 	// queued, so the key's own readout is spoken (ui_voice_key_done went silent on this)
 	CHECK(voice_busy() && !voice_queued());
+	uint32_t mark = voice_mark();
+	voice_poll();
+	CHECK(voice_mark() == mark);			// playing on changes nothing
 	CHECK(voice_say("zone"));
+	CHECK(voice_mark() != mark);
 	CHECK(voice_queued());
+	mark = voice_mark();
+	voice_stop();
+	CHECK(voice_mark() != mark);
+	CHECK(voice_say("zone"));
 	voice_stop();
 	for (int i = 0; i < AUDIO_BLOCK_SAMPLES; i++) {
 		spk[i] = 4000;

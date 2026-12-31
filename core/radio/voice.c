@@ -421,6 +421,11 @@ bool voice_pack_pending(void)
 	return pack_state == VOICE_PACK_UNREAD || pack_state == VOICE_PACK_CHECKING;
 }
 
+uint32_t voice_mark(void)
+{
+	return stats.said + stats.stops;
+}
+
 bool voice_queued(void)
 {
 #if CONFIG_VOICE_CW

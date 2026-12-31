@@ -54,11 +54,15 @@ void voice_get_stats(voice_stats_t *out)
 }
 bool voice_queued(void) { return busy; }
 bool voice_busy(void) { return talking; }	// the audio side: the brief readout's window counts at once
-void voice_stop(void) { busy = false; said[0] = 0; }	// the queue flushed
+static int stops;	// voice_stop calls
+static uint32_t mark;
+uint32_t voice_mark(void) { return mark; }
+void voice_stop(void) { busy = false; said[0] = 0; stops++; mark++; }	// the queue flushed
 bool voice_say(const char *text)
 {
 	if (!ready)
 		return false;
+	mark++;
 	size_t n = strlen(said);
 	snprintf(said + n, sizeof said - n, "%s%s", n != 0 ? "|" : "", text);
 	return true;
@@ -936,6 +940,46 @@ static void test_callers(void)
 	CHECK(ui_voice_status(true));
 	CHECK(strstr(said, "|Last caller|DL1ABC Maximilianus Oberschleissheimerstrasse BY") != NULL);
 
+	// A new call cuts the name still being said, and its own caller is named after it. The same station too, though
+	// it was named within the minute: it wasn't heard whole
+	for (int i = 0; i < 2; i++) {
+		if (i == 0) {
+			run_keep("wait:61000");
+			run("rx:3100008,91,g");
+			passes(500);
+			run("rxend");
+			talking = true;			// from here on it is being said
+			CHECK(after(1500, "DL1ABC Maximilianus Oberschleissheimerstrasse BY"));
+		}
+		int n = stops;
+		passes(300);
+		CHECK(stops == n);			// no call: said to the end
+		run("rx:9991234,91,g");
+		ui_voice_tick();
+		CHECK(stops == n + 1);
+		talking = false;
+		passes(500);
+		CHECK(stops == n + 1 && said[0] == 0);	// once
+		run("rxend");
+		talking = true;
+		CHECK(after(1500, name));
+	}
+	// Not a call that isn't played, nor what a key asked for since
+	int kept = stops;
+	run("rx:9990077,91,g");
+	v->dmr.state = RDMR_RX_OTHER;
+	ui_voice_tick();
+	CHECK(stops == kept);
+	run("rxend");
+	CHECK(ui_voice_status(false));
+	kept = stops;
+	run("rx:9990077,91,g");
+	ui_voice_tick();
+	CHECK(stops == kept);
+	talking = false;
+	run("rxend");
+	passes(1500);
+
 	// A private call to us says so
 	run("rx:9990078,0,p");
 	passes(500);
@@ -985,7 +1029,18 @@ static void test_callers(void)
 	run("p25rx:1234567,1");
 	passes(500);
 	run("p25rxend");
+	talking = true;
 	CHECK(after(1500, "1234567"));
+	kept = stops;
+	run("p25rx:1234568,2,o");		// another talkgroup's: not heard, so the name goes on
+	ui_voice_tick();
+	CHECK(stops == kept);
+	run("p25rxend");
+	run("p25rx:1234568,1");
+	ui_voice_tick();
+	CHECK(stops == kept + 1);
+	talking = false;
+	run("p25rxend");
 	(void)fresh(SETTINGS_VOICE_MENUS);
 }
 

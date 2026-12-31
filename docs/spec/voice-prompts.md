@@ -328,6 +328,9 @@ above. `ui_caller_heard` gives the name:
   it isn't said.
 - The same caller isn't named again within `UI_VOICE_CALLER_AGAIN_MS` (one minute), so an over that arrives in pieces is
   named once.
+- A call that is played cuts the name of the one before, as spelling a long text takes many seconds. Its own caller is
+  named after it, and so is a station whose name was cut, even within the minute. Only the name is cut: once a key or an
+  event has spoken after it (`voice_mark`), the call leaves that alone.
 
 The last caller is remembered with the setting off too, for the full status readout (6).
 

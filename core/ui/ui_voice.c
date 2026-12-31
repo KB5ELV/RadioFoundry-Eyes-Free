@@ -676,14 +676,48 @@ static struct {
 #endif
 	bool to_us;		// in a private call to us
 	bool due;		// to be named once the radio is quiet
+	bool saying;		// the name is being said, and nothing after it (voice_mark is still mark)
+	uint32_t mark;
 	uint32_t named;		// who was named last (hash), and when
 	uint32_t named_ms;
 } caller;
 
+// A call is heard: the squelch is open, or a digital call is played (not another talkgroup's, nor an encrypted one)
+static bool call_played(const radio_view_t *v)
+{
+	if (v->state != RS_RX) {
+		return false;
+	}
+	switch (v->ch.mode) {
+#if CONFIG_DMR
+	case RADIO_MODE_DMR: return v->dmr.state == RDMR_RX;
+#endif
+#if CONFIG_P25
+	case RADIO_MODE_P25: return (v->p25.flags & RADIO_P25_PLAYED) != 0;
+#endif
+#if CONFIG_NXDN
+	case RADIO_MODE_NXDN: return (v->nxdn.flags & RADIO_NXDN_PLAYED) != 0;
+#endif
+#if CONFIG_YSF
+	case RADIO_MODE_YSF: return (v->ysf.flags & RADIO_YSF_PLAYED) != 0;
+#endif
+	default: return true;
+	}
+}
+
 // After a call the caller's name, talker alias, callsign or ID (Settings > Sound > Say callers), at Status and above.
-// Not over the call, whose audio it would cover, and not once the operator answers: they know who it was
+// Not over a call, whose audio it would cover (the next one cuts it), and not once the operator answers: they know who it
+// was
 static void caller_say(const radio_view_t *v)
 {
+	if (caller.saying && (!voice_busy() || voice_mark() != caller.mark)) {
+		caller.saying = false;	// said to the end, or a key or an event has spoken since: that isn't cut
+	}
+	if (caller.saying && call_played(v)) {
+		voice_stop();
+		caller.saying = false;
+		caller.named = 0;	// not heard whole: the same station is named again after this call
+	}
 	if (ui_caller_heard(v, caller.text, sizeof caller.text, &caller.to_us)) {
 		caller.due = true;
 		return;
@@ -708,6 +742,8 @@ static void caller_say(const radio_view_t *v)
 	if (caller.to_us) {
 		say_shown(TR(CALL_VALUE_PRIVATE_TO_YOU, "Private to you"));
 	}
+	caller.saying = true;
+	caller.mark = voice_mark();
 }
 
 // The ready signal (8), once per start when the pack check is done: two rising notes, "ready", or an error tone when

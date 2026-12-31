@@ -101,8 +101,9 @@ until the call has ended, then says the caller's name from your contacts, or eve
 them, such as the callsign, name and town. If it has neither, it says the talker alias, the callsign or the ID. After a
 private call to you it adds "Private to you".
 
-The radio doesn't repeat the same caller within a minute, and it stays quiet if you press PTT before it has spoken. Say
-callers is off at first, because on a busy talkgroup the names fill the pauses between calls.
+The radio doesn't repeat the same caller within a minute, and it stays quiet if you press PTT before it has spoken. If
+a new call comes in while it is still saying the name, it stops so you can hear the call, and names the new caller
+after it. Say callers is off at first, because on a busy talkgroup the names fill the pauses between calls.
 
 ## Tone cues
 
