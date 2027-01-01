@@ -174,6 +174,11 @@ application base and written after the BL2 starts and crashes, and the applicati
 its update loader (white screen, red LED) until an IAP install. The board profile says which radios have a BL2; on one
 without a profile, the word at 0xC000 does. `f4stub.py` does the same for the Arm radios with a BL2.
 
+`--replace-stage` writes the image as given over the BL2. It is for putting the manufacturer's firmware back through the stub:
+the radio then starts what the image holds at the application base, and RadioFoundry goes back in through the radio's
+factory update mode. A RadioFoundry image is still taken only with its BL2 (the install image): its application alone
+is refused, with or without the option.
+
 ### The voice pack's row
 
 `--write-q128 FILE --q128-range START:` writes the data flash of an HR_C7000 radio inside its voice pack row only
