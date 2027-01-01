@@ -59,8 +59,8 @@ python3 tools/voicepack.py build --lang mk --engine rhvoice --voice <a Macedonia
 
 The `--translate` route and `mk.tsv` are Zvonimir Stanecic's (zvonimirek222@yandex.com), with thanks to Dorota
 Krać, who made his first tests possible. To start a language, copy a mapping and replace the right column. After a firmware update, rebuild: new texts are
-named as missing. `mk.tsv` is Macedonian. `pl.tsv` (Polish), `hr.tsv` (Croatian) and `sl.tsv` (Slovenian) are
-drafts that a native speaker must check before use.
+named as missing. `mk.tsv` is Macedonian. `pl.tsv` (Polish), `hr.tsv` (Croatian), `sl.tsv` (Slovenian) and `ru.tsv`
+(Russian) are drafts that a native speaker must check before use.
 
 A **word list** (`--words`, vocab format: `key | spoken`) still works with either route. Its entries win over the
 others for the same key, for a few words said differently: a place or club name. A word from the list needs no line in

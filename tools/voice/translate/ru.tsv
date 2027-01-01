@@ -1,0 +1,1590 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The RadioFoundry Authors
+# DRAFT: Russian spoken for a screen in English, machine-drafted. A native speaker must check every line before a
+# pack built from it goes on a radio. Build: tools/voicepack.py build --lang ru --engine rhvoice --voice <voice>
+# --translate tools/voice/translate/ru.tsv (docs/dev/voice-languages.md)
+# Each line: the English text the radio shows (the pack's key), a tab, the Russian the voice says.
+Couldn't save satellite TLE	Не удалось сохранить данные спутников тэ эль е
+PC Loader Connected	Подключён загрузчик компьютера
+Power-cycle to exit	Для выхода выключите и включите рацию
+CI build	Автоматическая сборка
+Build service	Служба сборки
+Pull request	Пул реквест
+Local build	Локальная сборка
+Fork	Форк
+Unknown	Неизвестно
+MCU:	Микроконтроллер
+Flash:	Флеш-память
+Display:	Дисплей
+DMR chip:	Микросхема дэ эм эр
+RF chip:	Радиомикросхема
+Hardware:	Аппаратура
+not set	не задано
+Off	Выключено
+ago	назад
+North	Север
+Northeast	Северо-восток
+East	Восток
+Southeast	Юго-восток
+South	Юг
+Southwest	Юго-запад
+West	Запад
+Northwest	Северо-запад
+OK Menu  * Quick	Окей меню, звёздочка быстрые настройки
+OK Menu  Hold OK Quick	Окей меню, удерживать окей быстрые настройки
+Not saved	Не сохранено
+All call	Общий вызов
+For now only: save it in qdmr	Только временно: сохраните это в ку дэ эм эр
+Talk target: not in this build	Адресат разговора: нет в этой сборке
+Default now:	Теперь по умолчанию
+Talking to	Разговор с абонентом
+No calls heard yet	Вызовов пока не слышно
+Message from	Сообщение от
+Sent to	Отправлено для
+Delivered to	Доставлено для
+No answer from	Нет ответа от
+Not delivered: send again	Не доставлено: отправьте снова
+Call alert from	Оповещение о вызове от
+PTT replies	Пэ тэ тэ ответить
+Private call from	Личный вызов от
+answered (	ответил
+Off or out of range: try later	Выключен или вне зоны связи: попробуйте позже
+Hotspot started by host	Хотспот запущен компьютером
+OK stops it	Окей остановить
+APRS message from	Сообщение а пэ эр эс от
+Couldn't save: try again	Не удалось сохранить: попробуйте снова
+answered the alert	ответил на оповещение
+Couldn't switch off	Не удалось выключить
+Turn the knob off	Выключите ручкой
+⤓ Channel from	Канал от
+⤓ Zone from	Зона от
+Not sent to	Не отправлено для
+Try again on a DMR channel	Попробуйте снова на канале дэ эм эр
+Updated	Обновлено
+Imported	Импортировано
+trunked: system not set up	транковый: система не настроена
+channel, receive only	канал, только приём
+channels, receive only	каналов, только приём
+Zone not imported	Зона не импортирована
+Bands:	Диапазоны
+Type at least the MHz digits	Введите хотя бы цифры мегагерц
+Not in a band: type more digits	Вне диапазона: введите больше цифр
+All digits typed: OK or # tunes	Все цифры введены: окей или решётка настроить
+Digital monitor on	Цифровой монитор включён
+Digital monitor off	Цифровой монитор выключен
+Keys locked: hold * to unlock	Клавиши заблокированы: для разблокировки удерживайте звёздочку
+Keys locked: hold Back to unlock	Клавиши заблокированы: для разблокировки удерживайте назад
+VFO settings save automatically	Настройки вэ эф о сохраняются автоматически
+Stop hotspot to save	Чтобы сохранить, остановите хотспот
+Nothing to save	Нечего сохранять
+Pick a saved channel	Выберите сохранённый канал
+Channel saving unavailable	Сохранение каналов недоступно
+Saved to channel	Сохранено в канал
+Save busy: try again	Идёт сохранение: попробуйте снова
+Home zone:	Домашняя зона
+Zone:	Зона
+Only one zone	Только одна зона
+Copied to VFO	Скопировано в вэ эф о
+Already in VFO	Уже в вэ эф о
+VFO: no DMR in this build	Вэ эф о: в этой сборке нет дэ эм эр
+VFO: no FM in this build	Вэ эф о: в этой сборке нет эф эм
+VFO: frequency outside its bands	Вэ эф о: частота вне диапазонов
+VFO: not in this build	Вэ эф о: нет в этой сборке
+Back to channels	Возврат к каналам
+Scan: not in this build	Сканирование: нет в этой сборке
+Scan stopped	Сканирование остановлено
+Scanning the band	Сканирование диапазона
+Scanning this zone	Сканирование этой зоны
+Not scanning	Сканирование не идёт
+Skipped until the scan stops	Пропускается до конца сканирования
+Nothing to skip yet	Пока нечего пропускать
+Default:	По умолчанию
+Speed dial	Быстрый набор
+is empty: set it in qdmr	не задан: задайте его в ку дэ эм эр
+Call stopped	Вызов остановлен
+Reply ended	Ответ завершён
+Back to the channel's UR	Возврат к у эр канала
+Changes undone	Изменения отменены
+Can't transmit there	Там нельзя передавать
+Color code: not in this build	Цветовой код: нет в этой сборке
+DG-ID: not in this build	Дэ гэ ай ди: нет в этой сборке
+FM only: this is a DMR channel	Только эф эм: это канал дэ эм эр
+FM only: this is a P25 channel	Только эф эм: это канал пэ двадцать пять
+FM only: this is NXDN	Только эф эм: это эн икс дэ эн
+Not in this build	Нет в этой сборке
+Privacy: not in this build	Шифрование: нет в этой сборке
+VFO: one mode in this build	Вэ эф о: в этой сборке один режим
+VOX: not on this radio yet	Вокс: на этой рации пока нет
+Bandwidth 25 kHz	Ширина полосы двадцать пять килогерц
+Bandwidth 12.5 kHz	Ширина полосы двенадцать с половиной килогерц
+Up/Dn tone  # TX/RX	Вверх или вниз тон, решётка передача или приём
+AM only in the air band	А эм только в авиадиапазоне
+FM only in the broadcast band	Эф эм только в вещательном диапазоне
+for now	временно
+VOX off	Вокс выключен
+VOX on: speak to transmit	Вокс включён: говорите для передачи
+Timeslot 1	Таймслот один
+Timeslot 2	Таймслот два
+Timeslot 1 for now	Таймслот один временно
+Timeslot 2 for now	Таймслот два временно
+Privacy on for now	Шифрование временно включено
+Privacy off	Шифрование выключено
+No privacy key: set one in Settings > Privacy	Нет ключа шифрования: задайте его в меню Настройки, затем Шифрование
+Power	Мощность
+All digits typed: OK sets TX	Все цифры введены: окей задать передачу
+Tone for RX and TX	Тон для приёма и передачи
+Tone for TX only	Тон только для передачи
+Tone for RX only	Тон только для приёма
+No actions here	Здесь нет действий
+Emergency acknowledged	Тревога подтверждена
+Hotspot stopped	Хотспот остановлен
+Hotspot on: OK stops it	Хотспот включён: окей остановить
+No item with that number	Нет пункта с таким номером
+Nothing to save here	Здесь нечего сохранять
+Nothing to open	Нечего открывать
+Find:	Поиск
+No match: Back deletes a key	Нет совпадений: назад удаляет символ
+Receive only. Sensitivity not rated	Только приём. Чувствительность не нормируется
+Emergency: not in this build	Тревога: нет в этой сборке
+Emergency needs a DMR channel and ID	Для тревоги нужны канал дэ эм эр и ай ди
+EMERGENCY sent: hold again to cancel	Тревога отправлена: для отмены удерживайте снова
+Emergency canceled	Тревога отменена
+Call back: DMR only	Обратный вызов: только дэ эм эр
+PTT is off while locked: hold * to unlock	При блокировке пэ тэ тэ отключено: для разблокировки удерживайте звёздочку
+PTT is off while locked: hold Back to unlock	При блокировке пэ тэ тэ отключено: для разблокировки удерживайте назад
+Keys unlocked	Клавиши разблокированы
+Talk target: DMR channels only	Адресат разговора: только каналы дэ эм эр
+Talkgroup name first	Сначала название разговорной группы
+Talkgroup number first	Сначала номер разговорной группы
+Volume: use the knob	Громкость: используйте ручку
+Voice prompts: not in this build	Голосовые подсказки: нет в этой сборке
+Not used here	Здесь не используется
+Switching off in 1 min	Выключение через одну минуту
+Any key keeps it on	Нажмите любую клавишу, чтобы не выключать
+Battery	Батарея
+: charge soon	скоро потребуется зарядка
+Back on	Снова включено
+Poll: no short data	Опрос: нет коротких данных
+That zone was deleted	Эта зона удалена
+APRS TX	Передача а пэ эр эс
+Moved to	Перемещено в
+1 min	Одна минута
+2 min	Две минуты
+5 min	Пять минут
+10 min	Десять минут
+15 min	Пятнадцать минут
+30 min	Тридцать минут
+PTT	Пэ тэ тэ
+Auto	Авто
+None	Нет
+Both	Оба
+Computer	Компьютер
+Fixed	Фиксированные
+N America	Северная Америка
+Europe	Европа
+Australia	Австралия
+New Zealand	Новая Зеландия
+Japan	Япония
+China	Китай
+Custom	Свой вариант
+Set your callsign (the radio name) in qdmr.	Задайте свой позывной, имя рации, в ку дэ эм эр.
+No APRS frequency: pick a region.	Нет частоты а пэ эр эс: выберите регион.
+Pick a frequency in a ham band this radio sends on.	Выберите частоту в любительском диапазоне, на котором эта рация передаёт.
+No APRS tones on this radio; DMR positions work.	На этой рации нет тонов а пэ эр эс; координаты дэ эм эр работают.
+APRS: not in this build	А пэ эр эс: нет в этой сборке
+No callsign	Нет позывного
+on	включено
+(sending)	отправка
+No position	Нет координат
+Next in	Следующая через
+Sent	Отправлено
+Send position now	Отправить координаты сейчас
+Send mode	Режим отправки
+Frequency	Частота
+Path	Маршрут
+Interval	Интервал
+Position after PTT	Координаты после пэ тэ тэ
+SmartBeaconing	Умный маяк
+Send via	Отправлять через
+KISS on USB	Кисс через ю эс би
+Stations heard	Услышанные станции
+Mute APRS audio	Заглушить звук а пэ эр эс
+NMEA on USB	Эн эм е а через ю эс би
+As channel	Как в канале
+Sending position	Отправка координат
+Set your callsign first	Сначала задайте свой позывной
+Can't send now	Сейчас нельзя отправить
+Beacons off	Маяки выключены
+This radio can't receive APRS	Эта рация не принимает а пэ эр эс
+0-9 pick  Back	Цифры выбор, назад
+Heard	Услышано
+# newest  Back	Решётка самые новые, назад
+Nothing heard yet	Пока ничего не слышно
+Message	Сообщение
+No longer in list	Уже нет в списке
+Distance	Расстояние
+Direct	Напрямую
+Via digipeater	Через диджипитер
+Position age	Давность координат
+Speed	Скорость
+Course	Курс
+Symbol	Символ
+Packets	Пакеты
+OK choose  Back	Окей выбор, назад
+Send to	Отправить для
+Call CQ	Общий вызов цэ ку
+Call last caller	Вызвать последнего абонента
+Echo test	Эхо-тест
+Link reflector	Подключить рефлектор
+Unlink	Отключить
+Gateway info	Сведения о шлюзе
+My call	Мой позывной
+Suffix	Суффикс
+Reflector and module: REF030C	Рефлектор и модуль: эр е эф ноль три ноль цэ
+Link: press PTT once	Подключение: нажмите пэ тэ тэ один раз
+Saved	Сохранено
+D-STAR channels only	Только каналы ди стар
+Calling CQ	Идёт вызов цэ ку
+No caller heard yet	Вызывающих пока не слышно
+Calling the last caller	Вызов последнего абонента
+Echo: talk, then listen	Эхо: говорите, затем слушайте
+Unlink: press PTT once	Отключение: нажмите пэ тэ тэ один раз
+Info: press PTT once	Сведения: нажмите пэ тэ тэ один раз
+D-STAR: not in this build	Ди стар: нет в этой сборке
+Not a D-STAR channel	Это не канал ди стар
+Air Band AM	Авиадиапазон а эм
+No tone	Без тона
+Can't watch that channel: pick another	Этот канал нельзя прослушивать: выберите другой
+B is the channel you are on: pick another	Бэ — это текущий канал: выберите другой
+Dual watch on	Двойной приём включён
+Dual watch off: on B	Двойной приём выключен: на бэ
+Dual watch off: on A	Двойной приём выключен: на а
+Press Back again to stop dual watch	Нажмите назад ещё раз, чтобы остановить двойной приём
+Talking on B	Разговор на бэ
+Talking on A	Разговор на а
+Talk back on B	Ответ на бэ
+Talk back on A	Ответ на а
+That is A: pick another	Это а: выберите другой
+That is B: pick another	Это бэ: выберите другой
+Only one channel in this zone	В этой зоне только один канал
+No other channel here: A has it	Другого канала нет: он занят стороной а
+No other channel here: B has it	Другого канала нет: он занят стороной бэ
+Turn on dual watch first	Сначала включите двойной приём
+B zone:	Зона бэ
+A zone:	Зона а
+No other zone	Другой зоны нет
+No other channel to watch	Нет другого канала для прослушивания
+DMR call	Вызов дэ эм эр
+P25 call	Вызов пэ двадцать пять
+NXDN call	Вызов эн икс дэ эн
+AM signal	Сигнал а эм
+FM signal	Сигнал эф эм
+to you	вам
+Dual watch off: on	Двойной приём выключен: на
+Dual watch off: scanning	Двойной приём выключен: сканирование
+B: VFO	Бэ: вэ эф о
+A: VFO	А: вэ эф о
+Talk on B	Говорить на бэ
+Talk on A	Говорить на а
+Change A	Сменить а
+Change B	Сменить бэ
+Caller	Вызывающий
+Stop, stay on B	Остановить, остаться на бэ
+Stop, stay on A	Остановить, остаться на а
+Dual Watch	Двойной приём
+1-5 pick  Back	От одного до пяти выбор, назад
+Watch on	Прослушивать на
+OK watch  0-9 find  Back	Окей прослушивать, цифры поиск, назад
+Zone for	Зона для
+OK pick  Back	Окей выбор, назад
+Contacts	Контакты
+Messages	Сообщения
+Recent	Недавние
+Channels	Каналы
+Tools	Инструменты
+Settings	Настройки
+Roaming	Роуминг
+Ch	Канал
+Channel	Канал
+Contact	Контакт
+Talk to TG	Говорить с группой
+Private call	Личный вызов
+Tune VFO to	Настроить вэ эф о на
+Create contact	Создать контакт
+Phone call	Телефонный звонок
+Menu	Меню
+No actions for this result	Для этого результата нет действий
+PTT talk  OK open  # more	Пэ тэ тэ говорить, окей открыть, решётка ещё
+Status	Состояние
+Sky	Небо
+Signal	Сигнал
+Grid	Локатор
+good	хороший
+fair	средний
+poor	слабый
+3D Fix	Координаты три дэ
+2D Fix	Координаты два дэ
+Fix	Координаты
+Searching	Поиск
+No signal	Нет сигнала
+used,	используется
+seen	видно
+Sats	Спутники
+Lat	Широта
+Lon	Долгота
+Alt	Высота
+No positions yet	Координат пока нет
+No satellites yet	Спутников пока нет
+of	из
+in the fix	в расчёте
+No fix yet	Координаты пока не определены
+No GPS, or it is off	Джи пи эс нет или он выключен
+Settings > Location	Настройки, затем Местоположение
+Up Down page  Back	Вверх или вниз страница, назад
+Last caller	Последний абонент
+Zones	Зоны
+new	новое
+Scanning	Сканирование
+Channels: not in this build	Каналы: нет в этой сборке
+1-7 open  Back	От одного до семи открыть, назад
+Talk to	Говорить с абонентом
+Radio check	Проверка рации
+Call alert	Оповещение о вызове
+Position	Координаты
+In contacts	В контактах
+Save as contact	Сохранить как контакт
+Speak status	Озвучить состояние
+Save to channel	Сохранить в канал
+Make channel default	Сделать для канала основным
+Poll short data	Запросить короткие данные
+Messages: not in this build	Сообщения: нет в этой сборке
+Checking	Проверка
+Radio check: not in this build	Проверка рации: нет в этой сборке
+Call alert to	Оповещение о вызове для
+Call alert: not in this build	Оповещение о вызове: нет в этой сборке
+Position requests: not in this build	Запросы координат: нет в этой сборке
+Already in your contacts	Уже есть в контактах
+Add contacts in qdmr	Добавьте контакты в ку дэ эм эр
+Polling	Опрос
+1-9 pick  PTT talk  Back	От одного до девяти выбор, пэ тэ тэ говорить, назад
+OK	Окей
+On my way	Уже еду
+Call me	Вызовите меня
+Can't talk now	Сейчас не могу говорить
+To callsign	Кому, позывной
+Enter	Ввести
+Write...	Написать
+Request acknowledgment	Запросить подтверждение
+Include position	Добавить координаты
+Couldn't send: try again	Не удалось отправить: попробуйте снова
+Sending to	Отправка для
+Callsign	Позывной
+To	Кому
+OK send  Back	Окей отправить, назад
+(no name)	без имени
+New contact	Новый контакт
+0-9 find  OK talk  # more	Цифры поиск, окей говорить, решётка ещё
+No contact matches	Подходящих контактов нет
+No contacts: add them in qdmr	Контактов нет: добавьте их в ку дэ эм эр
+Back	Назад
+Contacts: not in this build	Контакты: нет в этой сборке
+New APRS message	Новое сообщение а пэ эр эс
+OK open  # reply  Back	Окей открыть, решётка ответить, назад
+No messages yet	Сообщений пока нет
+Full message	Полное сообщение
+Reply "OK"	Ответить окей
+Reply "On my way"	Ответить уже еду
+Call	Вызвать
+Delete	Удалить
+Message deleted	Сообщение удалено
+Couldn't delete: try again	Не удалось удалить: попробуйте снова
+From	От кого
+OK choose  # more  Back	Окей выбор, решётка ещё, назад
+Private	Личный
+PTT talk  # more  Back	Пэ тэ тэ говорить, решётка ещё, назад
+Create New Zone	Создать новую зону
+Here,	Здесь,
+Here	Здесь
+VFO: type a frequency	Вэ эф о: введите частоту
+The VFO has no channel list	У вэ эф о нет списка каналов
+OK go  # channels  0-9 find	Окей перейти, решётка каналы, цифры поиск
+No zones	Зон нет
+System not set up	Система не настроена
+Couldn't save now: try again	Сейчас не удалось сохранить: попробуйте снова
+Add channel	Добавить канал
+Zone options	Параметры зоны
+⤒ Share zone to...	Поделиться зоной
+⤒ Share channel to...	Поделиться каналом
+Zone sharing: not in this build	Обмен зонами: нет в этой сборке
+Saving the zone: try again	Зона сохраняется: попробуйте снова
+Private ID	Личный ай ди
+Go to a DMR channel to send	Для отправки перейдите на канал дэ эм эр
+Can't send now: try again	Сейчас нельзя отправить: попробуйте снова
+via	через
+Sending	Отправка
+Share To	Кому отправить
+0-9 find or ID  OK send  Back	Цифры поиск или ай ди, окей отправить, назад
+No contacts: type an ID	Контактов нет: введите ай ди
+Import	Импортировать
+Preview	Просмотр
+Reject	Отклонить
+Busy saving: try again	Идёт сохранение: попробуйте снова
+Importing...	Импорт
+No channel in this radio's bands	Нет каналов в диапазонах этой рации
+Offer rejected	Предложение отклонено
+, from	, от
+not in band	вне диапазона
+trunked channel unavailable: system not set up	транковый канал недоступен: система не настроена
+trunked channels unavailable: system not set up	транковых каналов недоступно: система не настроена
+Channel Share Received ⤓	Получен канал
+Zone Share Received ⤓	Получена зона
+No share waiting	Нет ожидающих предложений
+Not in band	Вне диапазона
+OK or Back returns	Окей или назад вернуться
+No zone offer waiting	Нет ожидающего предложения зоны
+Add to Zone	Добавить в зону
+OK add  Back	Окей добавить, назад
+OK go  # edit  0-9 find	Окей перейти, решётка изменить, цифры поиск
+OK go  # share  0-9 find	Окей перейти, решётка поделиться, цифры поиск
+OK go  0-9 find  Back	Окей перейти, цифры поиск, назад
+Empty zone	Пустая зона
+That's the most it can hold	Больше не поместится
+Name	Название
+Satellite	Спутник
+1 ABC	Один, а бэ цэ
+2 ABC	Два, а бэ цэ
+Back delete  # ABC/123/abc  OK keep	Назад удалить, решётка прописные буквы, цифры или строчные буквы, окей оставить
+Back delete  # ABC/123/abc  OK send	Назад удалить, решётка прописные буквы, цифры или строчные буквы, окей отправить
+New from current	Новый из текущего
+Not in any zone: add it to one to use it	Не входит ни в одну зону: чтобы использовать, добавьте в зону
+No free channel	Нет свободного канала
+OK details  # go  0-9 find	Окей подробности, решётка перейти, цифры поиск
+No channels	Каналов нет
+New Channel	Новый канал
+Radio's	Как в рации
+Number	Номер
+Mode	Режим
+Rate	Скорость
+RX only	Только приём
+Bandwidth	Ширина полосы
+RX CTCSS/DCS	Приём си ти си эс эс или ди си эс
+TX CTCSS/DCS	Передача си ти си эс эс или ди си эс
+Tone burst	Тональный вызов
+AES key	Ключ а е эс
+Color code	Цветовой код
+Timeslot	Таймслот
+TX contact	Контакт передачи
+RX group list	Список групп приёма
+Own ID	Свой ай ди
+Direct mode	Прямой режим
+Talk permit beeps	Сигналы разрешения передачи
+Talker alias TS1	Псевдоним говорящего, таймслот один
+Talker alias TS2	Псевдоним говорящего, таймслот два
+TX time-out	Ограничение времени передачи
+Scan	Сканирование
+Battery saver	Экономия батареи
+Tune to this ch	Настроить этот канал
+Save	Сохранить
+Save as new channel	Сохранить как новый канал
+Talkaround	Прямая связь
+Yes	Да
+No	Нет
+Skipped	Пропускается
+Scanned	Сканируется
+Give it a name first	Сначала задайте название
+RX is outside the radio's bands	Приём вне диапазонов рации
+TX can't transmit there: set RX only	Там нельзя передавать: выберите только приём
+Receive only band: set FM	Диапазон только для приёма: выберите эф эм
+Pick a TX contact first	Сначала выберите контакт передачи
+NXDN IDs go up to 65519	Ай ди эн икс дэ эн — до шестидесяти пяти тысяч пятисот девятнадцати
+No changes to save	Нет изменений для сохранения
+Saved as channel	Сохранено как канал
+Saved channel	Сохранён канал
+IDs go up to 16776415	Ай ди — до шестнадцати миллионов семисот семидесяти шести тысяч четырёхсот пятнадцати
+DCS codes use digits 0-7	В кодах ди си эс только цифры от нуля до семи
+F7F is for repeaters	Эф семь эф — для ретрансляторов
+Not changed: 0 to 495, steps of 15	Не изменено: от нуля до четырёхсот девяноста пяти, с шагом пятнадцать
+Not a DCS code	Это не код ди си эс
+CTCSS goes 60.0 to 260.0	Си ти си эс эс — от шестидесяти до двухсот шестидесяти
+Save first: hold OK	Сначала сохраните: удерживайте окей
+Air band: receive only	Авиадиапазон: только приём
+Broadcast: receive only	Радиовещание: только приём
+Tones: not in this build	Тоны: нет в этой сборке
+Save as new channel to use another number	Чтобы использовать другой номер, сохраните как новый канал
+Zones: change them with qdmr for now	Зоны: пока меняйте их в ку дэ эм эр
+Empty channel	Пустой канал
+OK change  hold OK save  Back	Окей изменить, удерживать окей сохранить, назад
+OK tunes to it  Back	Окей настроиться, назад
+No, keep editing	Нет, продолжить правку
+Yes, save	Да, сохранить
+Yes, discard	Да, отменить изменения
+settings will be removed	настройки будут удалены
+Discard this new contact?	Отказаться от нового контакта?
+Discard the changes to this channel?	Отменить изменения этого канала?
+Unsaved Changes	Несохранённые изменения
+Save as DMR?	Сохранить как дэ эм эр?
+Save as FM?	Сохранить как эф эм?
+OK choose  Back keep editing	Окей выбор, назад продолжить правку
+Type	Тип
+Talkgroup	Разговорная группа
+Channel's	Как в канале
+Type its ID first	Сначала введите ай ди
+Private IDs go up to 16776415	Личные ай ди — до шестнадцати миллионов семисот семидесяти шести тысяч четырёхсот пятнадцати
+Talkgroups go up to 16777214	Разговорные группы — до шестнадцати миллионов семисот семидесяти семи тысяч двухсот четырнадцати
+Already a contact:	Уже есть в контактах:
+No room for more contacts	Нет места для новых контактов
+Saved contact	Сохранён контакт
+IDs go up to 16777214	Ай ди — до шестнадцати миллионов семисот семидесяти семи тысяч двухсот четырнадцати
+Move up	Переместить вверх
+Move down	Переместить вниз
+Copy here	Копировать сюда
+Edit channel	Изменить канал
+Remove from zone	Убрать из зоны
+Already first	Уже первый
+Already last	Уже последний
+Zone full	Зона заполнена
+Removed from	Убрано из
+1-6 pick  Back	От одного до шести выбор, назад
+Added to	Добавлено в
+OK add  0-9 find  Back	Окей добавить, цифры поиск, назад
+Every channel is in it	В ней уже все каналы
+In	Входит
+Rename	Переименовать
+Copy as new zone	Копировать как новую зону
+Delete zone	Удалить зону
+Renamed	Переименовано
+Added	Добавлено
+No room for another zone	Нет места для ещё одной зоны
+Copied as	Скопировано как
+Empty zone: nothing to send	Пустая зона: нечего отправлять
+It holds every channel: it stays	В ней все каналы: она остаётся
+1-4 pick  Back	От одного до четырёх выбор, назад
+1-3 pick  Back	От одного до трёх выбор, назад
+No, keep it	Нет, оставить
+Yes, delete	Да, удалить
+Deleted	Удалено
+? Channels stay.	? Каналы останутся.
+OK choose  Back cancel	Окей выбор, назад отмена
+OK pick  0-9 find  Back	Окей выбор, цифры поиск, назад
+None stored	Ничего не сохранено
+Hotspot	Хотспот
+About	О рации
+Codeplug	Кодплаг
+USB Network	Сеть ю эс би
+Single-Freq Repeater	Одночастотный ретранслятор
+User	Пользователь
+User (ERDM)	Пользователь, е эр дэ эм
+Repeater	Ретранслятор
+Repeater (ERDM style)	Ретранслятор, стиль е эр дэ эм
+No GPS, or it is off (Settings > Location)	Джи пи эс нет или он выключен, Настройки, затем Местоположение
+No fix yet. Go outside, away from buildings.	Координаты пока не определены. Выйдите на улицу, подальше от зданий.
+Fix,	Координаты,
+satellites	спутников
+Altitude	Высота
+Start MMDVMHost or Pi-Star on a computer on USB: hotspot mode starts by itself.	Запустите эм эм дэ вэ эм хост или пай стар на компьютере через ю эс би: режим хотспота включится сам.
+Hotspot: not in this build	Хотспот: нет в этой сборке
+None: built-in channels	Нет: встроенные каналы
+Built-in channels	Встроенные каналы
+Written by the CPS	Записан программой настройки
+Other firmware's codeplug: ignored	Кодплаг другой прошивки: не используется
+Channels: up to	Каналы: до
+USB is a network adapter: IP over DMR. qdmr and the hotspot are off until you switch back.	Ю эс би работает как сетевой адаптер: ай пи через дэ эм эр. Ку дэ эм эр и хотспот отключены, пока вы не переключите обратно.
+USB is a serial port: qdmr, hotspot. As a network adapter it carries IP over DMR.	Ю эс би работает как последовательный порт: ку дэ эм эр, хотспот. Как сетевой адаптер он передаёт ай пи через дэ эм эр.
+USB network: not in this build	Сеть ю эс би: нет в этой сборке
+The VFO has no SFR role. Pick one below.	У вэ эф о нет роли одночастотного ретранслятора. Выберите роль ниже.
+Off here: the role needs DMR and one frequency (no split).	Здесь выключено: для роли нужны дэ эм эр и одна частота, без разноса.
+This channel has no SFR role. Set Repeater or User in the Codeplug Editor, on a channel with one frequency.	У этого канала нет роли одночастотного ретранслятора. Задайте ретранслятор или пользователя в редакторе кодплага, на канале с одной частотой.
+In TS	Вход таймслот
+, out TS	, выход таймслот
+Off: transmit not allowed now	Выключено: передача сейчас запрещена
+Sending its CW ID	Передаёт свой телеграфный позывной
+Repeating a call	Ретранслирует вызов
+Hang time	Время удержания
+Listening	Прослушивание
+User of an ERDM repeater	Пользователь ретранслятора е эр дэ эм
+User of a repeater	Пользователь ретранслятора
+Talk on TS	Говорить на таймслоте
+, hear TS	, слушать на таймслоте
+and TS	и таймслот
+Single-freq repeater: not in this build	Одночастотный ретранслятор: нет в этой сборке
+Role	Роль
+Inbound slot	Входной таймслот
+Switch USB to serial	Переключить ю эс би на последовательный порт
+Switch USB to network	Переключить ю эс би на сеть
+Stop hotspot	Остановить хотспот
+Pick a role first	Сначала выберите роль
+No USB network on this radio	На этой рации нет сети ю эс би
+USB is a network adapter now	Теперь ю эс би работает как сетевой адаптер
+USB is a serial port again	Ю эс би снова работает как последовательный порт
+DMR ID	Ай ди дэ эм эр
+Radio name	Имя рации
+Boot 1	Заставка один
+Boot 2	Заставка два
+Fusion callsign	Позывной фьюжн
+Saved in the codeplug	Сохранено в кодплаге
+Radio:	Рация:
+IDs start at 1	Ай ди начинаются с единицы
+DMR ID saved	Ай ди дэ эм эр сохранён
+Typing: not in this build	Ввод текста: нет в этой сборке
+My Radio	Моя рация
+0-9 type  OK edit/save  Back	Цифры ввод, окей изменить или сохранить, назад
+OK edit  Back	Окей изменить, назад
+ARS server	Сервер а эр эс
+IP gateway	Шлюз ай пи
+Registering	Регистрация
+Registered	Зарегистрировано
+Refused	Отказано
+No answer	Нет ответа
+ARS:	А эр эс:
+Data Services	Службы данных
+Freq Trim	Подстройка частоты
+At	На частоте
++ to increase frequency	Плюс увеличивает частоту
++ to increase freq	Плюс увеличивает частоту
+0-9 type  # +/-  OK set	Цифры ввод, решётка плюс или минус, окей задать
+Up Down  # +/-  OK done	Вверх или вниз, решётка плюс или минус, окей готово
+Up to 10.0 ppm	До десяти пи пи эм
+Source:	Источник:
+Image:	Образ:
+Firmware:	Прошивка:
+Release:	Выпуск:
+Build:	Сборка:
+Date:	Дата:
+License:	Лицензия:
+Maintainers:	Сопровождающие:
+Maintainer:	Сопровождающий:
+Contributors:	Участники:
+Spleen font: BSD-2-Clause	Шрифт Сплин: лицензия би эс ди, два пункта
+JetBrains Mono font: OFL-1.1	Шрифт Джетбрейнс Моно: о эф эль один точка один
+Noto Sans CJK SC font: OFL-1.1	Шрифт Ното Санс си джей кей: о эф эль один точка один
+AMBE+2 codec: DVSI (stock)	Кодек амбе плюс два: дэ вэ эс ай, заводской
+Synced	Синхронно
+Per site	По сайтам
+Roaming works on channels, not the VFO.	Роуминг работает на каналах, а не в вэ эф о.
+Off in this zone. On, the radio moves between the zone's repeaters.	В этой зоне выключен. Если включить, рация будет переходить между ретрансляторами зоны.
+This channel is not a repeater site.	Этот канал не является сайтом ретранслятора.
+Needs two sites in the zone with the same talkgroup.	Нужны два сайта в зоне с одной и той же разговорной группой.
+Searching sites...	Поиск сайтов
+Site	Сайт
+dBm, weak	дэ бэ эм, слабый
+Locked to this site	Закреплено за этим сайтом
+Beacons: surveying	Маяки: обследование
+Beacons: learning	Маяки: обучение
+Roaming: not in this build	Роуминг: нет в этой сборке
+Roam in this zone	Роуминг в этой зоне
+Roam now	Искать сайт сейчас
+Lock to this site	Закрепить за этим сайтом
+Site survey	Обследование сайтов
+Beacon interval	Интервал маяка
+Beacon length	Длительность маяка
+Wake probe	Пробуждающий запрос
+Must match the repeaters	Должно совпадать с ретрансляторами
+Wake probe on: transmits on silent sites	Пробуждающий запрос включён: передаёт на молчащих сайтах
+Wake probe off: listening only	Пробуждающий запрос выключен: только прослушивание
+Roaming works on channels	Роуминг работает на каналах
+Roaming on for	Роуминг включён для
+Roaming off	Роуминг выключен
+Turn roaming on first	Сначала включите роуминг
+Can't roam on this channel	На этом канале роуминг невозможен
+Already searching	Поиск уже идёт
+Locked to	Закреплено за
+Roaming again	Роуминг возобновлён
+1-7 pick  Back	От одного до семи выбор, назад
+Ask	Спрашивать
+No crash recorded.	Сбоев не записано.
+Restarted after a crash. Send the report to	Перезапуск после сбоя. Отправить отчёт для
+Report sent	Отчёт отправлен
+crashes in a row	сбоев подряд
+Ran for	Время работы
+, build	, сборка
+Send report	Отправить отчёт
+After a crash	После сбоя
+Clear	Очистить
+Not now	Не сейчас
+Pick Send to first	Сначала выберите, кому отправить
+Sending crash report	Отправка отчёта о сбое
+Pick Send to as well	Выберите также, кому отправить
+Crash record cleared	Запись о сбое удалена
+Crash Log	Журнал сбоев
+Crash reports to	Отчёты о сбоях для
+this contact	этого контакта
+0-9 find  OK pick  Back	Цифры поиск, окей выбор, назад
+Crash report sent	Отчёт о сбое отправлен
+Crash report not sent	Отчёт о сбое не отправлен
+open  Back	открыть, назад
+Diagnostics	Диагностика
+Zones/Chs Received	Полученные зоны и каналы
+YSF Rooms	Комнаты игрек эс эф
+Network	Сеть
+Serial	Последовательный порт
+YSF Rooms: on a Fusion channel	Комнаты игрек эс эф: на канале фьюжн
+10s/dim	Десять секунд, затем затемнение
+30s/dim	Тридцать секунд, затем затемнение
+1m/dim	Одна минута, затем затемнение
+2m/dim	Две минуты, затем затемнение
+Never	Никогда
+Dark	Тёмная
+Light	Светлая
+High contrast	Высокий контраст
+Night (red)	Ночная, красная
+Red	Красный
+Orange	Оранжевый
+Yellow	Жёлтый
+Teal	Бирюзовый
+Light blue	Голубой
+Purple	Фиолетовый
+Pink	Розовый
+3 min	Три минуты
+Degrees	Градусы
+Deg min sec	Градусы, минуты, секунды
+Nothing	Ничего
+Monitor	Монитор
+Talk target	Адресат разговора
+Power level	Уровень мощности
+Next zone	Следующая зона
+Prev zone	Предыдущая зона
+Scan skip	Пропуск при сканировании
+Monitor toggle	Переключить монитор
+Key lock	Блокировка клавиш
+Copy to VFO	Копировать в вэ эф о
+VFO/Channel	Вэ эф о или канал
+Call back	Обратный вызов
+TG name / number	Название или номер группы
+Emergency	Тревога
+Automatic	Автоматически
+ETSI short	Этси короткий
+By DMR ID	По ай ди дэ эм эр
+First copy	Первая копия
+Dual-path RX	Приём двумя путями
+Speaker	Динамик
+On air	В эфир
+Speaker + air	Динамик и эфир
+Menus	Меню
+Verbose	Подробно
+Volume	Громкость
+Key tones	Звуки клавиш
+Tone volume	Громкость тонов
+Talk permit tone	Тон разрешения передачи
+Call end tone	Тон конца вызова
+TOT warning tone	Тон предупреждения о конце времени передачи
+Battery tone	Тон разряда батареи
+TX denied tone	Тон запрета передачи
+Scan stop tone	Тон остановки сканирования
+Emergency tone	Тон тревоги
+Voice prompts	Голосовые подсказки
+Phonetic spelling	Фонетический алфавит
+Say callers	Объявлять абонентов
+Tone cues	Звуковые сигналы
+Message tone	Тон сообщения
+Vibrate	Вибрация
+DMR start tone	Начальный тон дэ эм эр
+DMR end tone	Конечный тон дэ эм эр
+DMR idle tone	Тон ожидания дэ эм эр
+FM start tone	Начальный тон эф эм
+FM end tone	Конечный тон эф эм
+FM idle tone	Тон ожидания эф эм
+Start steps	Шаги начала
+End steps	Шаги конца
+Idle steps	Шаги ожидания
+Brightness	Яркость
+Backlight Dim/Off	Затемнение или отключение подсветки
+Theme	Тема
+Highlight color	Цвет выделения
+Filled status bar	Закрашенная строка состояния
+Large text	Крупный текст
+Hint row	Строка подсказок
+Language	Язык
+Reply window	Время на ответ
+TX timeout	Ограничение времени передачи
+Default squelch	Шумоподавитель по умолчанию
+VFO step	Шаг вэ эф о
+FM broadcast step	Шаг вещательного эф эм
+Mic gain	Усиление микрофона
+Mic AGC	Автоматическая регулировка усиления микрофона
+Mic noise reduction	Шумоподавление микрофона
+Monitor new channel	Прослушивать новый канал
+Show talker alias	Показывать псевдоним говорящего
+Dual watch talk back	Ответ при двойном приёме
+Dual watch delay	Задержка двойного приёма
+SFR receive	Приём одночастотного ретранслятора
+SFR CW ID	Телеграфный позывной одночастотного ретранслятора
+Digital monitor now	Цифровой монитор сейчас
+Key type	Тип ключа
+Key	Ключ
+Auto lock	Автоблокировка
+PTT when locked	Пэ тэ тэ при блокировке
+Knob when locked	Ручка при блокировке
+Position format	Формат координат
+Send position	Отправлять координаты
+Answer GPS requests	Отвечать на запросы джи пи эс
+Position source	Источник координат
+Fixed position	Фиксированные координаты
+Send in DMR calls	Отправлять в вызовах дэ эм эр
+Save GPS position	Сохранить координаты джи пи эс
+Hotspot allowed	Хотспот разрешён
+Answer radio checks	Отвечать на проверку рации
+Answer call alerts	Отвечать на оповещения о вызове
+TFTP codeplug write	Запись кодплага по тэ эф тэ пэ
+Message format	Формат сообщений
+Accept zone shares	Принимать зоны от других
+USB network at start	Сеть ю эс би при включении
+PC answers data	На данные отвечает компьютер
+USB address	Адрес ю эс би
+Auto power off	Автоматическое выключение
+Low battery warning	Предупреждение о низком заряде
+hold	удерживать
+Long press time	Время долгого нажатия
+Key repeat	Повтор клавиши
+Up/Down on Home	Вверх или вниз на главном экране
+DMR ID and name	Ай ди дэ эм эр и имя
+Fusion radio ID	Ай ди рации фьюжн
+Factory reset	Сброс к заводским настройкам
+RX past bands	Приём за пределами диапазонов
+Sound	Звук
+Talk & listen	Разговор и приём
+Privacy	Шифрование
+Location	Местоположение
+Connections	Подключения
+Power saving	Энергосбережение
+Keys	Клавиши
+Signaling tones	Сигнальные тоны
+Advanced	Дополнительно
+0-9 open  Back	Цифры открыть, назад
+Step	Шаг
+Standard sound	Стандартный звук
+Length:	Длительность:
+Start Tone	Начальный тон
+End Tone	Конечный тон
+Idle Tone	Тон ожидания
+Not changed:	Не изменено:
+, steps of	, с шагом
+0-9 type  OK next  Back	Цифры ввод, окей дальше, назад
+Standard	Стандартно
+steps	шагов
+Digital monitor: not in this build	Цифровой монитор: нет в этой сборке
+Talk permit tone: not in this build	Тон разрешения передачи: нет в этой сборке
+DMR: not in this build	Дэ эм эр: нет в этой сборке
+This radio has no vibration motor	В этой рации нет вибромотора
+Colors are for color screens	Цвета только для цветных экранов
+Night theme: red only	Ночная тема: только красный
+Mic gain: not in this build	Усиление микрофона: нет в этой сборке
+Mic AGC sets the level	Уровень задаёт автоматическая регулировка
+Noise reduction: not in this build	Шумоподавление: нет в этой сборке
+Not on this radio	На этой рации нет
+Mic AGC: not in this build	Автоматическая регулировка усиления микрофона: нет в этой сборке
+Talker alias: not in this build	Псевдоним говорящего: нет в этой сборке
+Pick a key type first	Сначала выберите тип ключа
+No GPS on this radio	На этой рации нет джи пи эс
+DMR position: not in this build	Координаты дэ эм эр: нет в этой сборке
+Diagnostics: not in this build	Диагностика: нет в этой сборке
+Monitor key holds it, * 5 latches it	Клавиша монитора удерживает, звёздочка пять фиксирует
+GPS position saved	Координаты джи пи эс сохранены
+No current GPS fix	Сейчас нет координат джи пи эс
+Settings are saved as you change them	Настройки сохраняются при изменении
+OK change  Back	Окей изменить, назад
+No, keep settings	Нет, оставить настройки
+Yes, reset	Да, сбросить
+Factory settings restored	Заводские настройки восстановлены
+Reset: not in this build	Сброс: нет в этой сборке
+Restore factory defaults? Channels stay. This can't be undone.	Восстановить заводские настройки? Каналы останутся. Это нельзя отменить.
+Set them with qdmr	Задайте их в ку дэ эм эр
+Current	Текущий
+Reply	Ответить
+Listen	Слушать
+Type a number...	Ввести номер
+Select contact...	Выбрать контакт
+PTT once  OK use  Hold OK set	Пэ тэ тэ один раз, окей использовать, удерживать окей задать
+Skip channel for now	Временно пропускать канал
+Stay here	Остаться здесь
+Always skip	Всегда пропускать
+Scan stopped here	Сканирование остановлено здесь
+Edit scan lists in qdmr	Изменяйте списки сканирования в ку дэ эм эр
+In use	Используется
+Cancel	Отмена
+Start new	Начать новый
+Use anyway	Всё равно использовать
+New codeplug started	Начат новый кодплаг
+Old codeplug kept: edit again	Старый кодплаг оставлен: измените снова
+Back up first. Start new erases contacts, callsign and DMR ID.	Сначала сделайте резервную копию. Начать новый сотрёт контакты, позывной и ай ди дэ эм эр.
+Old codeplug	Старый кодплаг
+Latitude	Широта
+Longitude	Долгота
+Up to 90 N/S, 180 E/W	До девяноста север или юг, до ста восьмидесяти восток или запад
+Rooms: waiting for the node	Комнаты: ожидание узла
+Rooms: on a Fusion channel	Комнаты: на канале фьюжн
+Saved room	Сохранённая комната
+Save room	Сохранить комнату
+Room saved	Комната сохранена
+Rooms: no saved room	Комнаты: нет сохранённой комнаты
+Rooms: join a room first	Комнаты: сначала войдите в комнату
+Rooms: could not save	Комнаты: не удалось сохранить
+Refresh	Обновить
+Node ID	Ай ди узла
+Node	Узел
+Node name	Имя узла
+Room ID	Ай ди комнаты
+Room	Комната
+Connect	Подключить
+Disconnect	Отключить
+Room list	Список комнат
+Search	Поиск
+Waiting...	Ожидание
+No room	Нет комнаты
+Type an ID	Введите ай ди
+rooms	комнат
+Type text	Введите текст
+Talk to: pick a Fusion channel	Адресат: выберите канал фьюжн
+Destination set	Адресат задан
+Type the room's ID first	Сначала введите ай ди комнаты
+No rooms: ask the node for its list	Комнат нет: запросите список у узла
+TLE is 14+ days old; refresh from site	Данным тэ эль е больше четырнадцати дней; обновите с сайта
+TLE update failed	Не удалось обновить тэ эль е
+TLE update queued	Обновление тэ эль е в очереди
+Satellite unavailable	Спутник недоступен
+↑ in	восход через
+↓ in	заход через
+Other satellite	Другой спутник
+Visible	Виден
+Below horizon	За горизонтом
+Waiting for position/time	Ожидание координат или времени
+Now	Сейчас
+Predicting passes	Расчёт пролётов
+No TLEs: load from site	Нет тэ эль е: загрузите с сайта
+TLE age	Возраст тэ эль е
+GPS/time unavailable	Джи пи эс или время недоступны
+No passes in next 24h	В ближайшие двадцать четыре часа пролётов нет
+Next passes	Следующие пролёты
+Up Down pick  Back	Вверх или вниз выбор, назад
+Catalog	Каталог
+Tracking	Сопровождение
+Next pass	Следующий пролёт
+Visible now	Сейчас виден
+Calculating	Вычисление
+Beyond forecast	За пределами прогноза
+Up Down satellite  OK track  Hold OK arm  # TLE  Back	Вверх или вниз спутник, окей сопровождать, удерживать окей активировать, решётка тэ эль е, назад
+Up Down satellite  OK track  # TLE  Back	Вверх или вниз спутник, окей сопровождать, решётка тэ эль е, назад
+SO-50 arm requested	Запрошена активация эс о пятьдесят
+Tracking not stopped	Сопровождение не остановлено
+Tracking stopped	Сопровождение остановлено
+IDLE	Свободно
+NO TX	Без передачи
+DUAL	Двойной приём
+ROAM	Роуминг
+MON	Монитор
+Link	Соединение
+next over	следующая передача
+D-STAR: radio can't	Ди стар: рация не может
+No callsign set	Позывной не задан
+No RAM for voice	Нет памяти для голоса
+No audio stream	Нет аудиопотока
+Receiver refused	Приёмник отказал
+TX not calibrated	Передача не откалибрована
+VW: not played	Широкий голос: не воспроизводится
+Data: not played	Данные: не воспроизводятся
+Other DG-ID: not played	Другой дэ гэ ай ди: не воспроизводится
+No codec: voice off	Нет кодека: голос отключён
+ID	Ай ди
+Caller unknown	Абонент неизвестен
+Fusion	Фьюжн
+Fusion: not on this radio	Фьюжн: на этой рации нет
+Fusion TX not calibrated	Передача фьюжн не откалибрована
+Finding system	Поиск системы
+Blocked system	Система заблокирована
+Wait	Ждите
+Queued	В очереди
+Denied	Отказано
+Reg. denied	В регистрации отказано
+Control channel	Канал управления
+Following	Слежение
+No TX frequency	Нет частоты передачи
+Any DG-ID	Любой дэ гэ ай ди
+Broadcast FM	Радиовещание эф эм
+Restart to apply	Перезапустите, чтобы применить
+Set:	Задано:
+Turn the radio off and on	Выключите и включите рацию
+Settings>Advanced>Hardware	Настройки, затем Дополнительно, затем Аппаратура
+This channel is RX only	Этот канал только для приёма
+TX time-out reached	Время передачи истекло
+System stopped TX	Система остановила передачу
+No TX frequency set	Частота передачи не задана
+AES key or TX disabled	Ключ а е эс или передача отключены
+AES: saving, try again	А е эс: сохранение, попробуйте снова
+Mode: not in this build	Режим: нет в этой сборке
+DMR modem not running	Модем дэ эм эр не работает
+Channel busy	Канал занят
+No repeater answered	Ни один ретранслятор не ответил
+Modem refused to send	Модем отказался передавать
+Hotspot mode: PTT off	Режим хотспота: пэ тэ тэ отключено
+No DMR ID in codeplug	В кодплаге нет ай ди дэ эм эр
+Repeater channel: PTT off	Канал ретранслятора: пэ тэ тэ отключено
+Radio refused to send	Рация отказалась передавать
+Air bench: PTT off	Испытания в эфире: пэ тэ тэ отключено
+This mode: receive only	Этот режим: только приём
+No control channel	Нет канала управления
+Not registered yet	Ещё не зарегистрировано
+System denied the call	Система отклонила вызов
+No answer from system	Система не отвечает
+Voice channel unusable	Голосовой канал непригоден
+Blocked system: no TX	Система заблокирована: без передачи
+Another system heard	Слышна другая система
+Incompatible system	Несовместимая система
+Registration refused	В регистрации отказано
+Unknown channel	Неизвестный канал
+Not allowed here	Здесь не разрешено
+Tune into a band, then PTT	Настройтесь на диапазон, затем нажмите пэ тэ тэ
+Pick another channel	Выберите другой канал
+Release PTT to talk again	Чтобы говорить снова, отпустите пэ тэ тэ
+Add codec with rfoundry	Добавьте кодек программой эр фаундри
+Wait for the call to end	Дождитесь конца вызова
+Check CC and range	Проверьте цветовой код и дальность
+Release PTT, try again	Отпустите пэ тэ тэ и попробуйте снова
+OK stop hotspot	Окей остановить хотспот
+Set your DMR ID in qdmr	Задайте свой ай ди дэ эм эр в ку дэ эм эр
+Tune out of the band	Выйдите из диапазона
+Pick a user channel to talk	Чтобы говорить, выберите канал пользователя
+End the bench on the PC	Завершите испытания на компьютере
+Check system settings	Проверьте настройки системы
+Ask to add your ID	Попросите добавить ваш ай ди
+Set it in the codeplug	Задайте это в кодплаге
+Set it: # then My call	Задайте: решётка, затем мой позывной
+Phone line	Телефонная линия
+Private to you	Лично вам
+Private to	Личный вызов для
+Sending ID	Передача ай ди
+Repeating	Ретрансляция
+SFR repeater	Одночастотный ретранслятор
+DMR modem off	Модем дэ эм эр выключен
+Incoming private call	Входящий личный вызов
+Press PTT to answer	Чтобы ответить, нажмите пэ тэ тэ
+Fallback	Аварийный режим
+Other system	Другая система
+Reg. refused	В регистрации отказано
+In call	Идёт вызов
+Calling	Вызов
+Ready	Готово
+System	Система
+Lock	Закреплено
+Roam?	Роуминг?
+DMon	Цифровой монитор
+Priv	Шифрование
+Cannot join	Не удаётся подключиться
+Tiny	Очень малая
+Small	Малая
+Large	Большая
+Huge	Очень большая
+, net	, сеть
+, category A only	, только категория а
+, category B only	, только категория бэ
+TALKING	Говорит
+WAKING RPT	Пробуждение ретранслятора
+WAITING	Ожидание
+ADMITTED	Разрешено
+ENDING	Завершение
+Finishing the call	Завершение вызова
+Release PTT to stop	Чтобы остановить, отпустите пэ тэ тэ
+late	поздний вход
+EMERGENCY	Тревога
+Encrypted: not played	Зашифровано: не воспроизводится
+Other TG: not played	Другая группа: не воспроизводится
+MON: digital monitor	Монитор: цифровой монитор
+PTT replies  Back stop	Пэ тэ тэ ответить, назад остановить
+Receiving	Приём
+# D-STAR  PTT replies	Решётка ди стар, пэ тэ тэ ответить
+Squelch open	Шумоподавитель открыт
+Can't transmit	Передача невозможна
+Transmit waits for it	Передача ждёт этого
+APRS:	А пэ эр эс:
+Last activity	Последняя активность
+No activity yet	Активности пока нет
+OK tune  Back delete	Окей настроить, назад удалить
+# skip  Back stop scan	Решётка пропустить, назад остановить сканирование
+# caller  Back end reply	Решётка абонент, назад завершить ответ
+Digital monitor  Back off	Цифровой монитор, назад выключить
+Back undo  Hold OK save	Назад отменить, удерживать окей сохранить
+Back: VFO's talk target	Назад: адресат вэ эф о
+Back: channel's talkgroup	Назад: разговорная группа канала
+0-9 freq  * Quick  Up/Dn	Цифры частота, звёздочка быстрые настройки, вверх или вниз
+Narrow	Узкая
+Busy	Занято
+SENDING on	ОТПРАВКА на
+TALKING on	РАЗГОВОР на
+Receiving on A and B	Приём на а и бэ
+Receiving on	Приём на
+, muted	, без звука
+# 1 back to B  Back stop	Решётка один вернуться на бэ, назад остановить
+# 1 back to A  Back stop	Решётка один вернуться на а, назад остановить
+# 1 talk on B  Back stop	Решётка один говорить на бэ, назад остановить
+# 1 talk on A  Back stop	Решётка один говорить на а, назад остановить
+# options  Back stop	Решётка параметры, назад остановить
+# Open	Решётка открыть
+# Actions	Решётка действия
+Back hide	Назад скрыть
+Up/Dn more  Back	Вверх или вниз ещё, назад
+OK acknowledge  Back hide	Окей подтвердить, назад скрыть
+Vol	Громкость
+DMR	Дэ эм эр
+APRS RX	Приём а пэ эр эс
+No fix: no range	Нет координат: нет расстояния
+Saved in Stations heard	Сохранено в услышанных станциях
+In Stations heard	В услышанных станциях
+Muted	Без звука
+Up Down change  OK done	Вверх или вниз изменить, окей готово
+STARTING	ЗАПУСК
+TX NET	Передача из сети
+RX RF	Приём из эфира
+No frequency yet	Частоты пока нет
+Net	Сеть
+No calls yet	Вызовов пока нет
+Squelch	Шумоподавитель
+Tone	Тон
+Width	Ширина
+Bright	Яркость
+Color	Цветовой код
+Digital monitor	Цифровой монитор
+TX freq	Частота передачи
+DG-ID	Дэ гэ ай ди
+Tone TX	Тон передачи
+Tone RX	Тон приёма
+Copy	Копировать
+All	Все
+Up/Dn: +/- offset  Type: TX freq	Вверх или вниз: сдвиг плюс или минус. Ввод: частота передачи
+OK sets	Окей задать
+Quick	Быстрые настройки
+1-9 change  Hold OK save	От одного до девяти изменить, удерживать окей сохранить
+0 All settings  Hold OK save	Ноль все настройки, удерживать окей сохранить
+This firmware may be for another version of this radio	Возможно, эта прошивка для другой версии этой рации
+* more  Back	Звёздочка ещё, назад
+Couldn't write the codeplug: not saved	Не удалось записать кодплаг: не сохранено
+Couldn't read the channel: not saved	Не удалось прочитать канал: не сохранено
+Zone full: not saved	Зона заполнена: не сохранено
+Already in this zone	Уже в этой зоне
+Already at the end	Уже в конце
+That zone is gone	Этой зоны больше нет
+That channel is gone	Этого канала больше нет
+Couldn't read the channel: for now only	Не удалось прочитать канал: только временно
+Not a stored contact: for now only	Контакт не сохранён: только временно
+Codeplug not written: for now only	Кодплаг не записан: только временно
+Reset: the settings couldn't be saved	Сброс: не удалось сохранить настройки
+Reset: native area couldn't be erased	Сброс: не удалось стереть собственную область
+Couldn't save the keys: for now only	Не удалось сохранить ключи: только временно
+That zone is full	Эта зона заполнена
+Not enough free channels	Недостаточно свободных каналов
+Not enough free contacts	Недостаточно свободных контактов
+Not a zone this radio reads	Эта рация не читает такую зону
+The offer is gone	Предложения больше нет
+hundred	сто
+thousand	тысяч
+point	точка
+minus	минус
+plus	плюс
+a	а
+b	бэ
+c	цэ
+d	дэ
+e	е
+f	эф
+g	гэ
+h	аш
+i	и
+j	йот
+k	ка
+l	эль
+m	эм
+n	эн
+o	о
+p	пэ
+q	ку
+r	эр
+s	эс
+t	тэ
+u	у
+v	вэ
+w	дубль вэ
+x	икс
+y	игрек
+z	зет
+alfa	альфа
+bravo	браво
+charlie	чарли
+delta	дельта
+echo	эхо
+foxtrot	фокстрот
+golf	гольф
+hotel	отель
+india	индия
+juliett	джульетта
+kilo	кило
+lima	лима
+mike	майк
+november	новембер
+oscar	оскар
+papa	папа
+quebec	квебек
+romeo	ромео
+sierra	сьерра
+tango	танго
+uniform	юниформ
+victor	виктор
+whiskey	виски
+x-ray	экс рэй
+yankee	янки
+zulu	зулу
+megahertz	мегагерц
+kilohertz	килогерц
+hertz	герц
+watts	ватт
+milliwatts	милливатт
+volts	вольт
+percent	процентов
+decibels	децибел
+seconds	секунд
+minutes	минут
+kilometers	километров
+miles	миль
+vfo	вэ эф о
+fm	эф эм
+p25	пэ двадцать пять
+nxdn	эн икс дэ эн
+ysf	игрек эс эф
+c4fm	цэ четыре эф эм
+d-star	ди стар
+simplex	симплекс
+offset	сдвиг
+receive	приём
+transmit	передача
+cues	сигналы
+low	низкая
+high	высокая
+unavailable	недоступно
+home	главный экран
+star	звёздочка
+hash	решётка
+slash	косая черта
+dash	дефис
+dot	точка
+space	пробел
+comma	запятая
+apostrophe	апостроф
+ampersand	амперсанд
+open bracket	открывающая скобка
+close bracket	закрывающая скобка
+underscore	подчёркивание
+exclamation mark	восклицательный знак
+question mark	вопросительный знак
+capitals	прописные буквы
+lower case	строчные буквы
+numbers	цифры
+pinyin	пиньинь
+empty	пусто
+Voice	Голос
+Ready signal	Сигнал готовности
+battery low	Батарея разряжена
+battery critical	Критический заряд батареи
+0	ноль
+1	один
+2	два
+3	три
+4	четыре
+5	пять
+6	шесть
+7	семь
+8	восемь
+9	девять
+10	десять
+11	одиннадцать
+12	двенадцать
+13	тринадцать
+14	четырнадцать
+15	пятнадцать
+16	шестнадцать
+17	семнадцать
+18	восемнадцать
+19	девятнадцать
+20	двадцать
+30	тридцать
+40	сорок
+50	пятьдесят
+60	шестьдесят
+70	семьдесят
+80	восемьдесят
+90	девяносто
+21	двадцать один
+22	двадцать два
+23	двадцать три
+24	двадцать четыре
+25	двадцать пять
+26	двадцать шесть
+27	двадцать семь
+28	двадцать восемь
+29	двадцать девять
+31	тридцать один
+32	тридцать два
+33	тридцать три
+34	тридцать четыре
+35	тридцать пять
+36	тридцать шесть
+37	тридцать семь
+38	тридцать восемь
+39	тридцать девять
+41	сорок один
+42	сорок два
+43	сорок три
+44	сорок четыре
+45	сорок пять
+46	сорок шесть
+47	сорок семь
+48	сорок восемь
+49	сорок девять
+51	пятьдесят один
+52	пятьдесят два
+53	пятьдесят три
+54	пятьдесят четыре
+55	пятьдесят пять
+56	пятьдесят шесть
+57	пятьдесят семь
+58	пятьдесят восемь
+59	пятьдесят девять
+61	шестьдесят один
+62	шестьдесят два
+63	шестьдесят три
+64	шестьдесят четыре
+65	шестьдесят пять
+66	шестьдесят шесть
+67	шестьдесят семь
+68	шестьдесят восемь
+69	шестьдесят девять
+71	семьдесят один
+72	семьдесят два
+73	семьдесят три
+74	семьдесят четыре
+75	семьдесят пять
+76	семьдесят шесть
+77	семьдесят семь
+78	семьдесят восемь
+79	семьдесят девять
+81	восемьдесят один
+82	восемьдесят два
+83	восемьдесят три
+84	восемьдесят четыре
+85	восемьдесят пять
+86	восемьдесят шесть
+87	восемьдесят семь
+88	восемьдесят восемь
+89	восемьдесят девять
+91	девяносто один
+92	девяносто два
+93	девяносто три
+94	девяносто четыре
+95	девяносто пять
+96	девяносто шесть
+97	девяносто семь
+98	девяносто восемь
+99	девяносто девять
+100	сто
+200	двести
+300	триста
+400	четыреста
+500	пятьсот
+600	шестьсот
+700	семьсот
+800	восемьсот
+900	девятьсот
+FM only: this is YSF	Только эф эм: это игрек эс эф
+GPS in YSF calls on	Джи пи эс в вызовах игрек эс эф включён
+GPS in YSF calls off	Джи пи эс в вызовах игрек эс эф выключен
+0-9 type  OK set  Back	Цифры ввод, окей задать, назад
+Automatic beacons	Автоматические маяки
+Beacons on	Маяки включены
+YSF call	Вызов игрек эс эф
+YSF callsign	Позывной игрек эс эф
+YSF RID	Ай ди рации игрек эс эф
+Letters, digits, - and / only	Только буквы, цифры, дефис и косая черта
+Read only	Только чтение
+Rooms	Комнаты
+Talkaround/Rev	Прямая связь или реверс
+8-bit (1-255)	Восемь бит, от одного до двухсот пятидесяти пяти
+16-bit (0-65535)	Шестнадцать бит, от нуля до шестидесяти пяти тысяч пятисот тридцати пяти
+Hand mic speaker	Динамик ручного микрофона
+Default power	Мощность по умолчанию
+Monitor by default	Монитор по умолчанию
+Send in YSF calls	Отправлять в вызовах игрек эс эф
+This radio has one power level	У этой рации один уровень мощности
+No Bluetooth module found	Модуль блютуз не найден
+Rooms: on a YSF channel	Комнаты: на канале игрек эс эф
+Type a room ID first	Сначала введите ай ди комнаты
+0-9 room  OK send  Back	Цифры комната, окей отправить, назад
+Next page	Следующая страница
+Waiting for the node...	Ожидание узла
+Nothing found	Ничего не найдено
+No list yet	Списка пока нет
+OK connect  Back	Окей подключить, назад
+RPT	Ретранслятор
+DIR	Напрямую
+RVS	Реверс
+Phase 2 call skipped	Вызов второй фазы пропущен
+DMR modem is restarting	Модем дэ эм эр перезапускается
+Unsupported baseband version	Неподдерживаемая версия базового процессора
+Encrypted channels can't send text	Шифрованные каналы не могут отправлять текст
+RX-only system: no TX	Система только для приёма: без передачи
+Set callsign in My radio	Задайте позывной в меню Моя рация
+Report the baseband version	Сообщите версию базового процессора
+Not DN voice: not played	Это не голос дэ эн: не воспроизводится
+Send GPS	Отправлять джи пи эс
+Open	Открыть
+dmr	дэ эм эр
+fusion	фьюжн
+Power level not calibrated	Уровень мощности не откалиброван
+Can't tune this frequency	Нельзя настроить эту частоту
+Pick another power level	Выберите другой уровень мощности
+# The radio's own words the screen's catalog doesn't hold
+In Zones	В зонах
+OK in/out  Back	Окей добавить или убрать, назад
+Backlight tests	Проверка подсветки
+OK next  Hold OK store	Окей дальше, удерживать окей сохранить
+Press OK to choose first	Сначала нажмите окей для выбора
+Already stored	Уже сохранено
+Not stored	Не сохранено
+Stored: restart to apply	Сохранено: перезапустите, чтобы применить
+Stored	Сохранено
+charge soon	скоро потребуется зарядка
+Bluetooth	Блютуз
+Motorola	Моторола
+Anytone	Энитон
+ETSI	Этси
+TMS	Тэ эм эс
+AFSK	А эф эс ка
+SSID	Эс эс ай ди
+NAC	Эн а цэ
+RAN	Эр а эн
+RX	Приём
+TX	Передача
+RX DG-ID	Дэ гэ ай ди приёма
+TX DG-ID	Дэ гэ ай ди передачи
+VOX	Вокс
+GPS	Джи пи эс
+AM	А эм
+DN	Дэ эн
+VW	Широкий голос
+TG	группа
+TS	таймслот
+TS1	таймслот один
+TS2	таймслот два
+CC	цветовой код
+MHz	мегагерц
+kHz	килогерц
+Hz	герц
+km	километров
+dBm	дэ бэ эм
+ms	миллисекунд
+ppm	пи пи эм
+4800 bit/s	четыре тысячи восемьсот бит в секунду
+9600 bit/s	девять тысяч шестьсот бит в секунду
+WIDE1-1	вайд один один
+WIDE1-1,WIDE2-1	вайд один один, вайд два один
+WIDE2-1	вайд два один
+WIDE2-2	вайд два два
+No signal reading	Нет данных об уровне сигнала
+Signal report	Рапорт о сигнале
+Speech	Речь
+Morse code	Азбука Морзе
+Prompts as	Подсказки в виде
+Morse speed	Скорость Морзе
+Morse pitch	Высота тона Морзе
+dB	дэ бэ
+WPM	слов в минуту
+Do Not Power Off	Не выключайте рацию
+Exit with the PC	Завершите с компьютера
+The SFR role sets the timeslot	Таймслот задаёт роль одночастотного ретранслятора
+Receiving update	Получение обновления
+Verifying update	Проверка обновления
+Restarting to install	Перезапуск для установки
+Device	Устройство
+PTT button	Кнопка пэ тэ тэ
+Headset	Гарнитура
+Car kit	Автомобильный комплект
+Headphones	Наушники
+Speaker mic	Выносной динамик с микрофоном
+Phone or computer	Телефон или компьютер
+Turn Bluetooth on first	Сначала включите блютуз
+Connect from the phone or computer	Подключитесь с телефона или компьютера
+No device connected	Нет подключённых устройств
+No paired devices	Нет сопряжённых устройств
+Bluetooth is still starting	Блютуз ещё запускается
+Pair a device	Выполнить сопряжение с устройством
+Pair a PTT button	Выполнить сопряжение с кнопкой пэ тэ тэ
+Paired devices	Сопряжённые устройства
+Disconnect all	Отключить все
+Forget all devices	Забыть все устройства
+Pairing PIN	Пин-код сопряжения
+PTT button press	Нажатие кнопки пэ тэ тэ
+Headset mic level	Уровень микрофона гарнитуры
+Headset volume	Громкость гарнитуры
+Radio speaker too	Также динамик рации
+Computer link	Связь с компьютером
+Toggles	Переключает
+Hold	Удержание
+Bluetooth is off	Блютуз выключен
+Starting	Запуск
+Ready, nothing connected	Готово, ничего не подключено
+1 device connected	Подключено одно устройство
+devices connected	устройств подключено
+A PIN is 4 or 6 digits	Пин-код — четыре или шесть цифр
+Busy: try again	Занято: попробуйте снова
+Press the PTT button to pair	Для сопряжения нажмите кнопку пэ тэ тэ
+Disconnecting	Отключение
+Connected	Подключено
+Searching. Put the device in pairing mode.	Поиск. Переведите устройство в режим сопряжения.
+Connecting	Подключение
+No, keep them	Нет, оставить их
+Yes, forget all	Да, забыть все
+All devices forgotten	Все устройства забыты
+Forget every paired device and end every Bluetooth connection?	Забыть все сопряжённые устройства и разорвать все соединения блютуз?
+Forget All	Забыть все
+Auto connect	Автоподключение
+Forget	Забыть
+Audio	Звук
+PTT and keys	Пэ тэ тэ и кнопки
+n/a	Неприменимо
+Device forgotten	Устройство забыто
+This kind of device can't do that	Такие устройства этого не умеют
+Pair	Подтвердить сопряжение
+Don't pair	Отказаться от сопряжения
+wants to connect	хочет подключиться
+Paired	Сопряжено
+Bluetooth Pairing	Сопряжение блютуз
+OK choose  Back no	Окей выбор, назад нет
+Deg min	Градусы и минуты
+-500 to 9999 m	От минус пятисот до девяти тысяч девятисот девяноста девяти метров
+No frequencies	Нет частот
+Scan on	Сканирование включено
+Hotspot on	Хотспот включён
+# A satellite's pass
+in	через
+hour	час
+hours	часов
+minute	минуту
+day	день
+days	дней
+degree	градус
+degrees	градусов
+elevation	угол места
+maximum elevation	максимальный угол места
+azimuth	азимут
+rises in	восход через
+sets in	заход через
+# Added with Tier III trunking
+The trunked system sets it	Это задаёт транковая система
+WAIT	Ждите
+Trunked system heard	Слышна транковая система
+Pick a trunked channel	Выберите транковый канал
+TX Request	Запрос передачи
+Call ended	Вызов завершён
+Not reachable	Абонент недоступен
+System busy	Система занята
+Call refused	Вызов отклонён
+Try again later	Попробуйте позже
+Phone	Телефон
+Back end call	Назад завершить вызов
+Back cancel call	Назад отменить вызов
+Search again	Искать снова
+No devices found.	Устройства не найдены.

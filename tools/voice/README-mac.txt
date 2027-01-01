@@ -23,8 +23,8 @@ between Build and Radio. F8 moves to the status report. Command+Q quits.
 1. Leave the radio menus in English. Choose a spoken language and an installed
    voice in the same language. To add voices, open System Settings, go to
    Accessibility, then Spoken Content, open the System voice menu and choose
-   Manage Voices. The Polish, Croatian and Slovenian translations need a native
-   speaker to review them before use.
+   Manage Voices. The Polish, Croatian, Slovenian and Russian translations need
+   a native speaker to review them before use.
 2. Press Command+F to find a prompt. Press Return to move to the list, use the
    arrow keys to choose a prompt, then Tab to edit the spoken text. F5 plays it
    through the radio codec. F6 plays it before encoding. Escape stops playback.
