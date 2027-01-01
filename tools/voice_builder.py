@@ -9,12 +9,21 @@ import sys
 import threading
 import wave
 
-import wx
-import wx.adv
-from wx.lib.scrolledpanel import ScrolledPanel
+# tools/ci.sh runs every tool's --self-test, on machines without the window toolkit: there the builder's is skipped, not
+# failed. A packaged app always has it, so its self-test (package_windows.py, package_mac.py) still runs in full
+if "--self-test" in sys.argv[1:]:
+	try:
+		import wx  # noqa: F401
+	except ImportError:
+		print("voice_builder: self-test skipped, wxPython is not installed (tools/voice/requirements.txt)")
+		sys.exit(0)
 
-from voice import builder, desktop
-import voicepack as vp
+import wx  # noqa: E402
+import wx.adv  # noqa: E402
+from wx.lib.scrolledpanel import ScrolledPanel  # noqa: E402
+
+from voice import builder, desktop  # noqa: E402
+import voicepack as vp  # noqa: E402
 
 TITLE = "RadioFoundry Voice Pack Builder"
 PACKS = "RadioFoundry voice packs (*.rfvp)|*.rfvp"
