@@ -1529,9 +1529,25 @@ int main(void)
 	CHECK(strlen(said) > strlen(brief) && strstr(said, "channel ") != NULL);	// the full one
 	said[0] = 0;
 	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// and round to brief
-	for (unsigned i = 0; i <= UI_VOICE_MORE_PASSES; i++) {
-		ui_voice_tick();
+	for (unsigned i = 0; i < 300; i++) {
+		ui_voice_tick();	// a time, not passes: a scan makes them come faster
 	}
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strstr(said, "channel ") != NULL);
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);
+	talking = true;
+	run("wait:6000");
+	ui_voice_tick();	// still being said: the time starts at its end
+	talking = false;
+	run("wait:4000");
+	ui_voice_tick();
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strstr(said, "channel ") != NULL);
+	said[0] = 0;
+	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);
+	run("wait:5100");
+	ui_voice_tick();
 	said[0] = 0;
 	CHECK(ui_voice_status(false) && strcmp(said, brief) == 0);	// too late for more: brief again
 	said[0] = 0;

@@ -10,10 +10,11 @@
 
 // Say what the radio is set to. Full: zone, channel, mode, frequency, offset, talk target or tone, timeslot and color
 // code, power, scan, battery. Not full (the status key): the brief one, mode, channel and power, unless it was said
-// within UI_VOICE_MORE_PASSES quiet UI passes, so the key again goes on to the full one. What was being said stops
-// first. On a satellite's screen, not full is that satellite's status (ui_satellite_status), each time. False with no
-// usable voice pack, or at level Off
-#define UI_VOICE_MORE_PASSES	50u
+// within UI_VOICE_MORE_MS (from the end of the speech), so the key again goes on to the full one. A time, not UI passes:
+// those come up to five times as often while a scan runs (gfx_idle_ms). What was being said stops first. On a
+// satellite's screen, not full is that satellite's status (ui_satellite_status), each time. False with no usable voice
+// pack, or at level Off
+#define UI_VOICE_MORE_MS	5000u
 bool ui_voice_status(bool full);
 
 // After a key was handled (a press, long press or repeat): say what it changed on the screen (docs/spec/voice-prompts.md

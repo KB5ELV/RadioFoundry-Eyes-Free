@@ -133,7 +133,8 @@ static uint8_t level(void)
 }
 
 static bool ready_done;	// the ready signal was given this start (ready_signal)
-static uint8_t more_window;	// quiet UI passes after the brief readout in which the key gives the full one
+static bool more_open;		// the brief readout was just given: the key gives the full one (UI_VOICE_MORE_MS)
+static uint32_t more_ms;	// when it was last still being said (ui_st.now_ms)
 
 // --- the voice key at power-on (8.1) ---
 
@@ -451,8 +452,12 @@ void ui_voice_tick(void)
 	ready_signal();
 	lock_cue(false);	// a lock by itself; a key's lock is cued in ui_voice_key_done
 	quick_watch_poll(ui_view());	// and the baseline for the next key's follower (pass_cues)
-	if (more_window != 0 && !voice_busy()) {
-		more_window--;	// counted from the end of the brief readout
+	if (more_open) {
+		if (voice_busy()) {
+			more_ms = ui_st.now_ms;	// counted from the end of the brief readout
+		} else if (ui_st.now_ms - more_ms >= UI_VOICE_MORE_MS) {
+			more_open = false;
+		}
 	}
 	const radio_view_t *v = ui_view();
 	if (v == NULL) {
@@ -1531,26 +1536,27 @@ bool ui_voice_status(bool full)
 	voice_stop();
 #if CONFIG_SATELLITE_TLE
 	if (!full && ui_frame()->scr == SCR_SATELLITE && ui_satellite_status(say_shown)) {
-		more_window = 0;
+		more_open = false;
 		return true;	// each time: the key again gives the antenna's next direction, not the channel
 	}
 #endif
 	if (!full && screen_status()) {
-		more_window = 0;
+		more_open = false;
 		return true;
 	}
 	const channel_t *ch = &v->ch;
-	if (!full && more_window == 0) {
+	if (!full && !more_open) {
 		// Brief: the mode, the channel ("3, Valley", or "VFO" and the frequency) and the power; the key again while
 		// it speaks or soon after goes on to the full readout
 		(void)voice_say(ui_mode_name(ch->mode));
 		say_home(v, false);
 		(void)voice_say("power");
 		(void)voice_say(ui_power_name(v->power, ch->tx_hz));
-		more_window = UI_VOICE_MORE_PASSES;
+		more_open = true;
+		more_ms = ui_st.now_ms;
 		return true;
 	}
-	more_window = 0;
+	more_open = false;
 	// Where: the zone and channel, or the VFO
 	if (v->vfo) {
 		(void)voice_say("VFO");

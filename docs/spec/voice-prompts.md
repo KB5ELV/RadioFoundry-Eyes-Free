@@ -355,7 +355,7 @@ A second long press during the readout stops it. With level Brief, only items 1-
 
 As written (2026-12-11): the status key says the brief readout first, the mode, the channel as a channel change says
 it ("3, Valley", or "VFO" and the frequency) and the power; the key again while it speaks or within
-`UI_VOICE_MORE_PASSES` quiet UI passes after gives the full one above, and round to brief. Actions > Speak status gives
+`UI_VOICE_MORE_MS` (5 s) after its end gives the full one above, and round to brief. Actions > Speak status gives
 the full one at once (`ui_voice_status(full)`).
 
 As written (2026-12-27): the NAC, RAN and DG-ID are the ones Home's chips show (`say_code`), in dual watch the selected
