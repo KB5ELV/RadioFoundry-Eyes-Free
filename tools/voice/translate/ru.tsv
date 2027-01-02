@@ -1588,3 +1588,5 @@ Back end call	Назад завершить вызов
 Back cancel call	Назад отменить вызов
 Search again	Искать снова
 No devices found.	Устройства не найдены.
+# Added for mainline's text of 2027-01-02 (machine-drafted): a native speaker should check it
+VFO: can't copy this channel	Вэ эф о: этот канал нельзя скопировать
